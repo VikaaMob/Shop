@@ -123,6 +123,14 @@ service cloud.firestore {
   }
   // phone ki photo: sirf super admin lagata hai (upar wala rule), login wale dekh sakte hain
   match /modelPhotos/{m} { allow read: if request.auth!=null; }
+  // grahak ne kya search kiya (ek grahak, ek shabd, din me ek baar). padhta sirf super admin hai
+  match /searches/{x} {
+   allow create: if request.auth!=null && x.matches('^'+request.auth.uid+'_.*')
+     && request.resource.data.keys().hasOnly(['q','at']) && request.resource.data.q is string
+     && request.resource.data.q.size()>=3 && request.resource.data.q.size()<=40 && request.resource.data.at==request.time;
+  }
+  // admin ke ad: sab dekh sakte hain, likhta sirf super admin hai (upar wala rule)
+  match /ads/{a} { allow read: if true; }
   match /models/{m} {
    allow read: if known();
    allow create: if sup() || (known() && u().role=='owner' && inShop(u().shopId)

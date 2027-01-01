@@ -8,8 +8,10 @@
 #list{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
 .p{display:flex;flex-direction:column;padding:10px}.p .im{height:130px;display:grid;place-items:center;background:var(--bg);border-radius:10px;font-size:3rem}.p img{width:100%;height:130px;object-fit:contain}
 .p .pr{font-size:1.25rem;font-weight:800}.p button{width:100%;font-size:.85rem;padding:8px}.tag{align-self:start;background:var(--sun);color:#14213d;border-radius:6px;padding:0 8px;font-size:.75rem;font-weight:700}
+#ads{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}#ads:empty{display:none}.ad{flex:0 0 100%;scroll-snap-align:start;margin:0;color:var(--ink);text-decoration:none;font-weight:400}.ad img{display:block;width:100%;height:180px;object-fit:contain;border-radius:10px}.ad b{display:block;font-size:1.2rem}
 </style></head><body>
 <h2>📱 Apna mobile dhoondo</h2>
+<div id="ads"></div>
 <div id="app" class="c box">Load ho raha hai…</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -22,6 +24,11 @@ const fb=firebase.initializeApp(cfg,'grahak'),auth=fb.auth(),db=fb.firestore();
 const app=document.getElementById('app'),$=i=>document.getElementById(i);
 const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 let shops=[],cache={},me;
+db.collection('ads').get().then(s=>{
+  document.getElementById('ads').innerHTML=s.docs.map(d=>d.data()).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0)).map(x=>{
+    const tag=String(x.link).startsWith('https://')?'a':'div';
+    return `<${tag} class="c ad"${tag==='a'?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}>${x.photo?`<img src="${esc(x.photo)}" alt="">`:''}<b>${esc(x.title)}</b>${esc(x.detail)}</${tag}>`}).join('');
+}).catch(e=>console.warn('ads',e.message));
 const box=html=>{app.className='c box';app.innerHTML=html};
 const fail=e=>box(`<p class="err">Load nahi hua: ${esc(e.message)}</p><button onclick="location.reload()">Dobara try karo</button>`);
 
@@ -63,6 +70,7 @@ async function draw(){
     ?(await olds(s.id)).filter(p=>on(s.oldTill)&&+p.id<=s.oldSlots).map(p=>{const m=String(p.storage).match(/(\d+)\D+(\d+)/);return {...p,s,ram:m?+m[1]:0,rom:m?+m[2]:0}})
     :(await phones(s.id)).filter(p=>p.inStock).map(p=>({...p,s}))));
   if(mine!==seq)return;
+  note(q.replace(/\s+/g,' ').slice(0,40),got.flat());
   const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' mobile mile';
@@ -70,6 +78,16 @@ async function draw(){
   <span class="tag">${isOld?'OLD':'NEW'}</span><b>${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>'<br>'+esc(v)).join('')}</small>
   <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Rate poochho'}</span><small>🏪 ${esc(p.s.name)}${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small><span>${maps(p.s)}${contact(p.s,n+' available hai?')}</span>
   ${isOld?'':`<button data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Mere liye rakho</button>${canDel(p.s)?`<button data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🛵 Ghar mangwao +₹${Number(p.s.delFee)}</button>`:''}`}${talk(p.s,n)}</div>`}).join('')||'<p class="m">Koi phone nahi mila. Filter badal kar dekho.</p>';
+}
+let noteTimer;
+function note(q,all){
+  clearTimeout(noteTimer);
+  const hit=all.some(p=>q.split(' ').every(w=>String(p.name).toLowerCase().includes(w)));
+  if(q.length<3||(all.length&&!hit))return;
+  noteTimer=setTimeout(()=>{
+    const day=new Date(Date.now()+198e5).toISOString().slice(0,10);
+    db.collection('searches').doc(auth.currentUser.uid+'_'+day+'_'+encodeURIComponent(q)).set({q,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+  },1500);
 }
 const run=()=>draw().catch(e=>$('list').textContent='List load nahi hui: '+e.message);
 async function book(t){

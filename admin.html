@@ -42,7 +42,7 @@ const watch=(arr,key,q)=>arr.push(q.onSnapshot(s=>{D[key]=s.docs.map(d=>({id:d.i
 const model=id=>(D.models||[]).find(m=>m.id===id);
 const label=m=>m?`${m.name} ${m.ram}/${m.rom}`:'?';
 const col=n=>db.collection('shops').doc(me.shopId).collection(n);
-const head=()=>`${me.admin?'<button data-a="back">← Admin panel</button>':''}<h2>📱 ${esc(S?S.name:'Super Admin')}</h2>${esc(me.name)} <button data-a="logout">Logout</button>`;
+const head=()=>`${me.admin||me.mine?'<button data-a="back">← Admin panel</button>':''}<h2>📱 ${esc(S?S.name:'Super Admin')}</h2>${esc(me.name)} <button data-a="logout">Logout</button>`;
 
 async function newLogin(email,pass){
   const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(cfg,'sec');
@@ -53,16 +53,19 @@ let tabNow='shops';const openCards=new Set();
 function showTab(k){tabNow=k;document.querySelectorAll('[data-sec]').forEach(e=>e.hidden=e.dataset.sec!==k);document.querySelectorAll('.tabs [data-i]').forEach(e=>e.className=e.dataset.i===k?'on':'')}
 function superShell(){
   const sec=(k,h)=>`<section data-sec="${k}">${h}</section>`;
-  app.innerHTML=head()+`<div class="stats" id="stats"></div><div class="tabs">${[['shops','🏪 Dukanein'],['req','🆕 Request'],['add','➕ Dukan jodo'],['rate','📱 Rate'],['leads','👥 Grahak'],['set','⚙️ Setting']].map(([k,l])=>btn('tab',k,l)).join('')}</div>`
+  app.innerHTML=head()+`<div>${btn('myShop','','🏪 Meri dukan (listing + delivery)')}</div><div class="stats" id="stats"></div><div class="tabs">${[['shops','🏪 Dukanein'],['req','🆕 Request'],['add','➕ Dukan jodo'],['rate','📱 Rate'],['leads','👥 Grahak'],['rep','📊 Report'],['ads','📣 Ad'],['set','⚙️ Setting']].map(([k,l])=>btn('tab',k,l)).join('')}</div>`
   +sec('shops',`${inp('sq','🔍 Naam, city ya mobile')}<select id="sf"><option value="">Sab dukanein</option><option value="on">Chalu</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">Plan nahi</option></select><p class="m" id="sn2"></p><div id="shops"></div>`)
   +sec('req','<div id="joins"></div>')
   +sec('add',`<div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 ank)','tel')}${inp('sc','City')}${inp('sd','Pata')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Dukan jodo (30 din free)</button></div>`)
   +sec('rate',`<div class="c">${inp('mc','Company, jaise Samsung')}${inp('mn','Model, jaise Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, jaise 6000mAh')}${inp('mf2','Fast charging, jaise 25W')}${inp('mp','Processor')}${inp('mo','Online rate (optional)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Phone jodo</button></div><div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>`)
   +sec('leads',`${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div>`)
+  +sec('rep',`<select id="rd"><option value="7">Pichhle 7 din</option><option value="30" selected>Pichhle 30 din</option><option value="90">Pichhle 90 din</option></select>${btn('report','','Report dekho')}<div id="rep"></div>`)
+  +sec('ads',`<div class="c">${inp('at','Ad ki heading')}${inp('ad','Chhoti jaankari (optional)')}${inp('al','Link, https:// se (optional)','url')}<label>Photo (optional)<input id="af" type="file" accept="image/*"></label>${btn('addAd','','Ad lagao')}</div><div id="adlist"></div>`)
   +sec('set',`<div class="c"><b>Payment setting</b>${inp('cu','UPI ID, jaise name@bank')}${inp('cw','Admin WhatsApp (91 ke saath)','tel')}<button data-a="saveCfg">Save karo</button></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Grahak page')}${btn('qr','shop.html','Dukan login')}${btn('qr','register.html','Nayi dukan form')}</div><div id="qr"></div></div>`);
   showTab(tabNow);
   db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Setting load nahi hui: '+e.message));
   watch(data,'dirs',db.collection('directory'));
+  data.push(db.collection('ads').onSnapshot(s=>{if($('adlist'))$('adlist').innerHTML=s.docs.map(d=>`<div class="c"><b>${esc(d.data().title)}</b><br>${btn('delAd',d.id,'Hatao')}</div>`).join('')},e=>console.warn('ads',e.message)));
   watch(subs,'models',db.collection('models'));watch(subs,'shops',db.collection('shops'));watch(subs,'joins',db.collection('joinRequests'));watch(subs,'leads',db.collection('leads'));$('lq').oninput=draw;$('sq').oninput=draw;$('sf').oninput=draw;
 }
 function shopCard(s,d,kind){
@@ -117,7 +120,7 @@ function drawDel(){
   $('delNo').hidden=can;$('delForm').hidden=!can;
   if(!filledDel){filledDel=true;$('cy').value=d.city||'';$('dOn').value=d.delOn?'1':'';$('dKm').value=d.delKm||'';$('dFee').value=d.delFee??''}
   const onPack=ms(S.oldTill)>Date.now(),used=(D.old||[]).filter(x=>onPack&&+x.id<=S.oldSlots).length;
-  $('obuy').hidden=onPack;$('oform').hidden=!onPack||used>=S.oldSlots;
+  $('obuy').hidden=onPack;$('oform').hidden=me.admin||!onPack||used>=S.oldSlots;
   $('oi').textContent=onPack?used+'/'+S.oldSlots+' listing bhari. '+new Date(ms(S.oldTill)).toLocaleString('en-IN')+' tak chalu.':'Rate: ₹'+OLD_RATE+' per mobile per din. Pehle payment, phir listing.';
   $('olds').innerHTML=(D.old||[]).map(x=>`<div class="c"><img src="${esc(x.photo)}" alt="" style="width:100%;max-height:180px;object-fit:contain"><b>${esc(x.name)}</b> ${esc(x.storage)}<br>${esc(x.cond)}<h3>${rs(x.price)}</h3>${ms(S.oldTill)>Date.now()&&+x.id<=S.oldSlots?'':'<small>Grahak ko nahi dikh raha</small><br>'}${btn('delOld',x.id,'Bik gaya / hatao')}</div>`).join('');
   $('offers').innerHTML=(D.offers||[]).map(x=>`<div class="c"><b>${esc(x.title)}</b><br>${esc(x.detail)}<br><small>${x.till?'Aakhri din: '+esc(x.till):''}</small><br>${btn('delOffer',x.id,'Hatao')}</div>`).join('');
@@ -179,7 +182,7 @@ function draw(){
   $('alerts').innerHTML=(low.length?`<div class="c"><b>⚠️ Kam stock</b><br>${low.map(x=>esc(label(model(x.id)))+': '+(x.qty>0?esc(x.qty)+' bacha':'khatam')).join('<br>')}</div>`:'')
     +(book.length?`<h3>Phone rakhne ki request (${book.length})</h3>`+book.map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.name)} · ${x.at?x.at.toDate().toLocaleString('en-IN'):''}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent('Namaste '+x.name+', '+x.phone+' ke liye aapki request '+S.name+' ko mili hai.')}">WhatsApp</a><br>${btn('delBook',x.id,'Ho gaya, hatao')}</div>`).join(''):'');
   const ex=D.ex||[];
-  $('exch').innerHTML=ex.length?`<h3>Purane phone ke sawaal (${ex.length})</h3>`+ex.map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${esc(x.storage)}<br>Purana: ${esc(x.age)} · Haalat: ${esc(x.cond)} · Box/bill: ${esc(x.box)}<br>${esc(x.note)}<br>${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a>${x.min?`<br>Bataya andaza: <b>${rs(x.min)} se ${rs(x.max)}</b><br><a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' ka andaza rate '+rs(x.min)+' se '+rs(x.max)+'. Ye pakka rate nahi hai. Sahi rate dukan par phone dekhne ke baad hi tay hoga.')}">WhatsApp par bhejo</a>`:''}<br>${own?btn('quote',x.id,x.min?'Rate badlo':'Rate batao'):''}${btn('delEx',x.id,'Hatao')}</div>`).join(''):'';
+  $('exch').innerHTML=ex.length?`<h3>Purane phone ke sawaal (${ex.length})</h3>`+ex.map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${esc(x.storage)}<br>Purana: ${esc(x.age)} · Haalat: ${esc(x.cond)} · Box/bill: ${esc(x.box)}<br>${esc(x.note)}<br>${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a>${x.min?`<br>Bataya andaza: <b>${rs(x.min)} se ${rs(x.max)}</b><br><a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' ka andaza rate '+rs(x.min)+' se '+rs(x.max)+'. Ye pakka rate nahi hai. Sahi rate dukan par phone dekhne ke baad hi tay hoga.')}">WhatsApp par bhejo</a>`:''}<br>${own&&!me.admin?btn('quote',x.id,x.min?'Rate badlo':'Rate batao'):''}${btn('delEx',x.id,'Hatao')}</div>`).join(''):'';
   if(own){
     const set=(D.settings||[]).find(x=>x.id==='bill');
     if(set&&!filled){filled=true;[...Object.keys(F),'paper','copies'].forEach(k=>{if(set[k]!=null)$(k).value=set[k]})}
@@ -191,7 +194,7 @@ function draw(){
   const q=val('fq').toLowerCase(),b=+val('fb'),r=+val('fr'),s=+val('fs');
   $('list').innerHTML=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&x.m.name.toLowerCase().includes(q)&&(!b||x.price<=b)&&(!r||x.m.ram===r)&&(!s||x.m.rom===s)).sort((a,c)=>a.price-c.price)
   .map(x=>`<div class="c">${x.m.ph?phBox(x.id,x.m.ph):''}<b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'admin se aana baaki'}
-  ${own?`<br>Khareed: ${rs(cost[x.id])} · Grahak ko rate: ${x.show&&!S.hidePrice?'dikh raha':'chhupa'}`:''}<br>${x.qty>0?btn('sell',x.id,'Becho'):'Stock khatam '}${own?btn('edit',x.id,'Edit')+btn('del',x.id,'Hatao'):''}</div>`).join('')||'<p>Koi phone nahi.</p>';
+  ${own?`<br>Khareed: ${rs(cost[x.id])} · Grahak ko rate: ${x.show&&!S.hidePrice?'dikh raha':'chhupa'}`:''}<br>${x.qty>0?btn('sell',x.id,'Becho'):'Stock khatam '}${own&&!me.admin?btn('edit',x.id,'Edit')+btn('del',x.id,'Hatao'):''}</div>`).join('')||'<p>Koi phone nahi.</p>';
   const find=val('fx').toLowerCase();
   const rows=[...new Map((find?[...due,...sales]:[...due,...day]).map(x=>[x.id,x])).values()].filter(x=>!find||`${x.cust} ${x.phone} ${x.imei}`.toLowerCase().includes(find));
   $('sales').innerHTML=rows.map(x=>`<div class="c">${esc(x.name)} · <b>${rs(x.price)}</b>${x.list>x.price?` (${rs(x.list-x.price)} kam)`:''}<br>${esc(x.cust)} ${esc(x.phone)} · ${esc(x.seller)}${x.due>0?`<br>Udhaar: <b>${rs(x.due)}</b>`:''}${x.due>0&&String(x.phone).length===10?`<br><a target="_blank" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent('Namaste '+x.cust+', '+S.name+' se: '+x.name+' ka '+rs(x.due)+' baaki hai. Kripya jama kar dein. Dhanyavaad.')}">Udhaar yaad dilao</a>`:''}<br>${btn('bill',x.id,'Bill')}${own&&x.due>0?btn('got',x.id,'Paisa mila'):''}${own?btn('undo',x.id,'Galat entry'):''}</div>`).join('');
@@ -346,6 +349,49 @@ const act={
     else{const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online,onlineAt:online?Date.now():0,...spec})}
     if(file)await savePhoto(id,file);
     ['mc','mn','mr','ms','mb','mf2','mp','mo','mf'].forEach(i=>$(i).value='');alert('Phone save ho gaya');
+  },
+  report:async()=>{
+    $('rep').textContent='Load ho raha hai…';
+    const since=new Date(Date.now()-val('rd')*864e5);
+    const [sold,found]=await Promise.all([
+      Promise.all((D.shops||[]).map(s=>db.collection('shops').doc(s.id).collection('sales').where('at','>=',since).get())),
+      db.collection('searches').where('at','>=',since).get()]);
+    const cap=t=>t.charAt(0).toUpperCase()+t.slice(1).toLowerCase();
+    const co=m=>cap(m.company||m.name.trim().split(' ')[0]);
+    const add=(o,k)=>o[k]=(o[k]||0)+1,cs={},ms={},cq={},mq={},words={};
+    sold.flatMap(q=>q.docs).forEach(d=>{
+      const x=d.data(),m=model(x.modelId)||{name:String(x.name).replace(/ \d+\/\d+$/,'')};
+      add(cs,co(m));add(ms,m.name);
+    });
+    found.docs.forEach(d=>{
+      const q=String(d.data().q);add(words,q);
+      const hit=(D.models||[]).filter(m=>q.split(' ').every(w=>(co(m)+' '+m.name).toLowerCase().includes(w)));
+      const brands=new Set(hit.map(co)),names=new Set(hit.map(m=>m.name));
+      if(brands.size===1)add(cq,[...brands][0]);
+      if(names.size===1)add(mq,[...names][0]);
+    });
+    const top=(title,o,unit)=>`<div class="c"><b>${title}</b><ol>${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`<li>${esc(k)}: <b>${n}</b> ${unit}</li>`).join('')}</ol>${Object.keys(o).length?'':'<p class="m">Abhi data nahi hai.</p>'}</div>`;
+    $('rep').innerHTML=top('Sabse zyada bikne wali company',cs,'phone')+top('Sabse zyada bikne wale model',ms,'phone')+top('Sabse zyada search hui company',cq,'baar')+top('Sabse zyada search hue model',mq,'baar')+top('Grahak ne kya likh kar search kiya',words,'baar');
+  },
+  addAd:async()=>{
+    const title=val('at').slice(0,80),detail=val('ad').slice(0,150),link=val('al'),file=$('af').files[0];
+    if(!title)throw Error('Ad ki heading likho');
+    if(link&&!link.startsWith('https://'))throw Error('Link https:// se shuru karo');
+    await db.collection('ads').add({title,detail,link,photo:file?await smallPhoto(file):'',at:FV.serverTimestamp()});
+    ['at','ad','al','af'].forEach(i=>$(i).value='');alert('Ad lag gaya');
+  },
+  delAd:id=>{if(confirm('Ad hatayein?'))return db.doc('ads/'+id).delete()},
+  myShop:async()=>{
+    const id=U.uid;
+    if(!(await db.doc('shops/'+id).get()).exists){
+      const name=(prompt('Aapki listing kis naam se dikhe?')||'').trim().slice(0,60);if(!name)return;
+      const m=(prompt('Mobile number (10 ank)')||'').trim();if(!/^[6-9]\d{9}$/.test(m))throw Error('Mobile number 10 ank ka likho');
+      const far=new Date('2100-01-01'),plan={trialTill:far,oldTill:far,oldSlots:50},b=db.batch();
+      b.set(db.doc('shops/'+id),{name,active:true,wallet:0,team:[],...plan});
+      b.set(db.doc('directory/'+id),{name,addr:'',city:'',phone:'91'+m,active:true,...plan});
+      await b.commit();
+    }
+    act.open(id);
   },
   saveRates:async()=>{const b=db.batch();for(const id in typed)b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now()});typed={};await b.commit();alert('Save ho gaya')},
   delModel:id=>{if(confirm('Ye phone list se hatayein?')){const b=db.batch();b.delete(db.doc('models/'+id));b.delete(db.doc('modelPhotos/'+id));return b.commit()}},
@@ -524,7 +570,7 @@ auth.onAuthStateChanged(u=>run(async()=>{
   if(me.role==='super'){
     const id=new URLSearchParams(location.hash.slice(1)).get('shop');
     if(!id)return superShell();
-    me={role:'owner',shopId:id,name:me.name,admin:true};
+    me={role:'owner',shopId:id,name:me.name,admin:id!==u.uid,mine:id===u.uid};
   }
   let open=false,busy=false,paid='';
   const close=msg=>{open=false;clear(data);D={};blocked(msg+` <a href="https://wa.me/${ADMIN_WA}">WhatsApp karo</a>`)};

@@ -69,7 +69,7 @@ function enhanceShop(){
     const k=byId[el.id]||(el.tagName==='DETAILS'?'set':cur);
     if(sec[k])sec[k].append(el);
   }
-  const nav=document.createElement('div');nav.className='tabs';nav.innerHTML=tabs.map(([k,l])=>btn('ptab',k,l)).join('');
+  const nav=document.createElement('div');nav.className='tabs';nav.innerHTML=tabs.filter(([k])=>!(me.admin&&k==='add')&&!(me.mine&&k==='plan')).map(([k,l])=>btn('ptab',k,l)).join('');
   app.append(nav,$('bill'),...Object.values(sec));
   Object.assign(act,{ptab:k=>proShow(k),sell:(sell=>id=>{proShow('stock');sell(id)})(act.sellBase||(act.sellBase=act.sell))});
   proShow(sec[proTab]?proTab:'home');
