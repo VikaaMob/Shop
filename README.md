@@ -6,7 +6,7 @@
 5. index.html, admin.html, shops.html, register.html, shop.html, style.css, config.js, qr.js https hosting par daalo.
 6. Authentication > Settings > Authorized domains me apna domain jodo (warna Google login nahi chalega).
 
-Grahak link: shops.html. Home: index.html. Dukan malik aur salesman: shop.html. Super admin: admin.html.
+Grahak page hi home hai: index.html (purana shops.html link yahin bhejta hai). Dukan login aur naya registration: shop.html. Super admin: admin.html.
 Check: grahak login -> mobile bharo -> super admin me "Grahak" list me dikhe.
 Note: mobile number OTP se verify nahi hota.
 

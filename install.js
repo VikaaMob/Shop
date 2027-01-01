@@ -3,7 +3,8 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e.message));
   // installed app wahi page khole jo user istemaal karta hai
   const page=location.pathname.split('/').pop();
-  if(page==='shops.html'||page==='shop.html')try{localStorage.setItem('home',page)}catch(e){}
+  const app=new URLSearchParams(location.search).get('app');
+  if(page==='shop.html'||(!app&&(page===''||page==='index.html')))try{localStorage.setItem('home',page||'index.html')}catch(e){}
   const slot=document.querySelector('[data-install]');
   if(!slot||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
   const b=document.createElement('button');b.type='button';b.textContent='📲 Install app';slot.append(b);

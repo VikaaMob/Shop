@@ -508,7 +508,7 @@ const stopAll=()=>{clear(data);clear(subs);D={};typed={};S=null;bill=''};
 
 auth.onAuthStateChanged(u=>run(async()=>{
   stopAll();U=u;
-  if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Shop login (owner / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'':'<p><a href="register.html">Want to add a new shop? Send a request here</a></p>'}`;return}
+  if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Shop login (owner / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'':`<div class="c"><h3>Register a new shop</h3><p>Registration <s>₹${OLD_FEE}</s> now <strong>₹${JOIN_FEE}</strong>, fully returned to your wallet</p><p><a href="register.html">Want to add a new shop? Send a request here</a></p></div>`}`;return}
   me=(await db.doc('users/'+u.uid).get()).data();
   const blocked=msg=>{app.innerHTML=`<p>${msg}</p><button data-a="logout">Logout</button>`};
   if(!me)return blocked('This page is for shop staff. If you requested a new shop, wait for admin approval. <a href="shops.html">Browse phones here</a>');
@@ -539,5 +539,5 @@ auth.onAuthStateChanged(u=>run(async()=>{
   const day=today();const timer=setInterval(()=>{if(me.role==='sales'&&today()!==day)location.reload()},60000);subs.push(()=>clearInterval(timer));
   subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));
 }));
-</script><script src="install.js"></script>
+</script><script src="install.js?v=18"></script>
 </body></html>
