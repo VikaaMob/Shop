@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="hi-Latn"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact, Terms aur Privacy - VikaaTech</title><link rel="stylesheet" href="style.css">
+</head><body>
+<h2>VikaaTech Mobile Dukan</h2>
+<p><a href="index.html">← Home</a> &nbsp; <a href="#contact">Contact</a> &nbsp; <a href="#terms">Terms</a> &nbsp; <a href="#privacy">Privacy</a></p>
+
+<h3 id="contact">Contact karein</h3>
+<div class="c">
+<select id="who"><option value="grahak">Main grahak hoon</option><option value="dukan">Main dukan wala hoon</option></select>
+<input id="cn" maxlength="60" placeholder="Aapka naam">
+<input id="cm" type="tel" maxlength="10" placeholder="Mobile number (10 ank)">
+<input id="cs" maxlength="60" placeholder="Dukan ka naam (agar dukan se juda sawaal hai)">
+<textarea id="ct" rows="4" maxlength="500" placeholder="Aapka sawaal ya shikayat"></textarea>
+<button id="send">Bhejo</button> <a id="wa" target="_blank" rel="noopener" hidden>WhatsApp par baat karo</a>
+<p id="res" role="status"></p>
+</div>
+
+<h3 id="terms">Terms (niyam)</h3>
+<div class="c">
+<p>1. VikaaTech grahak aur mobile dukan ko jodne wala platform hai. Phone dukan bechti hai.</p>
+<p>2. Rate, stock, phone ki haalat, warranty, bill, delivery, return aur refund ki zimmedari dukan ki hai. Photo sirf pehchaan ke liye ho sakti hai.</p>
+<p>3. Payment karne se pehle dukan wale se baat karein. UPI ya cash ka paisa seedha dukan ko jata hai. Len-den ke vivaad ke liye VikaaTech team zimmedar nahi hai, jahan tak kanoon ijazat de.</p>
+<p>4. Dukan wale sahi jaankari aur asli, kanooni phone hi list karein. Galat ya dhokhe wali listing par dukan band ki ja sakti hai.</p>
+<p>5. Grahak sahi naam, mobile aur pata dein aur farzi order na karein.</p>
+<p>6. Dukan ke plan aur wallet ke charge app me dikhaye rate ke hisaab se katte hain. Payment se judi shikayat upar wale form se bhejein.</p>
+</div>
+
+<h3 id="privacy">Privacy</h3>
+<div class="c">
+<p><b>Grahak se:</b> naam, mobile, Gmail, search, chat, booking aur purane phone ke sawaal. Order par pata aur location.</p>
+<p><b>Dukan se:</b> dukan aur malik ki jaankari, mobile, email, pata, location, photo, UPI ID, stock aur bikri (bikri me grahak ka naam, mobile aur IMEI).</p>
+<p><b>Kaun dekhta hai:</b> order, booking ya chat par sambandhit dukan aapki jaankari dekhti hai. VikaaTech admin platform ka data dekh sakta hai. Dukan ki public jaankari (naam, pata, phone, location, UPI ID) grahak dekh sakte hain.</p>
+<p><b>Kahan rehta hai:</b> data Google Firebase par rehta hai.</p>
+<p><b>Aapka haq:</b> apni jaankari dekhne, sudharne ya hatane ke liye upar wale form se likhein.</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+firebase.initializeApp(cfg);
+const db=firebase.firestore(),$=i=>document.getElementById(i),val=i=>$(i).value.trim();
+db.doc('config/app').get().then(d=>{const wa=(d.data()||{}).wa;if(wa){$('wa').href='https://wa.me/'+wa;$('wa').hidden=false}}).catch(()=>{});
+$('send').onclick=async()=>{
+  const m={who:val('who'),name:val('cn'),mobile:val('cm'),shop:val('cs'),text:val('ct')};
+  if(!m.name||!m.text)return $('res').textContent='Naam aur sawaal likho.';
+  if(!/^[6-9]\d{9}$/.test(m.mobile))return $('res').textContent='Sahi 10 ank ka mobile number likho.';
+  $('send').disabled=true;
+  try{
+    await db.collection('contacts').add({...m,at:firebase.firestore.FieldValue.serverTimestamp()});
+    $('res').textContent='Sandesh bhej diya. Hum aapse sampark karenge.';$('ct').value='';
+  }catch(e){$('res').textContent='Sandesh nahi gaya: '+e.message}
+  $('send').disabled=false;
+};
+</script></body></html>

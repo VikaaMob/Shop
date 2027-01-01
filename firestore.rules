@@ -76,7 +76,8 @@ service cloud.firestore {
   match /directory/{s} {
    allow read: if resource.data.active==true || sup() || owner(s);
    allow create, delete: if sup();
-   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng','photo','delOn','delKm','delFee','plan','planTill','trialTill','oldSlots','oldTill','city'])
+   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng','photo','delOn','delKm','delFee','plan','planTill','trialTill','oldSlots','oldTill','city','upi'])
+     && request.resource.data.get('upi','') is string && request.resource.data.get('upi','').size()<=60
      && request.resource.data.get('city','') is string && request.resource.data.get('city','').size()<=40
      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan','planTill','trialTill','oldSlots','oldTill'])
        || (request.resource.data.get('plan','')==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('plan','')
@@ -131,6 +132,28 @@ service cloud.firestore {
   }
   // admin ke ad: sab dekh sakte hain, likhta sirf super admin hai (upar wala rule)
   match /ads/{a} { allow read: if true; }
+  // contact form: koi bhi bhej sakta hai, padhta sirf super admin hai
+  match /contacts/{c} {
+   allow create: if request.resource.data.keys().hasOnly(['who','name','mobile','shop','text','at'])
+     && request.resource.data.who in ['grahak','dukan']
+     && request.resource.data.name is string && request.resource.data.name.size()>0 && request.resource.data.name.size()<=60
+     && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+     && request.resource.data.shop is string && request.resource.data.shop.size()<=60
+     && request.resource.data.text is string && request.resource.data.text.size()>0 && request.resource.data.text.size()<=500
+     && request.resource.data.at==request.time;
+  }
+  // review: sirf wahi grahak jiska order "Pahunch gaya" ho. hatata sirf super admin hai
+  match /directory/{s}/reviews/{c} {
+   allow read: if true;
+   allow create, update: if request.auth!=null && request.auth.uid==c
+     && request.resource.data.keys().hasOnly(['name','stars','text','order','at'])
+     && request.resource.data.name==get(/databases/$(db)/documents/leads/$(c)).data.name
+     && request.resource.data.stars is int && request.resource.data.stars>=1 && request.resource.data.stars<=5
+     && request.resource.data.text is string && request.resource.data.text.size()<=200
+     && request.resource.data.order.matches('^'+c+'_.*')
+     && get(/databases/$(db)/documents/shops/$(s)/orders/$(request.resource.data.order)).data.status=='done'
+     && request.resource.data.at==request.time;
+  }
   match /models/{m} {
    allow read: if known();
    allow create: if sup() || (known() && u().role=='owner' && inShop(u().shopId)
@@ -203,7 +226,10 @@ service cloud.firestore {
     allow create: if request.auth!=null && x==request.auth.uid+'_'+request.resource.data.model
       && shop(s).active==true && (dir().get('delAllowed',false)==true || live(s,['business'])) && dir().get('delOn',false)==true
       && item().inStock==true && request.resource.data.price==item().price
-      && request.resource.data.keys().hasOnly(['uid','model','phone','price','fee','km','addr','lat','lng','name','mobile','status','at'])
+      && request.resource.data.keys().hasOnly(['uid','model','phone','price','fee','km','addr','lat','lng','name','mobile','status','at','pay'])
+      && request.resource.data.get('pay','cod') in ['cod','upi']
+      && dir().get(request.resource.data.get('pay','cod')+'Off',false)!=true
+      && (!exists(/databases/$(db)/documents/config/app) || get(/databases/$(db)/documents/config/app).data.get(request.resource.data.get('pay','cod')+'Off',false)!=true)
       && request.resource.data.uid==request.auth.uid && request.resource.data.status=='new'
       && request.resource.data.fee==dir().delFee
       && request.resource.data.km is number && request.resource.data.km>=0 && request.resource.data.km<=dir().delKm
