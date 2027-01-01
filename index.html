@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="hi-Latn"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#131a2e">
-<title>VikaaTech - Mobile Dukan</title><link rel="stylesheet" href="style.css?v=14">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<title>VikaaTech - Mobile Store</title><link rel="stylesheet" href="style.css?v=14">
 <style>
 .hero{background:var(--brand);color:#fff;border-radius:12px;padding:28px 20px;border-bottom:4px solid var(--sun)}
 .hero h1{margin:0;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.2}.hero p{margin:8px 0 0;color:#c9d0e0}
@@ -11,17 +12,20 @@
 .go i{font-style:normal;font-size:2rem;background:#fff4d6;border-radius:10px;width:56px;height:56px;display:grid;place-items:center;flex:none}
 .go b{display:block;font-size:1.1rem}.go:hover{border-color:var(--sun);box-shadow:0 4px 14px #00000014}
 </style></head><body>
-<header class="hero"><h1>VikaaTech Mobile Dukan</h1><p>Apne paas ki dukan se naye aur purane mobile</p></header>
+<header class="hero"><h1>VikaaTech Mobile Store</h1><p>New and used phones from shops near you</p><div data-install style="margin-top:10px"></div></header>
 <nav class="ways">
-<a class="c go" href="shops.html"><i>🛒</i><span><b>Main grahak hoon</b>Apne paas ki dukan, mobile, purane phone aur offers dekho</span></a>
-<a class="c go" href="shop.html"><i>🏪</i><span><b>Dukan login</b>Dukan malik ya salesman yahan se login karo</span></a>
-<a class="c go" href="register.html"><i>➕</i><span><b>Nayi dukan register karo</b><span id="offer"></span></span></a>
+<a class="c go" href="shops.html"><i>🛒</i><span><b>I am a customer</b>See nearby shops, phones, used phones and offers</span></a>
+<a class="c go" href="shop.html"><i>🏪</i><span><b>Shop login</b>Shop owners and salesmen log in here</span></a>
+<a class="c go" href="register.html"><i>➕</i><span><b>Register a new shop</b><span id="offer"></span></span></a>
 </nav>
 <p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
 <script>
-document.getElementById('offer').innerHTML='Registration <s>₹'+OLD_FEE+'</s> abhi <strong>₹'+JOIN_FEE+'</strong>, poora wallet me wapas';
+document.getElementById('offer').innerHTML='Registration <s>₹'+OLD_FEE+'</s> now <strong>₹'+JOIN_FEE+'</strong>, fully returned to your wallet';
 // purane QR/link (?shop=...) grahak page par bhejo
 if(new URLSearchParams(location.search).get('shop'))location.replace('shops.html'+location.search);
-</script></body></html>
+// installed app: jo page pichhli baar use hua wahi kholo
+else if(new URLSearchParams(location.search).get('app')){let h;try{h=localStorage.getItem('home')}catch(e){}if(h==='shops.html'||h==='shop.html')location.replace(h)}
+</script><script src="install.js"></script>
+</body></html>

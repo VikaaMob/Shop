@@ -13,4 +13,4 @@ const JOIN_FEE = 450; // offer wala registration (poora wallet me wapas)
 const OLD_FEE = 990;  // offer ke baad ka rate
 // plan badlo to firestore.rules me bhi rate badalna
 const OLD_RATE = 2; // purana mobile: ₹ per mobile per din (rules me bhi badalna)
-const PLANS={basic:{n:'Basic',p:450,free:1,d:'Dukan, location, mobile list, 1 salesman free'},premium:{n:'Premium',p:850,free:2,d:'Basic + chat/bhav, 2 salesman free'},business:{n:'Business',p:1450,free:3,d:'Sab suvidha + delivery, 3 salesman free'}};
+const PLANS={basic:{n:'Basic',p:450,free:1,d:'Shop, location, phone list, 1 salesman free'},premium:{n:'Premium',p:850,free:2,d:'Basic + chat and price talk, 2 salesmen free'},business:{n:'Business',p:1450,free:3,d:'All features + delivery, 3 salesmen free'}};

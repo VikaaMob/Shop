@@ -11,5 +11,7 @@ Check: grahak login -> mobile bharo -> super admin me "Grahak" list me dikhe.
 Note: mobile number OTP se verify nahi hota.
 
 ## Delivery
-Super admin > Order: ek button se sabhi delivery band/chalu; har dukan ke liye "VikaaTech kare / Dukan khud kare / Band".
-`firestore.rules` badli hai: naya text Firebase me Publish karna zaroori hai, warna order nahi jayega.
+Home delivery sirf request par, VikaaTech karta hai. Charge: 5 km ₹50, 10 km ₹100, 20 km ₹150, 30 km ₹200, 40 km ₹250; aage admin tay kare. Admin > Orders me rate badlein, har request par "Change charge".
+
+## Language
+Default is English; the button at the top switches to Hindi. Hindi text lives in lang.js: add new screen text there too.

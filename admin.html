@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="hi-Latn"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#131a2e"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
 <link rel="stylesheet" href="style.css?v=14">
@@ -13,7 +13,7 @@
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats .c{margin:0;text-align:center;padding:10px}.stats b{display:block;font-size:1.4rem}
 summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.row button{margin:0;padding:8px 12px;font-size:.9rem}#joins:empty::after{content:"Koi nayi request nahi."}
-</style></head><body><div id="app">Load ho raha hai…</div><div id="print"></div>
+</style></head><body><div id="app">Loading…</div><div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -33,7 +33,7 @@ const inp=(id,ph,type='text')=>`<input id="${id}" type="${type}" placeholder="${
 const btn=(a,id,label)=>`<button data-a="${a}" data-i="${esc(id)}">${label}</button> `;
 const val=i=>$(i).value.trim();
 const FV=firebase.firestore.FieldValue;
-const F={bname:'Dukan ka naam',addr:'Pata',bph:'Phone number',gstin:'GSTIN (nahi hai to khali chhodo)',rate:'GST % (jaise 18)',hsn:'HSN code',terms:'Warranty / shartein',foot:'Neeche ka message'};
+const F={bname:'Shop name',addr:'Address',bph:'Phone number',gstin:'GSTIN (leave empty if none)',rate:'GST % (e.g. 18)',hsn:'HSN code',terms:'Warranty / terms',foot:'Footer message'};
 let cur,filled=false,U,me,S,D={},subs=[],data=[],typed={},selling=null,bill='',filledDel=false;
 const rate=()=>10; // extra salesman ka ₹ per login din
 const today=()=>{const d=new Date(Date.now()+198e5);return ''+(d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate())};
@@ -43,7 +43,45 @@ const watch=(arr,key,q)=>arr.push(q.onSnapshot(s=>{D[key]=s.docs.map(d=>({id:d.i
 const model=id=>(D.models||[]).find(m=>m.id===id);
 const label=m=>m?`${m.name} ${m.ram}/${m.rom}`:'?';
 const col=n=>db.collection('shops').doc(me.shopId).collection(n);
-const head=()=>`${me.admin||me.mine?'<button data-a="back">← Admin panel</button>':''}<h2>📱 ${esc(S?S.name:'Super Admin')}</h2>${esc(me.name)} <button data-a="logout">Logout</button>`;
+const head=()=>`${me.admin||me.mine?'<button data-a="back">← Admin panel</button>':''}<h2>📱 ${esc(S?S.name:'Super Admin')}</h2>${esc(me.name)} <button data-a="myPass">🔑 Change password</button> <button data-a="logout">Logout</button>`;
+
+const PE={'auth/wrong-password':'The old password is wrong','auth/invalid-credential':'The old password is wrong','auth/invalid-login-credentials':'The old password is wrong',
+  'auth/weak-password':'The new password is weak. Use 6 or more characters','auth/too-many-requests':'Too many tries. Try again later',
+  'auth/network-request-failed':'Please check your internet','auth/invalid-email':'Enter a valid email','auth/user-not-found':'No account with this email',
+  'auth/requires-recent-login':'Log out, log in again, then change it'};
+const passErr=e=>Error(PE[e.code]||e.message);
+async function sendReset(email){
+  try{await auth.sendPasswordResetEmail(email)}catch(e){throw passErr(e)}
+  alert('If '+email+' has an account, a password reset link has been sent. Check Inbox and Spam.');
+}
+// jo login hai wahi apna password yahin badalta hai, email ki zaroorat nahi
+function passDialog(){
+  const d=document.createElement('dialog');d.style.cssText='width:min(400px,94vw);border:1px solid var(--line);border-radius:14px;padding:16px';
+  d.innerHTML=`<form><h3>🔑 Change password</h3><p class="m">${esc(auth.currentUser.email)}</p>
+  <input name="old" type="password" placeholder="Old password" autocomplete="current-password" required>
+  <input name="a" type="password" placeholder="New password (6 or more)" autocomplete="new-password" minlength="6" required>
+  <input name="b" type="password" placeholder="New password again" autocomplete="new-password" required>
+  <label><input type="checkbox" name="see"> Show password</label><p class="err" role="alert"></p>
+  <button>Change</button> <button type="button" name="no">Close</button> <button type="button" name="forgot">Forgot old password</button></form>`;
+  document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+  const f=d.querySelector('form'),er=d.querySelector('.err'),el=f.elements;
+  el.no.onclick=()=>d.close();
+  el.see.onchange=()=>['old','a','b'].forEach(k=>el[k].type=el.see.checked?'text':'password');
+  el.forgot.onclick=()=>run(()=>sendReset(auth.currentUser.email));
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const old=el.old.value,a=el.a.value,ok=f.querySelector('button:not([type])');
+    if(a.length<6)return er.textContent='Use 6 or more characters for the new password';
+    if(a!==el.b.value)return er.textContent='The two new passwords do not match';
+    ok.disabled=true;er.textContent='Changing…';
+    try{
+      const u=auth.currentUser;
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,old));
+      await u.updatePassword(a);
+      d.close();alert('Password changed. Use the new password next time.');
+    }catch(x){ok.disabled=false;er.textContent=passErr(x).message}
+  };
+}
 
 async function newLogin(email,pass){
   const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(cfg,'sec');
@@ -54,66 +92,66 @@ let tabNow='shops';const openCards=new Set();
 function showTab(k){tabNow=k;document.querySelectorAll('[data-sec]').forEach(e=>e.hidden=e.dataset.sec!==k);document.querySelectorAll('.tabs [data-i]').forEach(e=>e.className=e.dataset.i===k?'on':'')}
 function superShell(){
   const sec=(k,h)=>`<section data-sec="${k}">${h}</section>`;
-  app.innerHTML=head()+`<div>${btn('myShop','','🏪 Meri dukan (listing + delivery)')}</div><div class="stats" id="stats"></div><div class="tabs">${[['shops','🏪 Dukanein'],['req','🆕 Request'],['add','➕ Dukan jodo'],['ord','🛵 Order'],['rate','📱 Sab mobile'],['list','📋 Listing'],['leads','👥 Grahak'],['rep','📊 Report'],['ads','📣 Ad'],['con','📩 Shikayat'],['set','⚙️ Setting']].map(([k,l])=>btn('tab',k,l)).join('')}</div>`
-  +sec('shops',`${inp('sq','🔍 Naam, city ya mobile')}<select id="sf"><option value="">Sab dukanein</option><option value="on">Chalu</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">Plan nahi</option></select><p class="m" id="sn2"></p><div id="shops"></div>`)
+  app.innerHTML=head()+`<div>${btn('myShop','','🏪 My shop (listing + delivery)')}</div><div class="stats" id="stats"></div><div class="tabs">${[['shops','🏪 Shops'],['req','🆕 Requests'],['add','➕ Add shop'],['ord','🛵 Orders'],['rate','📱 All phones'],['list','📋 Listings'],['leads','👥 Customers'],['rep','📊 Reports'],['ads','📣 Ads'],['con','📩 Complaints'],['set','⚙️ Settings']].map(([k,l])=>btn('tab',k,l)).join('')}</div>`
+  +sec('shops',`${inp('sq','🔍 Name, city or mobile')}<select id="sf"><option value="">All shops</option><option value="on">Active</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">No plan</option></select><p class="m" id="sn2"></p><div id="shops"></div>`)
   +sec('req','<div id="joins"></div>')
-  +sec('add',`<div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 ank)','tel')}${inp('sc','City')}${inp('sd','Pata')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Dukan jodo (30 din free)</button></div>`)
-  +sec('rate',`<div class="c">${inp('mc','Company, jaise Samsung')}${inp('mn','Model, jaise Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, jaise 6000mAh')}${inp('mf2','Fast charging, jaise 25W')}${inp('mp','Processor')}${inp('mo','Online rate (optional)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Phone jodo</button></div>${inp('mq','🔍 Mobile dhoondo')}<div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>`)
-  +sec('leads',`${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div>`)
-  +sec('rep',`<select id="rd"><option value="7">Pichhle 7 din</option><option value="30" selected>Pichhle 30 din</option><option value="90">Pichhle 90 din</option></select>${btn('report','','Report dekho')}<div id="rep"></div>`)
-  +sec('ads',`<div class="c">${inp('at','Ad ki heading')}${inp('ad','Chhoti jaankari (optional)')}${inp('al','Link, https:// se (optional)','url')}<label>Photo (optional)<input id="af" type="file" accept="image/*"></label>${btn('addAd','','Ad lagao')}</div><div id="adlist"></div>`)
+  +sec('add',`<div class="c">${inp('sn','Shop name')}${inp('on','Owner name')}${inp('se','Owner email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 digits)','tel')}${inp('sc','City')}${inp('sd','Address')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Add shop (30 days free)</button></div>`)
+  +sec('rate',`<div class="c">${inp('mc','Company, e.g. Samsung')}${inp('mn','Model, e.g. Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, e.g. 6000mAh')}${inp('mf2','Fast charging, e.g. 25W')}${inp('mp','Processor')}${inp('mo','Online price (optional)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Add phone</button></div>${inp('mq','🔍 Search phones')}<div id="rates"></div><button data-a="saveRates">Save changed prices</button>`)
+  +sec('leads',`${inp('lq','Search by name, mobile or Gmail')}<button data-a="csv">Download Excel (CSV)</button><div id="leads" class="grid"></div>`)
+  +sec('rep',`<select id="rd"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>${btn('report','','View report')}<div id="rep"></div>`)
+  +sec('ads',`<div class="c">${inp('at','Ad heading')}${inp('ad','Short details (optional)')}${inp('al','Link starting https:// (optional)','url')}<label>Photo (optional)<input id="af" type="file" accept="image/*"></label>${btn('addAd','','Post ad')}</div><div id="adlist"></div>`)
   +sec('con','<div id="conlist"></div>')
-  +sec('list',`${btn('listing','','Listing dekho / refresh')}<div id="lst"></div>`)
-  +sec('ord',`<div class="c"><b>Sabhi dukanon ki delivery: <span id="allState">…</span></b><br>${btn('delAll','','Sabhi delivery band / chalu karo')}</div><details class="c"><summary><b>Dukan-wise delivery</b></summary><div id="dlist"></div></details><div class="c"><b>VikaaTech delivery ka area aur charge</b><select id="vOn"><option value="">Online order band</option><option value="1">Online order chalu</option></select><label>Kitne km tak (dukan se)<input id="vKm" type="number" min="1" max="100"></label><label>Delivery charge ₹<input id="vFee" type="number" min="0"></label>${inp('vName','Dusre charge ka naam, jaise Packing')}<label>Dusra charge ₹<input id="vExtra" type="number" min="0"></label><select id="vSame"><option value="">Same day delivery band</option><option value="1">Same day delivery chalu</option></select>${inp('vSameNote','Shart, jaise 4 baje se pehle order karein')}${btn('saveDelivery','','Delivery setting save karo')}<p class="m">UPI ID ⚙️ Setting me daalo, order ka paisa usi par aayega.</p></div><div id="olist"></div>`)
-  +sec('set',`<div class="c"><b>Site band / chalu</b><br>${btn('maint','','"Kaam chal raha hai" chalu / band')}</div><div class="c"><b>Sab dukanon ka order payment</b><div class="row">${btn('payAll','cod','COD chalu / band')}${btn('payAll','upi','UPI chalu / band')}</div></div><div class="c"><b>Payment setting</b>${inp('cu','UPI ID, jaise name@bank')}${inp('cw','Admin WhatsApp (91 ke saath)','tel')}<button data-a="saveCfg">Save karo</button></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Grahak page')}${btn('qr','shop.html','Dukan login')}${btn('qr','register.html','Nayi dukan form')}</div><div id="qr"></div></div>`);
+  +sec('list',`${btn('listing','','View / refresh listings')}<div id="lst"></div>`)
+  +sec('ord',`<div class="c"><b>Delivery for all shops: <span id="allState">…</span></b><br>${btn('delAll','','Turn all delivery off / on')}</div><details class="c"><summary><b>Delivery by shop</b></summary><div id="dlist"></div></details><div class="c"><b>Home delivery on request: charges</b><select id="vOn"><option value="">Home delivery off</option><option value="1">Home delivery on</option></select>${[5,10,20,30,40].map(k=>`<label>Up to ${k} km ₹<input id="s${k}" type="number" min="0"></label>`).join('')}<p class="m">Above 40 km, set the charge on each request.</p>${inp('vName','Extra charge name, e.g. Packing')}<label>Extra charge ₹<input id="vExtra" type="number" min="0"></label>${btn('saveDelivery','','Save delivery settings')}<p class="m">Add the UPI ID in ⚙️ Settings. Order money goes there.</p></div><div id="olist"></div>`)
+  +sec('set',`<div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
   showTab(tabNow);
-  db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Setting load nahi hui: '+e.message));
+  db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Settings did not load: '+e.message));
   watch(data,'dirs',db.collection('directory'));
-  data.push(db.doc('config/app').onSnapshot(d=>{if($('allState'))$('allState').textContent=d.data()?.delOn?'🟢 Chalu':'🔴 Band'},e=>console.warn('config',e.message)));
+  data.push(db.doc('config/app').onSnapshot(d=>{if($('allState'))$('allState').textContent=d.data()?.delOn?'🟢 On':'🔴 Off'},e=>console.warn('config',e.message)));
   data.push(db.collection('orders').onSnapshot(q=>{D.ords=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));drawOrders()},e=>console.warn('orders',e.message)));
-  db.doc('config/app').get().then(d=>{const c=d.data()||{};$('vOn').value=c.delOn?'1':'';$('vSame').value=c.sameDay?'1':'';$('vSameNote').value=c.sameNote||'';$('vKm').value=c.delKm||'';$('vFee').value=c.delFee??'';$('vName').value=c.extraName||'';$('vExtra').value=c.extraFee??''}).catch(e=>console.warn(e.message));
-  data.push(db.collection('contacts').orderBy('at','desc').limit(100).onSnapshot(q=>{if($('conlist'))$('conlist').innerHTML=q.docs.map(d=>{const x=d.data();return `<div class="c"><b>${esc(x.name)}</b> (${esc(x.who)}) ${esc(x.shop)}<br>${esc(x.text)}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}">WhatsApp</a><br>${btn('delCon',d.id,'Hatao')}</div>`}).join('')||'<p>Koi sandesh nahi.</p>'},e=>console.warn('contacts',e.message)));
-  data.push(db.collection('ads').onSnapshot(s=>{if($('adlist'))$('adlist').innerHTML=s.docs.map(d=>`<div class="c"><b>${esc(d.data().title)}</b><br>${btn('delAd',d.id,'Hatao')}</div>`).join('')},e=>console.warn('ads',e.message)));
+  db.doc('config/app').get().then(d=>{const c=d.data()||{};$('vOn').value=c.delOn?'1':'';[50,100,150,200,250].forEach((v,i)=>{const k=[5,10,20,30,40][i];$('s'+k).value=c['s'+k]??v});$('vName').value=c.extraName||'';$('vExtra').value=c.extraFee??''}).catch(e=>console.warn(e.message));
+  data.push(db.collection('contacts').orderBy('at','desc').limit(100).onSnapshot(q=>{if($('conlist'))$('conlist').innerHTML=q.docs.map(d=>{const x=d.data();return `<div class="c"><b>${esc(x.name)}</b> (${esc(x.who)}) ${esc(x.shop)}<br>${esc(x.text)}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}">WhatsApp</a><br>${btn('delCon',d.id,'Remove')}</div>`}).join('')||'<p>No messages.</p>'},e=>console.warn('contacts',e.message)));
+  data.push(db.collection('ads').onSnapshot(s=>{if($('adlist'))$('adlist').innerHTML=s.docs.map(d=>`<div class="c"><b>${esc(d.data().title)}</b><br>${btn('delAd',d.id,'Remove')}</div>`).join('')},e=>console.warn('ads',e.message)));
   watch(subs,'models',db.collection('models'));watch(subs,'shops',db.collection('shops'));watch(subs,'joins',db.collection('joinRequests'));watch(subs,'leads',db.collection('leads'));$('lq').oninput=draw;$('sq').oninput=draw;$('sf').oninput=draw;$('mq').oninput=draw;
 }
 function drawOrders(){
   if(!$('olist'))return;
   const o=[...(D.ords||[])].sort((a,b)=>(b.at?.toMillis()||0)-(a.at?.toMillis()||0)),fresh=o.filter(x=>x.status==='new').length;
-  const tb=document.querySelector('.tabs [data-i="ord"]');if(tb)tb.textContent='🛵 Order'+(fresh?' ('+fresh+' naye)':'');
+  const tb=document.querySelector('.tabs [data-i="ord"]');if(tb)tb.textContent='🛵 Orders'+(fresh?' ('+fresh+' naye)':'');
   const map=(a,b,l)=>a!=null?`<a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${Number(a)},${Number(b)}">${l}</a>`:'';
-  $('olist').innerHTML=o.map(x=>{const s=(D.dirs||[]).find(d=>d.id===x.shop)||{},next={new:['accepted','Accept'],accepted:['sent','Order bhej diya'],sent:['done','Pahunch gaya']}[x.status];
-    return `<div class="c"><b>${esc(x.phone)}</b> · ${OS[x.status]||''}<br>Phone: ${x.price?rs(x.price):'rate poochho'}<br>Delivery: ${rs(x.fee)}${x.extra?`<br>${esc(x.extraName||'Dusra charge')}: ${rs(x.extra)}`:''}${x.price?`<br><b>Total: ${rs(x.price+x.fee+x.extra)}</b>`:''}<br>Payment: ${x.pay==='upi'?'UPI (bank app me check karo)':'Cash on delivery'}<hr>Grahak: ${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.addr)} (${Number(x.km).toFixed(1)} km)<br>${map(x.lat,x.lng,'📍 Grahak ka raasta')}<hr>Delivery karega: <b>${x.by==='shop'?'Dukan khud':'VikaaTech'}</b><br>Dukan: ${esc(x.shopName)}${s.phone?` · <a href="tel:+${esc(s.phone)}">Call</a>`:''}<br>${map(s.lat,s.lng,'📍 Dukan ka raasta')}<br>${next?btn('ordSet',x.id+'|'+next[0],next[1])+btn('ordSet',x.id+'|rejected','Mana karo'):btn('ordRemove',x.id,'Hatao')}</div>`}).join('')||'<p>Koi order nahi.</p>';
+  $('olist').innerHTML=o.map(x=>{const s=(D.dirs||[]).find(d=>d.id===x.shop)||{},next={new:['accepted','Accept'],accepted:['sent','Mark dispatched'],sent:['done','Delivered']}[x.status];
+    return `<div class="c"><b>${esc(x.phone)}</b> · ${OS[x.status]||''}<br>Phone: ${x.price?rs(x.price):'ask price'}<br>Delivery: ${!x.fee&&x.km>40?'<b>set the charge</b>':rs(x.fee)}${x.extra?`<br>${esc(x.extraName||'Extra charge')}: ${rs(x.extra)}`:''}${x.price&&(x.fee||x.km<=40)?`<br><b>Total: ${rs(x.price+x.fee+x.extra)}</b>`:''}<br>Payment: ${x.pay==='upi'?'UPI (check in bank app)':'Cash on delivery'}<hr>Customer: ${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.addr)} (${Number(x.km).toFixed(1)} km)<br>${map(x.lat,x.lng,'📍 Directions to customer')}<hr>Delivery by: <b>${x.by==='shop'?'By shop':'VikaaTech'}</b><br>Shop: ${esc(x.shopName)}${s.phone?` · <a href="tel:+${esc(s.phone)}">Call</a>`:''}<br>${map(s.lat,s.lng,'📍 Directions to shop')}<br>${['new','accepted'].includes(x.status)?btn('ordFee',x.id,'Change charge'):''}${next?btn('ordSet',x.id+'|'+next[0],next[1])+btn('ordSet',x.id+'|rejected','Decline'):btn('ordRemove',x.id,'Remove')}</div>`}).join('')||'<p>No orders.</p>';
 }
-const DEL={admin:'VikaaTech kare',shop:'Dukan khud kare',off:'Band'};
-const delRow=(id,d)=>`<div class="row">${Object.entries(DEL).map(([k,l])=>btn('delMode',id+'|'+k,((d.delBy||'admin')===k?'✅ ':'')+l)).join('')}</div>`;
+const DEL={admin:'Delivery on request',off:'Off'};
+const delRow=(id,d)=>`<div class="row">${Object.entries(DEL).map(([k,l])=>btn('delMode',id+'|'+k,((d.delBy==='off'?'off':'admin')===k?'✅ ':'')+l)).join('')}</div>`;
 function shopCard(s,d,kind){
-  const date=t=>t&&t.toMillis()>Date.now()?t.toDate().toLocaleDateString('en-IN')+' tak':'khatam';
-  const label=kind==='trial'?'Free trial':kind==='none'?'Plan nahi':PLANS[kind].n,b=(a,v,l)=>btn(a,s.id+'|'+v,l);
+  const date=t=>t&&t.toMillis()>Date.now()?'until '+t.toDate().toLocaleDateString('en-IN'):'ended';
+  const label=kind==='trial'?'Free trial':kind==='none'?'No plan':PLANS[kind].n,b=(a,v,l)=>btn(a,s.id+'|'+v,l);
   const f=(id,v,ph)=>`<input id="${id}_${esc(s.id)}" value="${esc(v||'')}" placeholder="${ph}">`;
-  return `<details class="c" data-card="${esc(s.id)}" ${openCards.has(s.id)?'open':''}><summary><b>${esc(s.name)}</b> <span class="badge">${label}</span> ${s.active?'':'<span class="badge">BLOCK</span>'}<br><small>${esc(d.city||'City nahi')} · Wallet ${rs(s.wallet)}</small></summary>
-  <p>Plan: <b>${label}</b>${kind!=='trial'&&kind!=='none'?' ('+date(s.planTill)+')':''}<br>Free trial: ${date(s.trialTill)}<br>Salesman: ${s.team.length}<br>Mobile: ${esc(d.phone||'-')}<br>Pata: ${esc(d.addr||'-')}</p>
-  <div class="row">${btn('open',s.id,'📊 Dashboard kholo')}</div>
-  <b>Plan do (30 din)</b><div class="row">${Object.entries(PLANS).map(([k,p])=>b('givePlan',k,p.n+' ₹'+p.p)).join('')}</div>
-  <b>Free din do</b><div class="row">${[7,15,30].map(n=>b('giveDays',n,'+'+n+' din')).join('')}</div>
-  <b>Wallet me paisa</b><div class="row">${[450,850,1450].map(n=>b('addMoney',n,'+₹'+n)).join('')}${btn('money',s.id,'Dusri rakam')}</div>
-  <b>Details</b>${f('ic',d.city,'City')}${f('im',d.phone,'Mobile 91 ke saath')}${f('ia',d.addr,'Pata')}<div class="row">${btn('saveInfo',s.id,'Details save karo')}</div>
+  return `<details class="c" data-card="${esc(s.id)}" ${openCards.has(s.id)?'open':''}><summary><b>${esc(s.name)}</b> <span class="badge">${label}</span> ${s.active?'':'<span class="badge">BLOCK</span>'}<br><small>${esc(d.city||'No city')} · Wallet ${rs(s.wallet)}</small></summary>
+  <p>Plan: <b>${label}</b>${kind!=='trial'&&kind!=='none'?' ('+date(s.planTill)+')':''}<br>Free trial: ${date(s.trialTill)}<br>Salesmen: ${s.team.length}<br>Mobile: ${esc(d.phone||'-')}<br>Address: ${esc(d.addr||'-')}</p>
+  <div class="row">${btn('open',s.id,'📊 Open dashboard')}</div>
+  <b>Give plan (30 days)</b><div class="row">${Object.entries(PLANS).map(([k,p])=>b('givePlan',k,p.n+' ₹'+p.p)).join('')}</div>
+  <b>Give free days</b><div class="row">${[7,15,30].map(n=>b('giveDays',n,'+'+n+' days')).join('')}</div>
+  <b>Add wallet money</b><div class="row">${[450,850,1450].map(n=>b('addMoney',n,'+₹'+n)).join('')}${btn('money',s.id,'Other amount')}</div>
+  <b>Details</b>${f('ic',d.city,'City')}${f('im',d.phone,'Mobile with 91')}${f('ia',d.addr,'Address')}<div class="row">${btn('saveInfo',s.id,'Save details')}</div>
   <b>Delivery</b>${delRow(s.id,d)}
-  <b>Payment control</b><div class="row">${b('payCtl','cod',d.codOff?'COD chalu karo':'COD band karo')}${b('payCtl','upi',d.upiOff?'UPI chalu karo':'UPI band karo')}${btn('revs',s.id,'⭐ Review dekho')}</div>
-  <b>Control</b><div class="row">${btn('hide',s.id,s.hidePrice?'Rate dikhao':'Rate chhupao')}${btn('editShop',s.id,'Naam badlo')}${btn('pass',s.id,'Password reset')}${btn('qr2',s.id,'QR')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}</div></details>`;
+  <b>Payment control</b><div class="row">${b('payCtl','cod',d.codOff?'Turn COD on':'Turn COD off')}${b('payCtl','upi',d.upiOff?'Turn UPI on':'Turn UPI off')}${btn('revs',s.id,'⭐ View reviews')}</div>
+  <b>Control</b><div class="row">${btn('hide',s.id,s.hidePrice?'Show price':'Hide price')}${btn('editShop',s.id,'Rename')}${btn('pass',s.id,'Reset password')}${btn('qr2',s.id,'QR')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}</div></details>`;
 }
 
 function shopShell(){
   const own=me.role==='owner';
-  app.innerHTML=head()+`<div id="top"></div><div id="plan"></div><div id="orders"></div><div id="chats"></div><div id="chatbox" class="c" hidden><div id="chatmsgs"></div><input id="ct" maxlength="500" placeholder="Jawab / bhav likho"><button data-a="reply">Bhejo</button></div><div id="alerts"></div><div id="exch"></div>
-  ${inp('fq','🔍 Phone naam')}${inp('fb','Budget tak ₹','number')}${inp('fr','RAM GB','number')}${inp('fs','Storage GB','number')}
-  ${own?`<details class="c" id="box"><summary>Stock / rate jodo</summary><select id="m"></select>${inp('pr','Dukan rate','number')}${inp('co','Khareed rate','number')}${inp('q','Total stock','number')}<select id="show"><option value="">Grahak se rate chhupao</option><option value="1">Grahak ko rate dikhao</option></select><button data-a="saveStock">Save</button><hr><b>Phone list me nahi?</b>${inp('nn','Poora naam, jaise Redmi 13 5G')}${inp('nr','RAM GB','number')}${inp('ns','Storage GB','number')}<button data-a="reqModel">Admin ko bhejo</button></details>`:''}
-  <div id="sell" class="c" hidden><b id="sn"></b>${inp('sp','Bechne ka rate','number')}${inp('im','IMEI')}${inp('cn','Grahak naam')}${inp('cp','Mobile number (10 ank)','tel')}${inp('du','Udhaar baaki ₹','number')}<button data-a="confirm">Bikri pakki</button> <button data-a="cancel">Cancel</button></div>
-  <div id="bill"></div><div id="list"></div><h3>Bikri aur udhaar</h3>${inp('fx','Purana bill: naam, number ya IMEI')}<div id="sales"></div>
-  ${own?`<details class="c"><summary>🖨️ Bill aur printer setting</summary>${Object.entries(F).map(([k,l])=>k==='terms'?`<textarea id="${k}" rows="3" placeholder="${l}"></textarea>`:inp(k,l)).join('')}
-  <select id="paper"><option>A4</option><option>A5</option><option>80mm</option><option>58mm</option></select><select id="copies"><option value="1">1 copy</option><option value="2">2 copy (grahak + dukan)</option></select><button data-a="saveSet">Setting save karo</button></details>`:''}
-  ${own?`<h3>♻️ Purane mobile</h3><div class="c"><p id="oi"></p><div id="obuy"><input id="on1" type="number" min="1" max="50" placeholder="Kitne mobile add karne hain"><input id="od1" type="number" min="1" max="30" placeholder="Kitne din ke liye">${btn('buyOld','','Wallet se payment karo')}</div><div id="oform" hidden><input id="un1" maxlength="80" placeholder="Brand aur model"><input id="us" maxlength="30" placeholder="RAM / Storage, jaise 6/128"><input id="uc" maxlength="100" placeholder="Haalat, box/bill, warranty"><input id="up1" type="number" min="1" placeholder="Rate ₹"><label>Photo<input id="uf" type="file" accept="image/*"></label>${btn('addOld','','Purana phone jodo')}</div></div><div id="olds" class="grid"></div>`:''}
-  ${own?`<h3>🛵 Delivery</h3><div class="c"><p id="delNo">Delivery ke liye Business plan lo.</p><div id="delForm" hidden><p class="m">Apni delivery band rakhoge to order VikaaTech deliver karega.</p><select id="dOn"><option value="">Apni delivery band</option><option value="1">Apni delivery chalu</option></select><input id="dKm" type="number" min="1" max="100" list="kms" placeholder="Kitne km tak"><datalist id="kms"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="10"></datalist><input id="dFee" type="number" min="0" placeholder="Delivery charge ₹ (0 = free)">${btn('saveDel','','Save')}</div></div><h3>🎁 Offers</h3><div class="c"><input id="ot" maxlength="80" placeholder="Offer, jaise Cover free"><textarea id="od" maxlength="300" placeholder="Poori jaankari"></textarea><label>Aakhri din (optional)<input id="ox" type="date"></label>${btn('addOffer','','Offer daalo')}</div><div id="offers"></div>`:''}
-  ${own?`<h3>City / shahar</h3><div class="c"><input id="cy" maxlength="40" placeholder="Aapki dukan ki city">${btn('saveCity','','City save karo')}</div><h3>Dukan ki location</h3><div class="c"><p>Dukan ke andar khade ho kar ye button dabao.</p>${btn('loc','','📍 Location save karo')}</div><h3>Dukan ki photo</h3><div class="c"><input type="file" accept="image/*" id="shopPhoto"></div><h3>Meri dukan ka QR</h3><div class="c">${btn('qr',me.shopId,'QR banao')}<div id="qr"></div></div><h3>Salesman</h3><div class="c">${inp('un','Naam')}${inp('ue','Email','email')}${inp('up','Password (6+)','password')}<button data-a="addUser">Login banao</button></div><div id="team"></div>`:''}`;
+  app.innerHTML=head()+`<div id="top"></div><div id="plan"></div><div id="orders"></div><div id="chats"></div><div id="chatbox" class="c" hidden><div id="chatmsgs"></div><input id="ct" maxlength="500" placeholder="Reply / your price"><button data-a="reply">Send</button></div><div id="alerts"></div><div id="exch"></div>
+  ${inp('fq','🔍 Phone name')}${inp('fb','Budget up to ₹','number')}${inp('fr','RAM GB','number')}${inp('fs','Storage GB','number')}
+  ${own?`<details class="c" id="box"><summary>Add stock / price</summary><select id="m"></select>${inp('pr','Shop price','number')}${inp('co','Cost price','number')}${inp('q','Total stock','number')}<select id="show"><option value="">Hide price from customers</option><option value="1">Show price to customers</option></select><button data-a="saveStock">Save</button><hr><b>Phone not in the list?</b>${inp('nn','Full name, e.g. Redmi 13 5G')}${inp('nr','RAM GB','number')}${inp('ns','Storage GB','number')}<button data-a="reqModel">Send to admin</button></details>`:''}
+  <div id="sell" class="c" hidden><b id="sn"></b>${inp('sp','Selling price','number')}${inp('im','IMEI')}${inp('cn','Customer name')}${inp('cp','Mobile number (10 digits)','tel')}${inp('du','Credit due ₹','number')}<button data-a="confirm">Confirm sale</button> <button data-a="cancel">Cancel</button></div>
+  <div id="bill"></div><div id="list"></div><h3>Sales and credit</h3>${inp('fx','Old bill: name, number or IMEI')}<div id="sales"></div>
+  ${own?`<details class="c"><summary>🖨️ Bill and printer settings</summary>${Object.entries(F).map(([k,l])=>k==='terms'?`<textarea id="${k}" rows="3" placeholder="${l}"></textarea>`:inp(k,l)).join('')}
+  <select id="paper"><option>A4</option><option>A5</option><option>80mm</option><option>58mm</option></select><select id="copies"><option value="1">1 copy</option><option value="2">2 copies (customer + shop)</option></select><button data-a="saveSet">Save settings</button></details>`:''}
+  ${own?`<h3>♻️ Used phones</h3><div class="c"><p id="oi"></p><div id="obuy"><input id="on1" type="number" min="1" max="50" placeholder="How many phones to add"><input id="od1" type="number" min="1" max="30" placeholder="For how many days">${btn('buyOld','','Pay from wallet')}</div><div id="oform" hidden><input id="un1" maxlength="80" placeholder="Brand and model"><input id="us" maxlength="30" placeholder="RAM / Storage, e.g. 6/128"><input id="uc" maxlength="100" placeholder="Condition, box/bill, warranty"><input id="up1" type="number" min="1" placeholder="Price ₹"><label>Photo<input id="uf" type="file" accept="image/*"></label>${btn('addOld','','Add used phone')}</div></div><div id="olds" class="grid"></div>`:''}
+  ${own?`<h3>🛵 Delivery</h3><div class="c"><p id="delNo">Take the Business plan for delivery.</p><div id="delForm" hidden><p class="m">If your own delivery is off, VikaaTech delivers the orders.</p><select id="dOn"><option value="">My delivery off</option><option value="1">My delivery on</option></select><input id="dKm" type="number" min="1" max="100" list="kms" placeholder="Up to how many km"><datalist id="kms"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="10"></datalist><input id="dFee" type="number" min="0" placeholder="Delivery charge ₹ (0 = free)">${btn('saveDel','','Save')}</div></div><h3>🎁 Offers</h3><div class="c"><input id="ot" maxlength="80" placeholder="Offer, e.g. Free cover"><textarea id="od" maxlength="300" placeholder="Full details"></textarea><label>Last day (optional)<input id="ox" type="date"></label>${btn('addOffer','','Add offer')}</div><div id="offers"></div>`:''}
+  ${own?`<h3>City</h3><div class="c"><input id="cy" maxlength="40" placeholder="Your shop city">${btn('saveCity','','Save city')}</div><h3>Shop location</h3><div class="c"><p>Stand inside your shop and tap this button.</p>${btn('loc','','📍 Save location')}</div><h3>Shop photo</h3><div class="c"><input type="file" accept="image/*" id="shopPhoto"></div><h3>My shop QR</h3><div class="c">${btn('qr',me.shopId,'Make QR')}<div id="qr"></div></div><h3>Salesman</h3><div class="c">${inp('un','Name')}${inp('ue','Email','email')}${inp('up','Password (6+)','password')}<button data-a="addUser">Create login</button></div><div id="team"></div>`:''}`;
   watch(data,'chats',col('chats'));delete sent.dir;
   filled=false;watch(data,'settings',col('settings'));
     filledDel=false;watch(data,'offers',offers());watch(data,'old',olds());data.push(db.doc('directory/'+me.shopId).onSnapshot(d=>{D.dir=d.data()||{};draw()}));
@@ -128,24 +166,24 @@ function shopShell(){
 }
 
 
-const OS={new:'Naya order',accepted:'Accept ho gaya',sent:'Raaste me hai',done:'Pahunch gaya',rejected:'Mana kar diya'};
+const OS={new:'New order',accepted:'Accepted',sent:'On the way',done:'Delivered',rejected:'Declined'};
 const olds=()=>db.collection('public').doc(me.shopId).collection('old');
 const offers=()=>db.collection('public').doc(me.shopId).collection('offers');
 function drawDel(){
   const o=D.orders||[],when=x=>x.at?x.at.toMillis():0;
-  const tb=document.querySelector('.tabs [data-i="order"]'),fresh=o.filter(x=>x.status==='new').length;if(tb)tb.textContent='🛵 Order'+(fresh?' ('+fresh+' naye)':'');
-  $('orders').innerHTML=o.length?`<h3>🛵 Delivery order (${o.length})</h3>`+[...o].sort((a,b)=>when(b)-when(a)).map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${OS[x.status]||''}<br>${x.price?rs(x.price):'Rate batana hai'} + delivery ${rs(x.fee)}${x.price?' = <b>'+rs(x.price+x.fee)+'</b>':''}<br>Payment: <b>${x.pay==='upi'?'UPI (paisa VikaaTech ko jata hai, admin se confirm karo)':'Cash on delivery'}</b><br>Naam: ${esc(x.name)}<br>Mobile: <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>Pata: ${esc(x.addr)}<br>Location: ${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)} (${Number(x.km).toFixed(1)} km)<br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${Number(x.lat)},${Number(x.lng)}">📍 Raasta</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' order - '+OS[x.status])}">WhatsApp</a><br>${x.status==='new'?btn('ordAccept',x.id,'Accept')+btn('ordReject',x.id,'Mana karo'):''}${x.status==='accepted'?btn('ordSent',x.id,'Order bhej diya')+btn('ordReject',x.id,'Cancel'):''}${x.status==='sent'?btn('ordDone',x.id,'Pahunch gaya')+btn('ordReject',x.id,'Wapas aaya'):''}</div>`).join(''):me.role==='owner'?'<p class="m">Abhi koi order nahi.</p>':'';
+  const tb=document.querySelector('.tabs [data-i="order"]'),fresh=o.filter(x=>x.status==='new').length;if(tb)tb.textContent='🛵 Orders'+(fresh?' ('+fresh+' naye)':'');
+  $('orders').innerHTML=o.length?`<h3>🛵 Delivery orders (${o.length})</h3>`+[...o].sort((a,b)=>when(b)-when(a)).map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${OS[x.status]||''}<br>${x.price?rs(x.price):'Price to be told'} + delivery ${rs(x.fee)}${x.price?' = <b>'+rs(x.price+x.fee)+'</b>':''}<br>Payment: <b>${x.pay==='upi'?'UPI (money goes to VikaaTech, confirm with admin)':'Cash on delivery'}</b><br>Name: ${esc(x.name)}<br>Mobile: <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>Address: ${esc(x.addr)}<br>Location: ${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)} (${Number(x.km).toFixed(1)} km)<br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${Number(x.lat)},${Number(x.lng)}">📍 Directions</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' order - '+OS[x.status])}">WhatsApp</a><br>${x.status==='new'?btn('ordAccept',x.id,'Accept')+btn('ordReject',x.id,'Decline'):''}${x.status==='accepted'?btn('ordSent',x.id,'Mark dispatched')+btn('ordReject',x.id,'Cancel'):''}${x.status==='sent'?btn('ordDone',x.id,'Delivered')+btn('ordReject',x.id,'Returned'):''}</div>`).join(''):me.role==='owner'?'<p class="m">No orders yet.</p>':'';
   if(me.role!=='owner'||!D.dir)return;
   const d=D.dir;
-  const can=d.delBy==='shop',card=$('delNo').closest('.c');
+  const can=false,card=$('delNo').closest('.c');
   card.hidden=card.previousElementSibling.hidden=!can;$('delNo').hidden=true;$('delForm').hidden=!can;
   const ot=document.querySelector('.tabs [data-i="order"]');if(ot)ot.hidden=!can&&!o.length;
   if(!filledDel){filledDel=true;$('cy').value=d.city||'';$('dOn').value=d.delOn?'1':'';$('dKm').value=d.delKm||'';$('dFee').value=d.delFee??''}
   const onPack=ms(S.oldTill)>Date.now(),used=(D.old||[]).filter(x=>onPack&&+x.id<=S.oldSlots).length;
   $('obuy').hidden=onPack;$('oform').hidden=me.admin||!onPack||used>=S.oldSlots;
-  $('oi').textContent=onPack?used+'/'+S.oldSlots+' listing bhari. '+new Date(ms(S.oldTill)).toLocaleString('en-IN')+' tak chalu.':'Rate: ₹'+OLD_RATE+' per mobile per din. Pehle payment, phir listing.';
-  $('olds').innerHTML=(D.old||[]).map(x=>`<div class="c"><img src="${esc(x.photo)}" alt="" style="width:100%;max-height:180px;object-fit:contain"><b>${esc(x.name)}</b> ${esc(x.storage)}<br>${esc(x.cond)}<h3>${rs(x.price)}</h3>${ms(S.oldTill)>Date.now()&&+x.id<=S.oldSlots?'':'<small>Grahak ko nahi dikh raha</small><br>'}${btn('delOld',x.id,'Bik gaya / hatao')}</div>`).join('');
-  $('offers').innerHTML=(D.offers||[]).map(x=>`<div class="c"><b>${esc(x.title)}</b><br>${esc(x.detail)}<br><small>${x.till?'Aakhri din: '+esc(x.till):''}</small><br>${btn('delOffer',x.id,'Hatao')}</div>`).join('');
+  $('oi').textContent=onPack?used+'/'+S.oldSlots+' listings used. Active until '+new Date(ms(S.oldTill)).toLocaleString('en-IN'):'Price: ₹'+OLD_RATE+' per phone per day. Pay first, then list.';
+  $('olds').innerHTML=(D.old||[]).map(x=>`<div class="c"><img src="${esc(x.photo)}" alt="" style="width:100%;max-height:180px;object-fit:contain"><b>${esc(x.name)}</b> ${esc(x.storage)}<br>${esc(x.cond)}<h3>${rs(x.price)}</h3>${ms(S.oldTill)>Date.now()&&+x.id<=S.oldSlots?'':'<small>Not visible to customers</small><br>'}${btn('delOld',x.id,'Sold / remove')}</div>`).join('');
+  $('offers').innerHTML=(D.offers||[]).map(x=>`<div class="c"><b>${esc(x.title)}</b><br>${esc(x.detail)}<br><small>${x.till?'Last day: '+esc(x.till):''}</small><br>${btn('delOffer',x.id,'Remove')}</div>`).join('');
 }
 const setOrder=(id,status)=>db.doc('orders/'+id).update({status,updatedAt:FV.serverTimestamp()});
 
@@ -155,16 +193,16 @@ const freeSeats=()=>Math.max(trial()?1:0,PLANS[planOn()]?.free||0);
 const freeSeat=id=>S.team.indexOf(id)>=0&&S.team.indexOf(id)<freeSeats();
 let chatStop=null,chatId='';
 function openChat(id){
-  if(chatStop)chatStop();chatId=id;$('chatbox').hidden=false;$('chatmsgs').textContent='Load ho raha hai…';
-  chatStop=col('chats').doc(id).collection('msgs').orderBy('at').limitToLast(50).onSnapshot(s=>{$('chatmsgs').innerHTML=s.docs.map(d=>d.data({serverTimestamps:'estimate'})).map(x=>`<p><b>${x.from==='s'?'Aap':'Grahak'}:</b> ${esc(x.text)}</p>`).join('')},e=>$('chatmsgs').textContent=e.message);
+  if(chatStop)chatStop();chatId=id;$('chatbox').hidden=false;$('chatmsgs').textContent='Loading…';
+  chatStop=col('chats').doc(id).collection('msgs').orderBy('at').limitToLast(50).onSnapshot(s=>{$('chatmsgs').innerHTML=s.docs.map(d=>d.data({serverTimestamps:'estimate'})).map(x=>`<p><b>${x.from==='s'?'You':'Customer'}:</b> ${esc(x.text)}</p>`).join('')},e=>$('chatmsgs').textContent=e.message);
   data.push(chatStop);
 }
 function drawPlan(){
   const c=D.chats||[];
-  $('chats').innerHTML=c.length?`<h3>💬 Grahak chat</h3>`+[...c].sort((a,b)=>ms(b.at)-ms(a.at)).map(x=>`<div class="c"><b>${esc(x.name)}</b> ${x.from==='c'?'🔴 jawab baaki':''}<br>${esc(x.last)}<br>${btn('chat',x.id,'Chat kholo')}</div>`).join(''):'';
+  $('chats').innerHTML=c.length?`<h3>💬 Customer chat</h3>`+[...c].sort((a,b)=>ms(b.at)-ms(a.at)).map(x=>`<div class="c"><b>${esc(x.name)}</b> ${x.from==='c'?'🔴 reply pending':''}<br>${esc(x.last)}<br>${btn('chat',x.id,'Open chat')}</div>`).join(''):'';
   if(me.role!=='owner')return;
   const p=planOn();
-  $('plan').innerHTML=`<div class="c">📦 Plan: <b>${p?PLANS[p].n+' ('+new Date(ms(S.planTill)).toLocaleDateString('en-IN')+' tak)':trial()?'Free trial (sab suvidha)':'Koi plan nahi. Grahak ko dukan nahi dikhegi.'}</b><br>${Object.entries(PLANS).map(([k,v])=>btn('buy',k,v.n+' ₹'+v.p+'/mahina')+'<br><small>'+v.d+'</small><br>').join('')}</div>`;
+  $('plan').innerHTML=`<div class="c">📦 Plan: <b>${p?PLANS[p].n+' (until '+new Date(ms(S.planTill)).toLocaleDateString('en-IN')+')':trial()?'Free trial (all features)':'No plan. Customers will not see your shop.'}</b><br>${Object.entries(PLANS).map(([k,v])=>btn('buy',k,v.n+' ₹'+v.p+'/month')+'<br><small>'+v.d+'</small><br>').join('')}</div>`;
   const d=D.dir;if(!d)return;
   const o={};['trialTill','plan','planTill','oldSlots','oldTill'].forEach(k=>{if(S[k]!=null&&String(S[k])!==String(d[k]))o[k]=S[k]});
   if(Object.keys(o).length&&sent.dir!==String(Object.values(o))){sent.dir=String(Object.values(o));db.doc('directory/'+me.shopId).update(o).catch(e=>console.warn('plan sync',e.message))}
@@ -174,21 +212,21 @@ function draw(){
     if(!$('rates'))return;
     const all_=D.models||[],mq=val('mq').toLowerCase(),M=all_.filter(m=>label(m).toLowerCase().includes(mq));
     const wait=M.filter(m=>!m.online);
-    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<p><b>Total mobile: ${all_.length}</b></p><h3>⏳ Rate baaki (${wait.length})</h3>`+wait.map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}<b>${esc(label(m))}</b><br><label>Photo lagao<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${esc(m.reqBy||'Aapne joda')}</small><input type="number" placeholder="Online rate likho" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Galat entry hatao')}</div>`).join('')+'<h3>Rate wale mobile</h3>'+M.filter(m=>m.online).map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}${esc(label(m))} <label>${m.ph?'Photo badlo':'Photo lagao'}<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same hai ✓')}${btn('editModel',m.id,'Naam badlo')}${btn('delModel',m.id,'Hatao')}</div>`).join('');
+    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<p><b>Total phones: ${all_.length}</b></p><h3>⏳ Price pending (${wait.length})</h3>`+wait.map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}<b>${esc(label(m))}</b><br><label>Add photo<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${esc(m.reqBy||'Added by you')}</small><input type="number" placeholder="Enter online price" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Remove wrong entry')}</div>`).join('')+'<h3>Phones with price</h3>'+M.filter(m=>m.online).map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}${esc(label(m))} <label>${m.ph?'Change photo':'Add photo'}<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same ✓')}${btn('editModel',m.id,'Rename')}${btn('delModel',m.id,'Remove')}</div>`).join('');
     const sq=val('sq').toLowerCase(),sf=val('sf'),info=id=>(D.dirs||[]).find(x=>x.id===id)||{};
     const kind=s=>s.planTill?.toMillis()>Date.now()?s.plan:s.trialTill.toMillis()>Date.now()?'trial':'none';
     const all=D.shops||[],found=all.filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
-    $('stats').innerHTML=[['Dukanein',all.length],['Paid plan',all.filter(s=>!['trial','none'].includes(kind(s))).length],['Free trial',all.filter(s=>kind(s)==='trial').length],['Request',(D.joins||[]).length],['Grahak',(D.leads||[]).length],['Total wallet',rs(all.reduce((a,s)=>a+(s.wallet||0),0))]].map(([l,v])=>`<div class="c"><b>${v}</b><small>${l}</small></div>`).join('');
-    $('dlist').innerHTML=all.map(s=>`<p><b>${esc(s.name)}</b></p>${delRow(s.id,info(s.id))}`).join('')||'<p class="m">Koi dukan nahi.</p>';
-    $('sn2').textContent=found.length+' dukan (kholne ke liye naam dabao)';
+    $('stats').innerHTML=[['Shops',all.length],['Paid plans',all.filter(s=>!['trial','none'].includes(kind(s))).length],['Free trial',all.filter(s=>kind(s)==='trial').length],['Requests',(D.joins||[]).length],['Customer',(D.leads||[]).length],['Total wallet',rs(all.reduce((a,s)=>a+(s.wallet||0),0))]].map(([l,v])=>`<div class="c"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('dlist').innerHTML=all.map(s=>`<p><b>${esc(s.name)}</b></p>${delRow(s.id,info(s.id))}`).join('')||'<p class="m">No shops.</p>';
+    $('sn2').textContent=found.length+' shops (tap a name to open)';
     if(!(document.activeElement?.tagName==='INPUT'&&document.activeElement.closest('#shops'))){
-      $('shops').innerHTML=found.map(s=>shopCard(s,info(s.id),kind(s))).join('')||'<p>Koi dukan nahi.</p>';
+      $('shops').innerHTML=found.map(s=>shopCard(s,info(s.id),kind(s))).join('')||'<p>No shops.</p>';
       document.querySelectorAll('[data-card]').forEach(e=>e.ontoggle=()=>openCards[e.open?'add':'delete'](e.dataset.card));
     }
     const J=D.joins||[],used=x=>J.filter(j=>j.utr===x.utr).length>1||(D.shops||[]).some(s=>s.utr===x.utr);
-    $('joins').innerHTML=J.length?`<h3>🆕 Nayi dukan ki request (${J.length})</h3>`+J.map(x=>`<div class="c"><b>${esc(x.shopName)}</b><br>${esc(x.owner)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.email)}<br>${esc(x.addr)}${x.lat!=null?` <a target="_blank" href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}">📍 Location dekho</a>`:''}${x.photo?`<img src="${esc(x.photo)}" alt="Dukan" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">`:''}<br>UTR: <b>${esc(x.utr)}</b>${used(x)?' <span class="err">⚠️ Ye UTR dobara aaya hai</span>':''}<br>${btn('approve',x.id,'Payment mila, dukan chalu karo')}${btn('reject',x.id,'Reject')}</div>`).join(''):'';
+    $('joins').innerHTML=J.length?`<h3>🆕 New shop requests (${J.length})</h3>`+J.map(x=>`<div class="c"><b>${esc(x.shopName)}</b><br>${esc(x.owner)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.email)}<br>${esc(x.addr)}${x.lat!=null?` <a target="_blank" href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}">📍 View location</a>`:''}${x.photo?`<img src="${esc(x.photo)}" alt="Shop" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">`:''}<br>UTR: <b>${esc(x.utr)}</b>${used(x)?' <span class="err">⚠️ This UTR was used before</span>':''}<br>${btn('approve',x.id,'Payment received, activate shop')}${btn('reject',x.id,'Reject')}</div>`).join(''):'';
     const f=val('lq').toLowerCase(),L=(D.leads||[]).filter(x=>`${x.name} ${x.mobile} ${x.email}`.toLowerCase().includes(f));
-    $('leads').innerHTML=L.map(x=>`<div class="c"><b>${esc(x.name)}</b><br>${esc(x.email)}<br>${btn('editLead',x.id,'Badlo')}${btn('delLead',x.id,'Hatao')}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}">WhatsApp</a></div>`).join('')||'<p>Koi grahak nahi.</p>';
+    $('leads').innerHTML=L.map(x=>`<div class="c"><b>${esc(x.name)}</b><br>${esc(x.email)}<br>${btn('editLead',x.id,'Change')}${btn('delLead',x.id,'Remove')}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}">WhatsApp</a></div>`).join('')||'<p>No customers.</p>';
     return;
   }
   if(!$('list'))return;
@@ -199,29 +237,29 @@ function draw(){
   const gain=a=>sum(a,x=>cost[x.modelId]&&x.price-cost[x.modelId]);
   const n=S.team.length,cpd=Math.max(0,n-freeSeats())*10,by={};
   sales.forEach(x=>{by[x.seller]=(by[x.seller]||0)+1});
-  $('top').innerHTML=`<div class="c">Aaj: <b>${day.length}</b> phone, ${rs(sum(day,x=>x.price))}<br>Mahina: <b>${sales.length}</b>, ${rs(sum(sales,x=>x.price))}<br>Udhaar baaki: <b>${rs(sum(due,x=>x.due))}</b>
-  ${own?`<br>Munafa aaj ${rs(gain(day))} · mahina ${rs(gain(sales))}<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small>`:''}</div>
-  ${own?`<div class="c">👛 Wallet: <b>${rs(S.wallet)}</b><br>${n} login, ${freeSeats()} free. Extra: ${rs(cpd)} roz (jis din salesman app khole)${S.wallet<cpd*3?`<br>⚠️ Balance kam hai. <a href="https://wa.me/${ADMIN_WA}">Recharge ke liye WhatsApp</a>`:''}</div>`:''}`;
+  $('top').innerHTML=`<div class="c">Today: <b>${day.length}</b> phones, ${rs(sum(day,x=>x.price))}<br>This month: <b>${sales.length}</b>, ${rs(sum(sales,x=>x.price))}<br>Credit due: <b>${rs(sum(due,x=>x.due))}</b>
+  ${own?`<br>Profit today ${rs(gain(day))} · month ${rs(gain(sales))}<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small>`:''}</div>
+  ${own?`<div class="c">👛 Wallet: <b>${rs(S.wallet)}</b><br>${n} logins, ${freeSeats()} free. Extra: ${rs(cpd)} per day (only on days a salesman opens the app)${S.wallet<cpd*3?`<br>⚠️ Wallet balance is low. <a href="https://wa.me/${ADMIN_WA}">WhatsApp to recharge</a>`:''}</div>`:''}`;
   const low=(D.stock||[]).filter(x=>x.qty<=2&&model(x.id)),book=D.book||[];
-  $('alerts').innerHTML=(low.length?`<div class="c"><b>⚠️ Kam stock</b><br>${low.map(x=>esc(label(model(x.id)))+': '+(x.qty>0?esc(x.qty)+' bacha':'khatam')).join('<br>')}</div>`:'')
-    +(book.length?`<h3>Phone rakhne ki request (${book.length})</h3>`+book.map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.name)} · ${x.at?x.at.toDate().toLocaleString('en-IN'):''}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent('Namaste '+x.name+', '+x.phone+' ke liye aapki request '+S.name+' ko mili hai.')}">WhatsApp</a><br>${btn('delBook',x.id,'Ho gaya, hatao')}</div>`).join(''):'');
+  $('alerts').innerHTML=(low.length?`<div class="c"><b>⚠️ Low stock</b><br>${low.map(x=>esc(label(model(x.id)))+': '+(x.qty>0?esc(x.qty)+' left':'ended')).join('<br>')}</div>`:'')
+    +(book.length?`<h3>Reservation requests (${book.length})</h3>`+book.map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.name)} · ${x.at?x.at.toDate().toLocaleString('en-IN'):''}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent('Hello '+x.name+', '+x.phone+': your request was received by '+S.name+'.')}">WhatsApp</a><br>${btn('delBook',x.id,'Done, remove')}</div>`).join(''):'');
   const ex=D.ex||[];
-  $('exch').innerHTML=ex.length?`<h3>Purane phone ke sawaal (${ex.length})</h3>`+ex.map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${esc(x.storage)}<br>Purana: ${esc(x.age)} · Haalat: ${esc(x.cond)} · Box/bill: ${esc(x.box)}<br>${esc(x.note)}<br>${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a>${x.min?`<br>Bataya andaza: <b>${rs(x.min)} se ${rs(x.max)}</b><br><a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' ka andaza rate '+rs(x.min)+' se '+rs(x.max)+'. Ye pakka rate nahi hai. Sahi rate dukan par phone dekhne ke baad hi tay hoga.')}">WhatsApp par bhejo</a>`:''}<br>${own&&!me.admin?btn('quote',x.id,x.min?'Rate badlo':'Rate batao'):''}${btn('delEx',x.id,'Hatao')}</div>`).join(''):'';
+  $('exch').innerHTML=ex.length?`<h3>Used phone enquiries (${ex.length})</h3>`+ex.map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${esc(x.storage)}<br>Age: ${esc(x.age)} · Haalat: ${esc(x.cond)} · Box/bill: ${esc(x.box)}<br>${esc(x.note)}<br>${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a>${x.min?`<br>Your estimate: <b>${rs(x.min)} se ${rs(x.max)}</b><br><a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' estimated price '+rs(x.min)+' to '+rs(x.max)+'. This is not final. The price is decided after the shop sees the phone.')}">Send on WhatsApp</a>`:''}<br>${own&&!me.admin?btn('quote',x.id,x.min?'Change price':'Tell price'):''}${btn('delEx',x.id,'Remove')}</div>`).join(''):'';
   if(own){
     const set=(D.settings||[]).find(x=>x.id==='bill');
     if(set&&!filled){filled=true;[...Object.keys(F),'paper','copies'].forEach(k=>{if(set[k]!=null)$(k).value=set[k]})}
     const keep=val('m');
-    $('m').innerHTML='<option value="">Phone chuno</option>'+(D.models||[]).map(m=>`<option value="${esc(m.id)}">${esc(label(m))}</option>`).join('');$('m').value=keep;
+    $('m').innerHTML='<option value="">Choose phone</option>'+(D.models||[]).map(m=>`<option value="${esc(m.id)}">${esc(label(m))}</option>`).join('');$('m').value=keep;
     drawCat();
-    $('team').innerHTML=(D.team||[]).filter(t=>t.role==='sales').map(t=>`<div class="c">${esc(t.name)} ${btn('toggle',t.id,S.team.includes(t.id)?'Login band karo':'Chalu karo')}</div>`).join('');
+    $('team').innerHTML=(D.team||[]).filter(t=>t.role==='sales').map(t=>`<div class="c">${esc(t.name)} ${btn('toggle',t.id,S.team.includes(t.id)?'Disable login':'Enable')}</div>`).join('');
   }
   const q=val('fq').toLowerCase(),b=+val('fb'),r=+val('fr'),s=+val('fs');
   $('list').innerHTML=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&x.m.name.toLowerCase().includes(q)&&(!b||x.price<=b)&&(!r||x.m.ram===r)&&(!s||x.m.rom===s)).sort((a,c)=>a.price-c.price)
-  .map(x=>`<div class="c">${x.m.ph?phBox(x.id,x.m.ph):''}<b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'admin se aana baaki'}
-  ${own?`<br>Khareed: ${rs(cost[x.id])} · Grahak ko rate: ${x.show&&!S.hidePrice?'dikh raha':'chhupa'}`:''}<br>${x.qty>0?btn('sell',x.id,'Becho'):'Stock khatam '}${own&&!me.admin?btn('edit',x.id,'Edit')+btn('del',x.id,'Hatao'):''}</div>`).join('')||'<p>Koi phone nahi.</p>';
+  .map(x=>`<div class="c">${x.m.ph?phBox(x.id,x.m.ph):''}<b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'not yet set by admin'}
+  ${own?`<br>Cost: ${rs(cost[x.id])} · Price to customers: ${x.show&&!S.hidePrice?'visible':'hidden'}`:''}<br>${x.qty>0?btn('sell',x.id,'Sell'):'Out of stock '}${own&&!me.admin?btn('edit',x.id,'Edit')+btn('del',x.id,'Remove'):''}</div>`).join('')||'<p>No phones.</p>';
   const find=val('fx').toLowerCase();
   const rows=[...new Map((find?[...due,...sales]:[...due,...day]).map(x=>[x.id,x])).values()].filter(x=>!find||`${x.cust} ${x.phone} ${x.imei}`.toLowerCase().includes(find));
-  $('sales').innerHTML=rows.map(x=>`<div class="c">${esc(x.name)} · <b>${rs(x.price)}</b>${x.list>x.price?` (${rs(x.list-x.price)} kam)`:''}<br>${esc(x.cust)} ${esc(x.phone)} · ${esc(x.seller)}${x.due>0?`<br>Udhaar: <b>${rs(x.due)}</b>`:''}${x.due>0&&String(x.phone).length===10?`<br><a target="_blank" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent('Namaste '+x.cust+', '+S.name+' se: '+x.name+' ka '+rs(x.due)+' baaki hai. Kripya jama kar dein. Dhanyavaad.')}">Udhaar yaad dilao</a>`:''}<br>${btn('bill',x.id,'Bill')}${own&&x.due>0?btn('got',x.id,'Paisa mila'):''}${own?btn('undo',x.id,'Galat entry'):''}</div>`).join('');
+  $('sales').innerHTML=rows.map(x=>`<div class="c">${esc(x.name)} · <b>${rs(x.price)}</b>${x.list>x.price?` (${rs(x.list-x.price)} kam)`:''}<br>${esc(x.cust)} ${esc(x.phone)} · ${esc(x.seller)}${x.due>0?`<br>Credit: <b>${rs(x.due)}</b>`:''}${x.due>0&&String(x.phone).length===10?`<br><a target="_blank" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent('Hello '+x.cust+', '+S.name+' here: '+x.name+', '+rs(x.due)+' is still due. Please pay it. Thank you.')}">Send due reminder</a>`:''}<br>${btn('bill',x.id,'Bill')}${own&&x.due>0?btn('got',x.id,'Payment received'):''}${own?btn('undo',x.id,'Wrong entry'):''}</div>`).join('');
   $('bill').innerHTML=bill;
   drawDel();
   drawPlan();
@@ -242,17 +280,17 @@ function printBill(size){
   const row=(a,v)=>`<tr><td>${a}</td><td>${v}</td></tr>`;
   const one=copy=>`<div style="break-after:page;font:${thermal?'11px':'14px'} sans-serif;padding:${thermal?'2mm':'0'}">
   <div style="text-align:center"><h2>${esc(c.bname||S.name)}</h2>${esc(c.addr)}<br>${esc(c.bph)}${c.gstin?'<br>GSTIN: '+esc(c.gstin):''}<p><b>${c.gstin?'TAX INVOICE':'BILL'}</b>${copy}</p></div>
-  <table>${row('Bill No: '+esc(x.no||'-'),when(x))}${row('Grahak: '+esc(x.cust),esc(x.phone))}</table><hr>
+  <table>${row('Bill No: '+esc(x.no||'-'),when(x))}${row('Customer: '+esc(x.cust),esc(x.phone))}</table><hr>
   <b>${esc(x.name)}</b> × 1<br>IMEI: ${esc(x.imei)}${c.gstin?'<br>HSN: '+esc(c.hsn||'8517'):''}<hr>
-  <table>${r?row('Taxable',money(base))+row('CGST '+r/2+'%',money(tax/2))+row('SGST '+r/2+'%',money(tax/2)):''}${row('<b>Total</b>','<b>'+money(x.price)+'</b>')}${row('Mila',money(x.price-x.due))}${row('Baaki',money(x.due))}</table><hr>
-  <div style="white-space:pre-wrap">${esc(c.terms)}</div><p style="text-align:right">Hastakshar: ________</p><p style="text-align:center">${esc(c.foot)}</p></div>`;
-  $('print').innerHTML=c.copies==='2'?one(' (Grahak copy)')+one(' (Dukan copy)'):one('');
+  <table>${r?row('Taxable',money(base))+row('CGST '+r/2+'%',money(tax/2))+row('SGST '+r/2+'%',money(tax/2)):''}${row('<b>Total</b>','<b>'+money(x.price)+'</b>')}${row('Paid',money(x.price-x.due))}${row('Due',money(x.due))}</table><hr>
+  <div style="white-space:pre-wrap">${esc(c.terms)}</div><p style="text-align:right">Signature: ________</p><p style="text-align:center">${esc(c.foot)}</p></div>`;
+  $('print').innerHTML=c.copies==='2'?one(' (Customer copy)')+one(' (Shop copy)'):one('');
   $('print').style.width=thermal?(size==='58mm'?'48mm':'72mm'):'auto';
   $('page').textContent=thermal?'@page{margin:0}':`@page{size:${size};margin:10mm}`;
   window.print();
 }
 
-const checkLimit=()=>{const max=10;if(S.team.length>=max)throw Error('Abhi '+max+' login tak hi ho sakte hain')};
+const checkLimit=()=>{const max=10;if(S.team.length>=max)throw Error('Only '+max+' logins are allowed for now')};
 async function charge(){
   const shop=db.doc('shops/'+me.shopId),ref=shop.collection('charges').doc(U.uid+'_'+today());
   await db.runTransaction(async t=>{
@@ -281,20 +319,20 @@ const act={
   ordAccept:id=>setOrder(id,'accepted'),
   ordSent:id=>setOrder(id,'sent'),
   ordDone:id=>setOrder(id,'done'),
-  ordReject:id=>{if(confirm('Order cancel karein?'))return setOrder(id,'rejected')},
+  ordReject:id=>{if(confirm('Cancel this order?'))return setOrder(id,'rejected')},
   ordDel:id=>col('orders').doc(id).delete(),
   saveDel:async()=>{
     const delOn=!!val('dOn'),delKm=+val('dKm'),delFee=+val('dFee');
-    if(delOn&&(!(delKm>0&&delKm<=100)||val('dFee')===''||delFee<0))throw Error('Area (1 se 100 km) aur delivery charge bharo');
-    if(delOn&&D.dir.lat==null)throw Error('Pehle dukan ki location save karo');
-    await db.doc('directory/'+me.shopId).update({delOn,delKm,delFee});alert('Delivery setting save ho gayi');
+    if(delOn&&(!(delKm>0&&delKm<=100)||val('dFee')===''||delFee<0))throw Error('Enter the area (1 to 100 km) and delivery charge');
+    if(delOn&&D.dir.lat==null)throw Error('Save the shop location first');
+    await db.doc('directory/'+me.shopId).update({delOn,delKm,delFee});alert('Delivery settings saved');
   },
   buyOld:async()=>{
     const n=+val('on1'),days=+val('od1');
-    if(!(Number.isInteger(n)&&n>=1&&n<=50&&Number.isInteger(days)&&days>=1&&days<=30))throw Error('Mobile 1 se 50 aur din 1 se 30 likho');
+    if(!(Number.isInteger(n)&&n>=1&&n<=50&&Number.isInteger(days)&&days>=1&&days<=30))throw Error('Enter 1 to 50 phones and 1 to 30 days');
     const cost=n*days*OLD_RATE;
-    if(S.wallet<cost)throw Error('Wallet me ₹'+cost+' chahiye. Admin se recharge karwao.');
-    if(!confirm(n+' mobile x '+days+' din = ₹'+cost+' wallet se katenge. Pakka?'))return;
+    if(S.wallet<cost)throw Error('You need ₹'+cost+' in the wallet. Ask the admin to recharge.');
+    if(!confirm(n+' phones x '+days+' days = ₹'+cost+' will be deducted from the wallet. Confirm?'))return;
     const oldTill=firebase.firestore.Timestamp.fromMillis(Date.now()+days*DAY),b=db.batch();
     b.update(db.doc('shops/'+me.shopId),{wallet:S.wallet-cost,oldSlots:n,oldDays:days,oldTill});
     b.update(db.doc('directory/'+me.shopId),{oldSlots:n,oldTill});
@@ -302,19 +340,19 @@ const act={
   },
   addOld:async()=>{
     const name=val('un1'),storage=val('us'),cond=val('uc'),price=+val('up1'),file=$('uf').files[0];
-    if(!name||!(price>0)||!file)throw Error('Model, rate aur photo zaroori hai');
+    if(!name||!(price>0)||!file)throw Error('Model, price and photo are required');
     let i=1;while(i<=S.oldSlots&&(D.old||[]).some(x=>x.id===String(i)))i++;
-    if(!(ms(S.oldTill)>Date.now())||i>S.oldSlots)throw Error('Khali listing nahi hai');
+    if(!(ms(S.oldTill)>Date.now())||i>S.oldSlots)throw Error('No empty listing slot');
     await olds().doc(String(i)).set({name,storage,cond,price,photo:await smallPhoto(file),at:FV.serverTimestamp()});['un1','us','uc','up1','uf'].forEach(i=>$(i).value='');
   },
-  delOld:id=>{if(confirm('Is purane phone ko hatayein?'))return olds().doc(id).delete()},
-  saveCity:async()=>{const city=val('cy');if(!city)throw Error('City likho');await db.doc('directory/'+me.shopId).update({city});alert('City save ho gayi')},
+  delOld:id=>{if(confirm('Remove this used phone?'))return olds().doc(id).delete()},
+  saveCity:async()=>{const city=val('cy');if(!city)throw Error('Enter the city');await db.doc('directory/'+me.shopId).update({city});alert('City saved')},
   addOffer:async()=>{
     const title=val('ot'),detail=val('od'),till=val('ox');
-    if(!title)throw Error('Offer ka naam likho');
+    if(!title)throw Error('Enter the offer name');
     await offers().add({title,detail,till,at:FV.serverTimestamp()});['ot','od','ox'].forEach(i=>$(i).value='');
   },
-  delOffer:id=>{if(confirm('Offer hatayein?'))return offers().doc(id).delete()},
+  delOffer:id=>{if(confirm('Remove this offer?'))return offers().doc(id).delete()},
   delAllow:id=>db.doc('directory/'+id).update({delAllowed:!(D.dirs||[]).find(x=>x.id===id)?.delAllowed}),
   chat:id=>openChat(id),
   reply:async()=>{
@@ -325,8 +363,8 @@ const act={
   },
   buy:async k=>{
     const p=PLANS[k];
-    if(S.wallet<p.p)throw Error('Wallet me ₹'+p.p+' chahiye. Admin se recharge karwao.');
-    if(!confirm(p.n+' plan ke liye wallet se ₹'+p.p+' katenge (30 din). Pakka?'))return;
+    if(S.wallet<p.p)throw Error('You need ₹'+p.p+' in the wallet. Ask the admin to recharge.');
+    if(!confirm('₹'+p.p+' will be deducted from the wallet for the '+p.n+' plan (30 days). Confirm?'))return;
     const planTill=firebase.firestore.Timestamp.fromMillis(Math.max(Date.now(),ms(S.trialTill),S.plan===k?ms(S.planTill):0)+30*DAY),b=db.batch();
     b.update(db.doc('shops/'+me.shopId),{wallet:S.wallet-p.p,plan:k,planTill});
     b.update(db.doc('directory/'+me.shopId),{plan:k,planTill,trialTill:S.trialTill});
@@ -336,29 +374,28 @@ const act={
   delMode:v=>{const [id,k]=v.split('|');return db.doc('directory/'+id).update({delBy:k})},
   delAll:async()=>{
     const c=(await db.doc('config/app').get()).data()||{},on=!c.delOn;
-    if(on&&!(c.delKm>0))throw Error('Pehle neeche km aur charge bhar ke Save karo');
-    if(!confirm(on?'Sabhi dukanon ki delivery CHALU karein?':'Sabhi dukanon ki delivery BAND karein?'))return;
+    if(!confirm(on?'Turn delivery ON for all shops?':'Turn delivery OFF for all shops?'))return;
     await db.doc('config/app').set({delOn:on},{merge:true});$('vOn').value=on?'1':'';
   },
   qr2:id=>{showTab('set');return act.qr(id)},
   givePlan:async v=>{
-    const [id,k]=v.split('|');if(!confirm(PLANS[k].n+' plan 30 din ke liye dein? Dukan ke wallet se paisa nahi katega.'))return;
+    const [id,k]=v.split('|');if(!confirm('Give the '+PLANS[k].n+' plan for 30 days? No money is taken from the shop wallet.'))return;
     const cur=D.shops.find(x=>x.id===id),from=cur.plan===k?Math.max(Date.now(),cur.planTill?.toMillis()||0):Date.now();
     const planTill=new Date(from+30*864e5),b=db.batch();
-    b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();alert('Plan lag gaya');
+    b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();alert('Plan applied');
   },
   giveDays:async v=>{
-    const [id,n]=v.split('|');if(!confirm(n+' din free jodein?'))return;
+    const [id,n]=v.split('|');if(!confirm('Add '+n+' free days?'))return;
     const cur=D.shops.find(x=>x.id===id),trialTill=new Date(Math.max(Date.now(),cur.trialTill.toMillis())+n*864e5),b=db.batch();
     b.update(db.doc('shops/'+id),{trialTill});b.update(db.doc('directory/'+id),{trialTill});await b.commit();
   },
   addMoney:async v=>{
-    const [id,n]=v.split('|'),amt=+n;if(!confirm('₹'+amt+' wallet me jodein?'))return;
+    const [id,n]=v.split('|'),amt=+n;if(!confirm('Add ₹'+amt+' to the wallet?'))return;
     const b=db.batch(),ref=db.doc('shops/'+id);
     b.update(ref,{wallet:FV.increment(amt)});b.set(ref.collection('topups').doc(),{amt,at:FV.serverTimestamp()});await b.commit();
   },
   saveInfo:async id=>{
-    await db.doc('directory/'+id).update({city:val('ic_'+id),phone:val('im_'+id).replace(/\D/g,''),addr:val('ia_'+id)});alert('Save ho gaya');
+    await db.doc('directory/'+id).update({city:val('ic_'+id),phone:val('im_'+id).replace(/\D/g,''),addr:val('ia_'+id)});alert('Saved');
   },
   csv:()=>{
     const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
@@ -367,22 +404,23 @@ const act={
   },
   logout:()=>auth.signOut(),
   login:()=>auth.signInWithEmailAndPassword(val('e'),val('p')),
-  reset:async()=>{await auth.sendPasswordResetEmail(val('e'));alert('Email check karo')},
+  reset:async()=>{if(!val('e'))throw Error('Enter your email above first, then tap this button');await sendReset(val('e'))},
+  myPass:()=>passDialog(),
   print:size=>printBill(size),
   saveSet:async()=>{const o={};[...Object.keys(F),'paper','copies'].forEach(k=>o[k]=val(k));await col('settings').doc('bill').set(o);
-    const ph=o.bph.replace(/\D/g,'');const pub_={...(o.addr&&{addr:o.addr}),...(ph&&{phone:ph.length===10?'91'+ph:ph})};if(Object.keys(pub_).length)await db.doc('directory/'+me.shopId).update(pub_);alert('Save ho gaya')},
+    const ph=o.bph.replace(/\D/g,'');const pub_={...(o.addr&&{addr:o.addr}),...(ph&&{phone:ph.length===10?'91'+ph:ph})};if(Object.keys(pub_).length)await db.doc('directory/'+me.shopId).update(pub_);alert('Saved')},
   addModel:async()=>{
     const company=val('mc'),model=val('mn'),key=t=>t.toLowerCase().replace(/[^a-z0-9+]/g,''),name=company&&!key(model).startsWith(key(company))?company+' '+model:model,ram=+val('mr'),rom=+val('ms'),online=+val('mo'),file=$('mf').files[0];
-    if(!model||!ram||!rom)throw Error('Model, RAM, storage bharo');
+    if(!model||!ram||!rom)throw Error('Enter model, RAM and storage');
     const spec=Object.fromEntries(Object.entries({company,battery:val('mb'),charging:val('mf2'),processor:val('mp')}).filter(([,v])=>v));
     let id=(D.models||[]).find(x=>key(x.name)===key(name)&&x.ram===ram&&x.rom===rom)?.id;
-    if(id){const up={...spec,...(online?{online,onlineAt:Date.now()}:{})};if(!file&&!Object.keys(up).length)throw Error('Ye phone pehle se list me hai');if(Object.keys(up).length)await db.doc('models/'+id).update(up)}
+    if(id){const up={...spec,...(online?{online,onlineAt:Date.now()}:{})};if(!file&&!Object.keys(up).length)throw Error('This phone is already in the list');if(Object.keys(up).length)await db.doc('models/'+id).update(up)}
     else{const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online,onlineAt:online?Date.now():0,...spec})}
     if(file)await savePhoto(id,file);
-    ['mc','mn','mr','ms','mb','mf2','mp','mo','mf'].forEach(i=>$(i).value='');alert('Phone save ho gaya');
+    ['mc','mn','mr','ms','mb','mf2','mp','mo','mf'].forEach(i=>$(i).value='');alert('Phone saved');
   },
   report:async()=>{
-    $('rep').textContent='Load ho raha hai…';
+    $('rep').textContent='Loading…';
     const since=new Date(Date.now()-val('rd')*864e5);
     const [sold,found]=await Promise.all([
       Promise.all((D.shops||[]).map(s=>db.collection('shops').doc(s.id).collection('sales').where('at','>=',since).get())),
@@ -401,22 +439,22 @@ const act={
       if(brands.size===1)add(cq,[...brands][0]);
       if(names.size===1)add(mq,[...names][0]);
     });
-    const top=(title,o,unit)=>`<div class="c"><b>${title}</b><ol>${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`<li>${esc(k)}: <b>${n}</b> ${unit}</li>`).join('')}</ol>${Object.keys(o).length?'':'<p class="m">Abhi data nahi hai.</p>'}</div>`;
-    $('rep').innerHTML=top('Sabse zyada bikne wali company',cs,'phone')+top('Sabse zyada bikne wale model',ms,'phone')+top('Sabse zyada search hui company',cq,'baar')+top('Sabse zyada search hue model',mq,'baar')+top('Grahak ne kya likh kar search kiya',words,'baar');
+    const top=(title,o,unit)=>`<div class="c"><b>${title}</b><ol>${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`<li>${esc(k)}: <b>${n}</b> ${unit}</li>`).join('')}</ol>${Object.keys(o).length?'':'<p class="m">No data yet.</p>'}</div>`;
+    $('rep').innerHTML=top('Top selling companies',cs,'phone')+top('Top selling models',ms,'phone')+top('Most searched companies',cq,'times')+top('Most searched models',mq,'times')+top('What customers typed in search',words,'times');
   },
   addAd:async()=>{
     const title=val('at').slice(0,80),detail=val('ad').slice(0,150),link=val('al'),file=$('af').files[0];
-    if(!title)throw Error('Ad ki heading likho');
-    if(link&&!link.startsWith('https://'))throw Error('Link https:// se shuru karo');
+    if(!title)throw Error('Enter the ad heading');
+    if(link&&!link.startsWith('https://'))throw Error('Start the link with https://');
     await db.collection('ads').add({title,detail,link,photo:file?await smallPhoto(file):'',at:FV.serverTimestamp()});
-    ['at','ad','al','af'].forEach(i=>$(i).value='');alert('Ad lag gaya');
+    ['at','ad','al','af'].forEach(i=>$(i).value='');alert('Ad posted');
   },
-  delAd:id=>{if(confirm('Ad hatayein?'))return db.doc('ads/'+id).delete()},
+  delAd:id=>{if(confirm('Remove this ad?'))return db.doc('ads/'+id).delete()},
   myShop:async()=>{
     const id=U.uid;
     if(!(await db.doc('shops/'+id).get()).exists){
-      const name=(prompt('Aapki listing kis naam se dikhe?')||'').trim().slice(0,60);if(!name)return;
-      const m=(prompt('Mobile number (10 ank)')||'').trim();if(!/^[6-9]\d{9}$/.test(m))throw Error('Mobile number 10 ank ka likho');
+      const name=(prompt('What name should your listing show?')||'').trim().slice(0,60);if(!name)return;
+      const m=(prompt('Mobile number (10 digits)')||'').trim();if(!/^[6-9]\d{9}$/.test(m))throw Error('Enter a 10 digit mobile number');
       const far=new Date('2100-01-01'),plan={trialTill:far,oldTill:far,oldSlots:50},b=db.batch();
       b.set(db.doc('shops/'+id),{name,active:true,wallet:0,team:[],...plan});
       b.set(db.doc('directory/'+id),{name,addr:'',city:'',phone:'91'+m,active:true,...plan});
@@ -424,26 +462,26 @@ const act={
     }
     act.open(id);
   },
-  delCon:id=>{if(confirm('Sandesh hatayein?'))return db.doc('contacts/'+id).delete()},
+  delCon:id=>{if(confirm('Remove this message?'))return db.doc('contacts/'+id).delete()},
   payCtl:v=>{const [id,k]=v.split('|'),d=(D.dirs||[]).find(x=>x.id===id)||{};return db.doc('directory/'+id).update({[k+'Off']:!d[k+'Off']})},
   payAll:async k=>{
     const off=!((await db.doc('config/app').get()).data()||{})[k+'Off'];
-    if(!confirm('Sab dukanon par '+k.toUpperCase()+(off?' BAND':' CHALU')+' karein?'))return;
-    await db.doc('config/app').set({[k+'Off']:off},{merge:true});alert(k.toUpperCase()+(off?' band ho gaya':' chalu ho gaya'));
+    if(!confirm('Turn '+k.toUpperCase()+(off?' OFF':' ON')+' for all shops?'))return;
+    await db.doc('config/app').set({[k+'Off']:off},{merge:true});alert(k.toUpperCase()+(off?' turned off':' turned on'));
   },
   revs:async id=>{
     const q=await db.collection('directory').doc(id).collection('reviews').get(),d=document.createElement('dialog');
-    d.innerHTML=q.docs.map(r=>{const x=r.data();return `<p><b>${esc(x.name)}</b> ${'⭐'.repeat(Number(x.stars)||0)}<br>${esc(x.text)} <button data-del="${esc(r.id)}">Hatao</button></p>`}).join('')+(q.empty?'<p>Koi review nahi.</p>':'')+'<button data-x>Band karo</button>';
-    d.onclick=e=>{const k=e.target.dataset.del;if(k&&confirm('Review hatayein?'))run(async()=>{await db.doc('directory/'+id+'/reviews/'+k).delete();e.target.parentElement.remove()});if('x' in e.target.dataset)d.close()};
+    d.innerHTML=q.docs.map(r=>{const x=r.data();return `<p><b>${esc(x.name)}</b> ${'⭐'.repeat(Number(x.stars)||0)}<br>${esc(x.text)} <button data-del="${esc(r.id)}">Remove</button></p>`}).join('')+(q.empty?'<p>No reviews.</p>':'')+'<button data-x>Close</button>';
+    d.onclick=e=>{const k=e.target.dataset.del;if(k&&confirm('Remove this review?'))run(async()=>{await db.doc('directory/'+id+'/reviews/'+k).delete();e.target.parentElement.remove()});if('x' in e.target.dataset)d.close()};
     d.onclose=()=>d.remove();document.body.append(d);d.showModal();
   },
   maint:async()=>{
     const on=!((await db.doc('config/app').get()).data()||{}).maint;
-    if(!confirm(on?'Grahak aur dukan ke liye site BAND karein?':'Site dobara CHALU karein?'))return;
-    await db.doc('config/app').set({maint:on},{merge:true});alert(on?'Site band hai':'Site chalu hai');
+    if(!confirm(on?'Turn the site OFF for customers and shops?':'Turn the site ON again?'))return;
+    await db.doc('config/app').set({maint:on},{merge:true});alert(on?'The site is off':'The site is on');
   },
   listing:async()=>{
-    $('lst').textContent='Load ho raha hai…';
+    $('lst').textContent='Loading…';
     const shops=[...(D.shops||[])].sort((a,b)=>(b.id===U.uid)-(a.id===U.uid));
     if(!shops.some(s=>s.id===U.uid))shops.unshift({id:U.uid,name:'',none:true});
     const ids=new Set((await db.collection('models').get({source:'server'})).docs.map(d=>d.id));
@@ -453,71 +491,77 @@ const act={
       const dead=q.docs.filter(d=>!ids.has(d.id));
       await Promise.all(dead.flatMap(d=>['shops/'+s.id+'/stock/','public/'+s.id+'/phones/'].map(p=>db.doc(p+d.id).delete())));
       const live=q.docs.filter(d=>ids.has(d.id));
-      return `<h3>${s.id===U.uid?'⭐ Meri listing':esc(s.name)} (${live.length})</h3><div class="grid">${live.map(d=>{const x=d.data(),m=model(d.id);return `<div class="c">${m?.ph?phBox(d.id,m.ph):''}<b>${esc(x.name)} ${esc(x.ram)}/${esc(x.rom)}</b><br>Dukan rate: ${x.price?rs(x.price):'chhupa'}<br>Online rate: ${m?.online?rs(m.online):'baaki'}<br>${x.inStock?'Stock me':'Stock khatam'}<br>${btn('delList',s.id+'|'+d.id,'Hatao')}</div>`}).join('')}</div>`}));
+      return `<h3>${s.id===U.uid?'⭐ My listing':esc(s.name)} (${live.length})</h3><div class="grid">${live.map(d=>{const x=d.data(),m=model(d.id);return `<div class="c">${m?.ph?phBox(d.id,m.ph):''}<b>${esc(x.name)} ${esc(x.ram)}/${esc(x.rom)}</b><br>Shop price: ${x.price?rs(x.price):'hidden'}<br>Online price: ${m?.online?rs(m.online):'pending'}<br>${x.inStock?'In stock':'Out of stock'}<br>${btn('delList',s.id+'|'+d.id,'Remove')}</div>`}).join('')}</div>`}));
     $('lst').innerHTML=parts.join('');
   },
   delList:async v=>{
-    if(!confirm('Ye listing dukan ke stock se bhi hat jayegi. Pakka?'))return;
+    if(!confirm('This also removes it from the shop stock. Confirm?'))return;
     const [s,m]=v.split('|'),b=db.batch();
     ['shops/'+s+'/stock/','shops/'+s+'/costs/','public/'+s+'/phones/'].forEach(p=>b.delete(db.doc(p+m)));
     await b.commit();await act.listing();
   },
   saveDelivery:async()=>{
-    const delOn=!!val('vOn'),delKm=+val('vKm'),delFee=+val('vFee'),extraFee=+val('vExtra'),extraName=val('vName').slice(0,30);
-    if(delOn&&!(delKm>0&&delKm<=100))throw Error('Area 1 se 100 km likho');
-    if(delFee<0||extraFee<0)throw Error('Charge minus nahi ho sakta');
-    await db.doc('config/app').set({delOn,delKm,delFee,extraFee,extraName,sameDay:!!val('vSame'),sameNote:val('vSameNote').slice(0,60)},{merge:true});alert('Delivery setting save ho gayi');
+    const delOn=!!val('vOn'),extraFee=+val('vExtra'),extraName=val('vName').slice(0,30),s={};
+    for(const k of [5,10,20,30,40]){const v=val('s'+k);if(v===''||+v<0)throw Error('Enter the charge for '+k+' km');s['s'+k]=+v}
+    if(extraFee<0)throw Error('Charge cannot be negative');
+    await db.doc('config/app').set({delOn,extraFee,extraName,sameDay:false,...s},{merge:true});alert('Delivery settings saved');
   },
-  ordSet:v=>{const [id,status]=v.split('|');if(status==='rejected'&&!confirm('Order cancel karein?'))return;return db.doc('orders/'+id).update({status,updatedAt:FV.serverTimestamp()})},
-  ordRemove:id=>{if(confirm('Order hatayein?'))return db.doc('orders/'+id).delete()},
-  saveRates:async()=>{const b=db.batch();for(const id in typed)b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now()});typed={};await b.commit();alert('Save ho gaya')},
+  ordSet:v=>{const [id,status]=v.split('|');if(status==='rejected'&&!confirm('Cancel this order?'))return;return db.doc('orders/'+id).update({status,updatedAt:FV.serverTimestamp()})},
+  ordFee:async id=>{
+    const x=D.ords.find(o=>o.id===id),a=prompt('Delivery charge ₹',x.fee||'');if(a===null)return;
+    const b=prompt('Extra charge ₹ (0 if none)',x.extra||0);if(b===null)return;
+    if(a.trim()===''||!(+a>=0)||!(+b>=0))throw Error('Enter a valid amount');
+    await db.doc('orders/'+id).update({fee:+a,extra:+b,extraName:+b?x.extraName||'Extra charge':'',updatedAt:FV.serverTimestamp()});
+  },
+  ordRemove:id=>{if(confirm('Remove this order?'))return db.doc('orders/'+id).delete()},
+  saveRates:async()=>{const b=db.batch();for(const id in typed)b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now()});typed={};await b.commit();alert('Saved')},
   delModel:async id=>{
-    if(!confirm('Ye phone list se aur sab dukanon ki listing se hat jayega. Pakka?'))return;
+    if(!confirm('This removes the phone from the list and from all shop listings. Confirm?'))return;
     const refs=[db.doc('models/'+id),db.doc('modelPhotos/'+id)];
     (D.shops||[]).forEach(s=>['shops/'+s.id+'/stock/','shops/'+s.id+'/costs/','public/'+s.id+'/phones/'].forEach(p=>refs.push(db.doc(p+id))));
     for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
   },
   reqModel:async()=>{
     const name=val('nn'),ram=+val('nr'),rom=+val('ns');
-    if(!name||!ram||!rom)throw Error('Naam, RAM, storage bharo');
+    if(!name||!ram||!rom)throw Error('Enter name, RAM and storage');
     const key=t=>t.toLowerCase().replace(/[^a-z0-9+]/g,'');
     let m=(D.models||[]).find(x=>key(x.name)===key(name)&&x.ram===ram&&x.rom===rom),id=m&&m.id;
     if(!m){const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online:0,onlineAt:0,reqBy:S.name})}
     $('m').value=id;['nn','nr','ns'].forEach(i=>$(i).value='');
-    alert(m?'Ye phone pehle se list me hai, chun diya hai':'Admin ko bhej diya. Ab rate aur stock bhar ke Save karo');
+    alert(m?'This phone is already in the list and is now selected':'Sent to admin. Now enter price and stock, then Save');
   },
   same:id=>db.doc('models/'+id).update({onlineAt:Date.now()}),
   addShop:async()=>{
-    if(!val('sn')||!val('on'))throw Error('Naam bharo');
-    const m=val('sm');if(m&&!/^[6-9]\d{9}$/.test(m))throw Error('Mobile 10 ank ka likho');
+    if(!val('sn')||!val('on'))throw Error('Enter the name');
+    const m=val('sm');if(m&&!/^[6-9]\d{9}$/.test(m))throw Error('Enter a 10 digit mobile');
     const id=await newLogin(val('se'),val('sp')),b=db.batch(),wallet=Math.max(0,+val('sw')||0);
     const trialTill=new Date(Date.now()+30*864e5);
     b.set(db.doc('shops/'+id),{name:val('sn'),active:true,wallet,team:[],trialTill});
     b.set(db.doc('users/'+id),{email:val('se'),role:'owner',shopId:id,name:val('on'),active:true});
     b.set(db.doc('directory/'+id),{name:val('sn'),addr:val('sd'),city:val('sc'),phone:m?'91'+m:'',active:true,trialTill});
-    await b.commit();['sn','on','se','sp','sm','sc','sd','sw'].forEach(i=>$(i).value='');alert('Dukan jud gayi. Isi email aur password se dukan login karo.');
+    await b.commit();['sn','on','se','sp','sm','sc','sd','sw'].forEach(i=>$(i).value='');alert('Shop added. Use this email and password for shop login.');
   },
   saveCfg:async()=>{
     const upi=val('cu'),wa=val('cw').replace(/\D/g,'');
-    if(upi&&!/^[\w.\-]+@[\w.\-]+$/.test(upi))throw Error('UPI ID sahi likho, jaise name@bank');
-    await db.doc('config/app').set({upi,wa},{merge:true});UPI_ID=upi;if(wa)ADMIN_WA=wa;alert('Save ho gaya');
+    if(upi&&!/^[\w.\-]+@[\w.\-]+$/.test(upi))throw Error('Enter a valid UPI ID, e.g. name@bank');
+    await db.doc('config/app').set({upi,wa},{merge:true});UPI_ID=upi;if(wa)ADMIN_WA=wa;alert('Saved');
   },
   setPlan:async id=>{
-    const k=(prompt('Plan likho: basic, premium ya business','basic')||'').trim().toLowerCase();if(!k)return;
-    if(!PLANS[k])throw Error('basic, premium ya business hi likho');
-    const n=+prompt('Kitne din?','30');if(!(n>0))return;
+    const k=(prompt('Type a plan: basic, premium or business','basic')||'').trim().toLowerCase();if(!k)return;
+    if(!PLANS[k])throw Error('Type only basic, premium or business');
+    const n=+prompt('How many days?','30');if(!(n>0))return;
     const planTill=new Date(Date.now()+n*864e5),b=db.batch();
     b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();
   },
   editInfo:async id=>{
     const d=(D.dirs||[]).find(x=>x.id===id)||{};
     const city=prompt('City',d.city||'');if(city===null)return;
-    const phone=prompt('Mobile (91 ke saath)',d.phone||'');if(phone===null)return;
-    const addr=prompt('Pata',d.addr||'');if(addr===null)return;
+    const phone=prompt('Mobile (with 91)',d.phone||'');if(phone===null)return;
+    const addr=prompt('Address',d.addr||'');if(addr===null)return;
     await db.doc('directory/'+id).update({city:city.trim(),phone:phone.replace(/\D/g,''),addr:addr.trim()});
   },
   money:async id=>{
-    const amt=+prompt('Kitne ₹ jodne hain? (galti sudhaarne ke liye minus)');if(!amt)return;
+    const amt=+prompt('How much ₹ to add? (use minus to correct a mistake)');if(!amt)return;
     const b=db.batch(),ref=db.doc('shops/'+id);
     b.update(ref,{wallet:FV.increment(amt)});b.set(ref.collection('topups').doc(),{amt,at:FV.serverTimestamp()});await b.commit();
   },
@@ -528,7 +572,7 @@ const act={
     await b.commit();
   },
   delShop:async id=>{
-    if(!confirm('Dukan, uska stock, bikri aur staff sab hamesha ke liye delete karein?'))return;
+    if(!confirm('Delete this shop with its stock, sales and staff forever?'))return;
     const shop=db.doc('shops/'+id),refs=[];
     for(const q of [...['stock','costs','sales','settings','meta','charges','topups','bookings','exchange','orders'].map(n=>shop.collection(n)),db.collection('public').doc(id).collection('phones'),db.collection('public').doc(id).collection('offers'),db.collection('public').doc(id).collection('old'),db.collection('directory').doc(id).collection('reviews'),db.collection('users').where('shopId','==',id)])
       (await q.get()).docs.forEach(d=>refs.push(d.ref));
@@ -546,33 +590,33 @@ const act={
     const t=document.createElement('p');t.textContent=new URL(path,location.href).href;$('qr').append(t);$('qr').scrollIntoView();
   },
   editShop:id=>{
-    const name=(prompt('Dukan ka naya naam',D.shops.find(x=>x.id===id).name)||'').trim();if(!name)return;
+    const name=(prompt('New shop name',D.shops.find(x=>x.id===id).name)||'').trim();if(!name)return;
     const b=db.batch();b.update(db.doc('shops/'+id),{name});b.update(db.doc('directory/'+id),{name});return b.commit();
   },
   days:id=>{
-    const n=+prompt('Aaj se kitne din free?','15');if(!(n>0))return;
+    const n=+prompt('How many free days from today?','15');if(!(n>0))return;
     const trialTill=new Date(Date.now()+n*864e5),b=db.batch();b.update(db.doc('shops/'+id),{trialTill});b.update(db.doc('directory/'+id),{trialTill});return b.commit();
   },
   pass:async id=>{
-    const u=(await db.doc('users/'+id).get()).data(),email=prompt('Malik ka email',u?.email||'');
-    if(email){await auth.sendPasswordResetEmail(email.trim());alert('Reset link bhej diya')}
+    const u=(await db.doc('users/'+id).get()).data(),email=prompt('Owner email',u?.email||'');
+    if(email)await sendReset(email.trim());
   },
-  editModel:id=>{const name=(prompt('Phone ka naya naam',model(id).name)||'').trim();if(name)return db.doc('models/'+id).update({name})},
+  editModel:id=>{const name=(prompt('New phone name',model(id).name)||'').trim();if(name)return db.doc('models/'+id).update({name})},
   editLead:id=>{
-    const x=D.leads.find(l=>l.id===id),name=(prompt('Naam',x.name)||'').trim();if(!name)return;
-    const mobile=(prompt('Mobile (10 ank)',x.mobile)||'').trim();if(!/^[6-9]\d{9}$/.test(mobile))throw Error('Mobile number galat hai');
+    const x=D.leads.find(l=>l.id===id),name=(prompt('Name',x.name)||'').trim();if(!name)return;
+    const mobile=(prompt('Mobile (10 digits)',x.mobile)||'').trim();if(!/^[6-9]\d{9}$/.test(mobile))throw Error('Wrong mobile number');
     return db.doc('leads/'+id).update({name,mobile});
   },
   quote:id=>{
-    const min=+prompt('Kam se kam andaza rate ₹');if(!(min>0))return;
-    const max=+prompt('Zyada se zyada andaza rate ₹',min);if(!(max>=min))throw Error('Zyada wala rate kam wale se chhota nahi ho sakta');
+    const min=+prompt('Lowest estimated price ₹');if(!(min>0))return;
+    const max=+prompt('Highest estimated price ₹',min);if(!(max>=min))throw Error('The highest price cannot be below the lowest');
     return col('exchange').doc(id).update({min,max,repliedAt:FV.serverTimestamp()});
   },
   delEx:id=>{if(confirm('Ye sawaal hata dein?'))return col('exchange').doc(id).delete()},
   approve:id=>{
     const x=D.joins.find(j=>j.id===id);
     const free=/^0{12}$/.test(x.utr);
-    const ans=prompt(free?'Is request me payment nahi hai. Wallet me kitne ₹ dene hain?':'Bank me UTR '+x.utr+' ka paisa check karo. Wallet me kitne ₹ dene hain?',free?0:JOIN_FEE);
+    const ans=prompt(free?'This request has no payment. How much ₹ to add to wallet?':'Check the payment for UTR '+x.utr+' in your bank. How much ₹ to add to wallet?',free?0:JOIN_FEE);
     if(ans===null)return;const amt=Math.max(0,+ans||0);
     const b=db.batch(),trialTill=new Date(Date.now()+30*864e5);
     b.set(db.doc('shops/'+id),{name:x.shopName,active:true,wallet:amt,team:[],trialTill,fee:free?0:JOIN_FEE,utr:x.utr});
@@ -581,19 +625,19 @@ const act={
     b.set(db.doc('shops/'+id).collection('topups').doc(),{amt,at:FV.serverTimestamp()});
     b.delete(db.doc('joinRequests/'+id));return b.commit();
   },
-  reject:id=>{if(confirm('Request hata dein? Payment aaya ho to pehle paisa wapas karo.'))return db.doc('joinRequests/'+id).delete()},
+  reject:id=>{if(confirm('Remove request? If money was paid, refund it first.'))return db.doc('joinRequests/'+id).delete()},
   loc:()=>new Promise((ok,no)=>{
-    if(!navigator.geolocation)return no(Error('Is phone/browser me location nahi milti'));
+    if(!navigator.geolocation)return no(Error('Location is not available on this phone or browser'));
     navigator.geolocation.getCurrentPosition(async p=>{
       const {latitude:lat,longitude:lng,accuracy}=p.coords;
-      if(!confirm('Location lagbhag '+Math.round(accuracy)+' meter tak sahi hai. Kya aap abhi dukan par ho? Save karein?'))return ok();
-      try{await db.doc('directory/'+me.shopId).update({lat,lng});alert('Location save ho gayi');ok()}catch(e){no(e)}
-    },e=>no(Error(e.code===1?'Location ki permission do, phir dobara dabao':'Location nahi mili. GPS on karke dobara try karo')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+      if(!confirm('Location is accurate to about '+Math.round(accuracy)+' metres. Are you at the shop now? Save it?'))return ok();
+      try{await db.doc('directory/'+me.shopId).update({lat,lng});alert('Location saved');ok()}catch(e){no(e)}
+    },e=>no(Error(e.code===1?'Allow location permission, then tap again':'Location not found. Turn on GPS and try again')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   }),
-  delBook:id=>{if(confirm('Request hata dein?'))return col('bookings').doc(id).delete()},
-  delLead:id=>{if(confirm('Is grahak ki details hatayein?'))return db.doc('leads/'+id).delete()},
+  delBook:id=>{if(confirm('Remove this request?'))return col('bookings').doc(id).delete()},
+  delLead:id=>{if(confirm('Remove this customer details?'))return db.doc('leads/'+id).delete()},
   addUser:async()=>{
-    if(!val('un'))throw Error('Naam bharo');checkLimit();
+    if(!val('un'))throw Error('Enter the name');checkLimit();
     const id=await newLogin(val('ue'),val('up')),b=db.batch();
     b.set(db.doc('users/'+id),{role:'sales',shopId:me.shopId,name:val('un'),active:true});
     b.update(db.doc('shops/'+me.shopId),{team:FV.arrayUnion(id)});await b.commit();['un','ue','up'].forEach(i=>$(i).value='');
@@ -601,17 +645,17 @@ const act={
   toggle:id=>{const on=S.team.includes(id);if(!on)checkLimit();return db.doc('shops/'+me.shopId).update({team:on?FV.arrayRemove(id):FV.arrayUnion(id)})},
   saveStock:async()=>{
     const id=val('m'),price=+val('pr'),cost=+val('co'),qty=+val('q');
-    if(!id||price<=0||cost<=0||val('q')==='')throw Error('Saari details bharo');
+    if(!id||price<=0||cost<=0||val('q')==='')throw Error('Fill in all details');
     const b=db.batch();b.set(col('stock').doc(id),{price,qty,show:!!val('show')});b.set(col('costs').doc(id),{cost});await b.commit();$('box').open=false;
   },
   edit:id=>{const x=D.stock.find(s=>s.id===id);$('m').value=id;$('pr').value=x.price;$('q').value=x.qty;$('show').value=x.show?'1':'';$('co').value=(D.costs.find(c=>c.id===id)||{}).cost||'';$('box').open=true;$('box').scrollIntoView()},
-  del:id=>{if(confirm('Stock se hatayein?')){const b=db.batch();b.delete(col('stock').doc(id));b.delete(col('costs').doc(id));return b.commit()}},
+  del:id=>{if(confirm('Remove from stock?')){const b=db.batch();b.delete(col('stock').doc(id));b.delete(col('costs').doc(id));return b.commit()}},
   sell:id=>{selling=id;$('sn').textContent=label(model(id));$('sp').value=D.stock.find(s=>s.id===id).price;['im','cn','cp','du'].forEach(i=>$(i).value='');$('sell').hidden=false;$('sell').scrollIntoView()},
   cancel:()=>{$('sell').hidden=true},
   confirm:async()=>{
     const id=selling,price=+val('sp'),due=+val('du');
-    if(price<=0||due<0||due>price)throw Error('Rate ya udhaar galat hai');
-    const ph=val('cp').replace(/\D/g,'');if(ph&&ph.length!==10)throw Error('Grahak ka mobile 10 ank ka likho');
+    if(price<=0||due<0||due>price)throw Error('Price or credit amount is wrong');
+    const ph=val('cp').replace(/\D/g,'');if(ph&&ph.length!==10)throw Error('Enter a 10 digit customer mobile');
     const x={modelId:id,name:label(model(id)),price,due,imei:val('im'),cust:val('cn'),phone:val('cp').replace(/\D/g,''),by:U.uid,seller:me.name};
     $('sell').hidden=true;
     let no;
@@ -619,52 +663,52 @@ const act={
       const ref=col('stock').doc(id),cnt=col('meta').doc('counter');
       const d=(await t.get(ref)).data(),c=(await t.get(cnt)).data();
       const last=d&&d.qty===1&&(await t.get(pub().doc(id))).exists;
-      if(last)t.update(pub().doc(id),{inStock:false});if(!d||d.qty<1)throw Error('Stock khatam');
+      if(last)t.update(pub().doc(id),{inStock:false});if(!d||d.qty<1)throw Error('Out of stock');
       no=(c?c.n:0)+1;t.set(cnt,{n:no});
       t.update(ref,{qty:d.qty-1});t.set(col('sales').doc(),{...x,no,list:d.price,at:FV.serverTimestamp()});
     });
     showBill({...x,no,at:new Date()});
   },
   bill:id=>showBill([...(D.month||[]),...(D.due||[]),...(D.mine||[])].find(x=>x.id===id)),
-  got:id=>{const x=D.due.find(s=>s.id===id),n=+prompt('Kitna mila?',x.due);if(n>0&&n<=x.due)return col('sales').doc(id).update({due:x.due-n})},
+  got:id=>{const x=D.due.find(s=>s.id===id),n=+prompt('How much was received?',x.due);if(n>0&&n<=x.due)return col('sales').doc(id).update({due:x.due-n})},
   undo:id=>{
-    if(!confirm('Bikri hata kar stock wapas jodein?'))return;
+    if(!confirm('Delete this sale and add the stock back?'))return;
     const x=[...D.month,...D.due].find(s=>s.id===id),b=db.batch();b.delete(col('sales').doc(id));
     if(D.stock.some(s=>s.id===x.modelId))b.update(col('stock').doc(x.modelId),{qty:FV.increment(1)});
     return b.commit();
   }
 };
 app.onclick=e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;t.disabled=true;run(()=>act[t.dataset.a](t.dataset.i)).finally(()=>t.disabled=false)};
-app.onchange=e=>{const up=e.target.dataset.up;if(up)run(async()=>{await savePhoto(up,e.target.files[0]);alert('Photo lag gayi')});if(e.target.id==='shopPhoto')run(async()=>{
-  await db.doc('directory/'+me.shopId).update({photo:await smallPhoto(e.target.files[0])});alert('Photo save ho gayi');
+app.onchange=e=>{const up=e.target.dataset.up;if(up)run(async()=>{await savePhoto(up,e.target.files[0]);alert('Photo added')});if(e.target.id==='shopPhoto')run(async()=>{
+  await db.doc('directory/'+me.shopId).update({photo:await smallPhoto(e.target.files[0])});alert('Photo saved');
 })};
 app.oninput=e=>{if(e.target.dataset.r)typed[e.target.dataset.r]=e.target.value};
 const stopAll=()=>{clear(data);clear(subs);D={};typed={};S=null;bill=''};
 
 auth.onAuthStateChanged(u=>run(async()=>{
   stopAll();U=u;
-  if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Dukan login (malik / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Password bhool gaye?</button>${ADMIN_PAGE?'':'<p><a href="register.html">Nayi dukan jodni hai? Yahan request bhejo</a></p>'}`;return}
+  if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Shop login (owner / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'':'<p><a href="register.html">Want to add a new shop? Send a request here</a></p>'}`;return}
   me=(await db.doc('users/'+u.uid).get()).data();
   const blocked=msg=>{app.innerHTML=`<p>${msg}</p><button data-a="logout">Logout</button>`};
-  if(!me)return blocked('Ye page dukan staff ke liye hai. Nayi dukan ki request bheji hai to admin ke approve karne ka intezaar karo. <a href="shops.html">Phone dekhne yahan jao</a>');
-  if(!me.active)return blocked('Aapka login band hai.');
-  if((me.role==='super')!==ADMIN_PAGE)return blocked(ADMIN_PAGE?'Ye page sirf super admin ke liye hai. <a href="shop.html">Dukan login</a>':'Super admin ka page alag hai. <a href="admin.html">Admin panel kholo</a>');
+  if(!me)return blocked('This page is for shop staff. If you requested a new shop, wait for admin approval. <a href="shops.html">Browse phones here</a>');
+  if(!me.active)return blocked('Your login is disabled.');
+  if((me.role==='super')!==ADMIN_PAGE)return blocked(ADMIN_PAGE?'This page is only for the super admin. <a href="shop.html">Shop login</a>':'The super admin has a separate page. <a href="admin.html">Open admin panel</a>');
   if(me.role==='super'){
     const id=new URLSearchParams(location.hash.slice(1)).get('shop');
     if(!id)return superShell();
     me={role:'owner',shopId:id,name:me.name,admin:id!==u.uid,mine:id===u.uid};
   }
   let open=false,busy=false,paid='';
-  const close=msg=>{open=false;clear(data);D={};blocked(msg+` <a href="https://wa.me/${ADMIN_WA}">WhatsApp karo</a>`)};
+  const close=msg=>{open=false;clear(data);D={};blocked(msg+` <a href="https://wa.me/${ADMIN_WA}">WhatsApp</a>`)};
   subs.push(db.doc('shops/'+me.shopId).onSnapshot(d=>run(async()=>{
     S=d.data();
-    if(!S||(!S.active&&!me.admin))return close('Dukan band hai.'+(me.admin?' <button data-a="back">Admin panel</button>':''));
+    if(!S||(!S.active&&!me.admin))return close('This shop is disabled.'+(me.admin?' <button data-a="back">Admin panel</button>':''));
     if(me.role==='sales'){
-      if(!S.team.includes(U.uid))return close('Aapka login band hai.');
+      if(!S.team.includes(U.uid))return close('Your login is disabled.');
       if(!freeSeat(U.uid)&&paid!==today()){
         if(busy)return;busy=true;
         try{await charge();paid=today()}
-        catch(e){return close(e.message==='LOW'?'Wallet me balance nahi hai. Malik se bolo.':'Login charge nahi kat paya: '+esc(e.message))}
+        catch(e){return close(e.message==='LOW'?'Wallet has no balance. Tell the owner.':'Could not deduct the login charge: '+esc(e.message))}
         finally{busy=false}
       }
     }
@@ -672,6 +716,6 @@ auth.onAuthStateChanged(u=>run(async()=>{
   })));
   // tareekh badalne par salesman ka naya din shuru ho
   const day=today();const timer=setInterval(()=>{if(me.role==='sales'&&today()!==day)location.reload()},60000);subs.push(()=>clearInterval(timer));
-  subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Aapka login band kar diya gaya.')}}));
+  subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));
 }));
 </script></body></html>

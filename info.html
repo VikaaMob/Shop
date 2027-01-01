@@ -1,39 +1,39 @@
 <!doctype html>
-<html lang="hi-Latn"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Contact, Terms aur Privacy - VikaaTech</title><link rel="stylesheet" href="style.css?v=14">
+<html lang="en"><head>
+<meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact, Terms and Privacy - VikaaTech</title><link rel="stylesheet" href="style.css?v=14">
 </head><body>
-<h2>VikaaTech Mobile Dukan</h2>
+<h2>VikaaTech Mobile Store</h2>
 <p><a href="index.html">← Home</a> &nbsp; <a href="#contact">Contact</a> &nbsp; <a href="#terms">Terms</a> &nbsp; <a href="#privacy">Privacy</a></p>
 
-<h3 id="contact">Contact karein</h3>
+<h3 id="contact">Contact us</h3>
 <div class="c">
-<select id="who"><option value="grahak">Main grahak hoon</option><option value="dukan">Main dukan wala hoon</option></select>
-<input id="cn" maxlength="60" placeholder="Aapka naam">
-<input id="cm" type="tel" maxlength="10" placeholder="Mobile number (10 ank)">
-<input id="cs" maxlength="60" placeholder="Dukan ka naam (agar dukan se juda sawaal hai)">
-<textarea id="ct" rows="4" maxlength="500" placeholder="Aapka sawaal ya shikayat"></textarea>
-<button id="send">Bhejo</button> <a id="wa" target="_blank" rel="noopener" hidden>WhatsApp par baat karo</a>
+<select id="who"><option value="grahak">I am a customer</option><option value="shops">I am a shop owner</option></select>
+<input id="cn" maxlength="60" placeholder="Your name">
+<input id="cm" type="tel" maxlength="10" placeholder="Mobile number (10 digits)">
+<input id="cs" maxlength="60" placeholder="Shop name (if the question is about a shop)">
+<textarea id="ct" rows="4" maxlength="500" placeholder="Your question or complaint"></textarea>
+<button id="send">Send</button> <a id="wa" target="_blank" rel="noopener" hidden>Chat on WhatsApp</a>
 <p id="res" role="status"></p>
 </div>
 
-<h3 id="terms">Terms (niyam)</h3>
+<h3 id="terms">Terms</h3>
 <div class="c">
-<p>1. VikaaTech grahak aur mobile dukan ko jodne wala platform hai. Phone dukan bechti hai. Online order ki delivery VikaaTech team ya dukan khud karti hai.</p>
-<p>2. Stock, phone ki haalat, warranty aur bill ki zimmedari dukan ki hai. Delivery aur online order ka payment VikaaTech sambhalta hai.</p>
-<p>3. Online order ka UPI ya cash VikaaTech ko jata hai. Dukan par seedhi kharid ka payment dukan ko jata hai. Return ya refund ke liye upar wale form se sampark karein.</p>
-<p>4. Dukan wale sahi jaankari aur asli, kanooni phone hi list karein. Galat ya dhokhe wali listing par dukan band ki ja sakti hai.</p>
-<p>5. Grahak sahi naam, mobile aur pata dein aur farzi order na karein.</p>
-<p>6. Dukan ke plan aur wallet ke charge app me dikhaye rate ke hisaab se katte hain. Payment se judi shikayat upar wale form se bhejein.</p>
+<p>1. VikaaTech is a platform that connects customers and mobile shops. The shop sells the phone. Home delivery is available on request through VikaaTech; otherwise buy at the shop.</p>
+<p>2. The shop is responsible for stock, phone condition, warranty and bill. VikaaTech handles delivery and online order payments.</p>
+<p>3. UPI or cash for online orders goes to VikaaTech. Payment for direct purchases at a shop goes to the shop. For returns or refunds, use the form above.</p>
+<p>4. Shops must give correct information and list only genuine, legal phones. A shop can be closed for false or cheating listings.</p>
+<p>5. Customers must give a correct name, mobile and address, and must not place fake orders.</p>
+<p>6. Shop plan and wallet charges are deducted at the rates shown in the app. Send payment complaints with the form above.</p>
 </div>
 
 <h3 id="privacy">Privacy</h3>
 <div class="c">
-<p><b>Grahak se:</b> naam, mobile, Gmail, search, chat, booking aur purane phone ke sawaal. Order par pata aur location.</p>
-<p><b>Dukan se:</b> dukan aur malik ki jaankari, mobile, email, pata, location, photo, UPI ID, stock aur bikri (bikri me grahak ka naam, mobile aur IMEI).</p>
-<p><b>Kaun dekhta hai:</b> online order ki jaankari VikaaTech dekhta hai, aur dukan khud delivery kare to wo dukan bhi. Booking ya chat par sambandhit dukan aapki jaankari dekhti hai. VikaaTech admin platform ka data dekh sakta hai. Dukan ki public jaankari (naam, pata, phone, location, UPI ID) grahak dekh sakte hain.</p>
-<p><b>Kahan rehta hai:</b> data Google Firebase par rehta hai.</p>
-<p><b>Aapka haq:</b> apni jaankari dekhne, sudharne ya hatane ke liye upar wale form se likhein.</p>
+<p><b>From customers:</b> name, mobile, Gmail, searches, chats, bookings and used phone enquiries. Address and location for orders.</p>
+<p><b>From shops:</b> shop and owner details, mobile, email, address, location, photo, UPI ID, stock and sales (sales include customer name, mobile and IMEI).</p>
+<p><b>Who can see it:</b> VikaaTech sees delivery request details. The shop concerned sees your details for bookings or chats. The VikaaTech admin can see platform data. Customers can see a shop public details (name, address, phone, location, UPI ID).</p>
+<p><b>Where it is stored:</b> data is stored on Google Firebase.</p>
+<p><b>Your rights:</b> write to us with the form above to see, correct or remove your information.</p>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -45,13 +45,13 @@ const db=firebase.firestore(),$=i=>document.getElementById(i),val=i=>$(i).value.
 db.doc('config/app').get().then(d=>{const wa=(d.data()||{}).wa;if(wa){$('wa').href='https://wa.me/'+wa;$('wa').hidden=false}}).catch(()=>{});
 $('send').onclick=async()=>{
   const m={who:val('who'),name:val('cn'),mobile:val('cm'),shop:val('cs'),text:val('ct')};
-  if(!m.name||!m.text)return $('res').textContent='Naam aur sawaal likho.';
-  if(!/^[6-9]\d{9}$/.test(m.mobile))return $('res').textContent='Sahi 10 ank ka mobile number likho.';
+  if(!m.name||!m.text)return $('res').textContent='Enter your name and question.';
+  if(!/^[6-9]\d{9}$/.test(m.mobile))return $('res').textContent='Enter a valid 10 digit mobile number.';
   $('send').disabled=true;
   try{
     await db.collection('contacts').add({...m,at:firebase.firestore.FieldValue.serverTimestamp()});
-    $('res').textContent='Sandesh bhej diya. Hum aapse sampark karenge.';$('ct').value='';
-  }catch(e){$('res').textContent='Sandesh nahi gaya: '+e.message}
+    $('res').textContent='Message sent. We will contact you.';$('ct').value='';
+  }catch(e){$('res').textContent='Message not sent: '+e.message}
   $('send').disabled=false;
 };
 </script></body></html>
