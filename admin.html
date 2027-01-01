@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=18"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
 <link rel="stylesheet" href="style.css?v=15">
@@ -99,7 +99,7 @@ function superShell(){
   +sec('rate',`<div class="c">${inp('mc','Company, e.g. Samsung')}${inp('mn','Model, e.g. Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, e.g. 6000mAh')}${inp('mf2','Fast charging, e.g. 25W')}${inp('mp','Processor')}${inp('mo','Online price (optional)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Add phone</button></div>${inp('mq','🔍 Search phones')}<div id="rates"></div><button data-a="saveRates">Save changed prices</button>`)
   +sec('leads',`${inp('lq','Search by name, mobile or Gmail')}<button data-a="csv">Download Excel (CSV)</button><div id="leads" class="grid"></div>`)
   +sec('rep',`<select id="rd"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>${btn('report','','View report')}<div id="rep"></div>`)
-  +sec('ads',`<div class="c">${inp('at','Ad heading')}${inp('ad','Short details (optional)')}${inp('al','Link starting https:// (optional)','url')}<label>Photo (optional)<input id="af" type="file" accept="image/*"></label>${btn('addAd','','Post ad')}</div><div id="adlist"></div>`)
+  +sec('ads',`<div class="c"><label>What is this ad for?<select id="ap"><option value="">Other ad (link required)</option></select></label>${inp('at','Ad heading')}${inp('ad','Short details (optional)')}${inp('al','Link starting https:// (for other ad)','url')}<label>Photo (optional)<input id="af" type="file" accept="image/*"></label>${btn('addAd','','Post ad')}</div><div id="adlist"></div>`)
   +sec('con','<div id="conlist"></div>')
   +sec('list',`${btn('listing','','View / refresh listings')}<div id="lst"></div>`)
   +sec('ord',`<div class="c"><b>Delivery for all shops: <span id="allState">…</span></b><br>${btn('delAll','','Turn all delivery off / on')}</div><details class="c"><summary><b>Delivery by shop</b></summary><div id="dlist"></div></details><div class="c"><b>Home delivery on request: charges</b><select id="vOn"><option value="">Home delivery off</option><option value="1">Home delivery on</option></select>${[5,10,20,30,40].map(k=>`<label>Up to ${k} km ₹<input id="s${k}" type="number" min="0"></label>`).join('')}<p class="m">Above 40 km, set the charge on each request.</p>${inp('vName','Extra charge name, e.g. Packing')}<label>Extra charge ₹<input id="vExtra" type="number" min="0"></label>${btn('saveDelivery','','Save delivery settings')}<p class="m">Add the UPI ID in ⚙️ Settings. Order money goes there.</p></div><div id="payouts"></div><div id="olist"></div>`)
@@ -455,12 +455,18 @@ const act={
     const top=(title,o,unit)=>`<div class="c"><b>${title}</b><ol>${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`<li>${esc(k)}: <b>${n}</b> ${unit}</li>`).join('')}</ol>${Object.keys(o).length?'':'<p class="m">No data yet.</p>'}</div>`;
     $('rep').innerHTML=top('Top selling companies',cs,'phone')+top('Top selling models',ms,'phone')+top('Most searched companies',cq,'times')+top('Most searched models',mq,'times')+top('What customers typed in search',words,'times');
   },
+  adProducts:async()=>{
+    const list=await Promise.all((D.dirs||[]).filter(s=>s.active).map(async s=>(await db.collection('public').doc(s.id).collection('phones').get()).docs.filter(d=>d.data().inStock).map(d=>{const x=d.data();return `<option value="${esc(s.id+'|'+d.id)}" data-n="${esc(x.name)}">${esc(x.name+' '+x.ram+'/'+x.rom+' - '+s.name)}</option>`}).join('')));
+    if($('ap'))$('ap').innerHTML='<option value="">Other ad (link required)</option>'+list.join('');
+  },
   addAd:async()=>{
     const title=val('at').slice(0,80),detail=val('ad').slice(0,150),link=val('al'),file=$('af').files[0];
     if(!title)throw Error('Enter the ad heading');
+    const [shop,model]=val('ap').split('|'),name=model?$('ap').selectedOptions[0].dataset.n:'';
+    if(!model&&!link)throw Error('Choose an added product, or enter a link');
     if(link&&!link.startsWith('https://'))throw Error('Start the link with https://');
-    await db.collection('ads').add({title,detail,link,photo:file?await smallPhoto(file):'',at:FV.serverTimestamp()});
-    ['at','ad','al','af'].forEach(i=>$(i).value='');alert('Ad posted');
+    await db.collection('ads').add({title,detail,link:model?'':link,...(model?{shop,model,name}:{}),photo:file?await smallPhoto(file):'',at:FV.serverTimestamp()});
+    ['ap','at','ad','al','af'].forEach(i=>$(i).value='');alert('Ad posted');
   },
   delAd:id=>{if(confirm('Remove this ad?'))return db.doc('ads/'+id).delete()},
   myShop:async()=>{
@@ -612,7 +618,7 @@ const act={
   back:()=>{location.hash='';location.reload()},
   qr:id=>{
     const page=id.endsWith('.html');
-    const path=page?id:'shops.html'+(id?'?shop='+encodeURIComponent(id):'');
+    const path=page?id:'index.html'+(id?'?shop='+encodeURIComponent(id):'');
     const file=page?id.replace('.html','-qr'):(id?'shop-qr-'+id:'grahak-qr');
     showQR($('qr'),new URL(path,location.href).href,file);
     const t=document.createElement('p');t.textContent=new URL(path,location.href).href;$('qr').append(t);$('qr').scrollIntoView();
@@ -713,6 +719,7 @@ app.onchange=e=>{const up=e.target.dataset.up;if(up)run(async()=>{await savePhot
 app.oninput=e=>{if(e.target.dataset.r)typed[e.target.dataset.r]=e.target.value};
 const stopAll=()=>{clear(data);clear(subs);D={};typed={};S=null;bill=''};
 
+app.addEventListener('click',e=>{const t=e.target.closest('[data-a="tab"][data-i="ads"]');if(t)run(act.adProducts)});
 auth.onAuthStateChanged(u=>run(async()=>{
   stopAll();U=u;
   if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Shop login (owner / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'':'<p><a href="register.html">Want to add a new shop? Send a request here</a></p>'}`;return}

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=18"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
@@ -405,7 +405,7 @@ const act={
   back:()=>{location.hash='';location.reload()},
   qr:id=>{
     const page=id.endsWith('.html');
-    const path=page?id:'shops.html'+(id?'?shop='+encodeURIComponent(id):'');
+    const path=page?id:'index.html'+(id?'?shop='+encodeURIComponent(id):'');
     const file=page?id.replace('.html','-qr'):(id?'shop-qr-'+id:'grahak-qr');
     showQR($('qr'),new URL(path,location.href).href,file);
     const t=document.createElement('p');t.textContent=new URL(path,location.href).href;$('qr').append(t);$('qr').scrollIntoView();

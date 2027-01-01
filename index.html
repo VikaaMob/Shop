@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script>if(new URLSearchParams(location.search).get('app')){try{if(localStorage.getItem('home')==='shop.html')location.replace('shop.html')}catch(e){}}</script><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script>if(new URLSearchParams(location.search).get('app')){try{if(localStorage.getItem('home')==='shop.html')location.replace('shop.html')}catch(e){}}</script><script src="lang.js?v=18"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
+<meta name="description" content="New and used mobile phones from shops near you.">
 <title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=15">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
@@ -77,9 +78,20 @@ const adsEl=$('ads');
 const rating=s=>s.rv?.length?`<button class="rt" data-rs="${esc(s.id)}">⭐ ${(s.rv.reduce((t,x)=>t+x.stars,0)/s.rv.length).toFixed(1)} (${s.rv.length} reviews)</button>`:'';
 db.collection('ads').get().then(s=>{
   adsEl.innerHTML=s.docs.map(d=>d.data()).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0)).map(x=>{
-    const tag=String(x.link).startsWith('https://')?'a':'div';
-    return `<${tag} class="c ad"${tag==='a'?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}>${x.photo?`<img src="${esc(x.photo)}" alt="" loading="lazy" decoding="async">`:''}<b>${esc(x.title)}</b>${esc(x.detail)}</${tag}>`}).join('');
+    const item=x.shop&&x.model,web=String(x.link).startsWith('https://');
+    if(!item&&!web)return '';
+    const tag=item?'div':'a';
+    return `<${tag} class="c ad"${item?` data-shop="${esc(x.shop)}" data-name="${esc(x.name)}" role="button" tabindex="0" style="cursor:pointer"`:` href="${esc(x.link)}" target="_blank" rel="noopener"`}>${x.photo?`<img src="${esc(x.photo)}" alt="" loading="lazy" decoding="async">`:''}<b>${esc(x.title)}</b>${esc(x.detail)}</${tag}>`}).join('');
 }).catch(e=>console.warn('ads',e.message));
+// product wale ad par click: usi dukan ka wahi phone dikhao
+adsEl.onclick=adsEl.onkeydown=e=>{
+  const a=e.target.closest('[data-shop]');if(!a||!$('list')||(e.key&&e.key!=='Enter'))return;
+  if($('main').hidden)tab();
+  $('city').value='';['lo','hi','ram','rom','sort'].forEach(i=>$(i).value='');
+  $('shop').innerHTML='<option value="all">All shops</option>'+shops.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('shop').value=shops.some(s=>s.id===a.dataset.shop)?a.dataset.shop:'all';
+  $('q').value=a.dataset.name;$('kn').click();shopStrip();mark();$('list').scrollIntoView();
+};
 const box=html=>{if(adsEl.parentNode!==app.parentNode)app.before(adsEl);app.className='c box';app.innerHTML=html};
 const fail=e=>box(`<p class="err">Could not load: ${esc(e.message)}</p><button onclick="location.reload()">Try again</button>`);
 

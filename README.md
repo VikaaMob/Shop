@@ -15,3 +15,9 @@ Home delivery sirf request par, VikaaTech karta hai. Charge: 5 km â‚¹50, 10 km â
 
 ## Language
 Default is English; the button at the top switches to Hindi. Hindi text lives in lang.js: add new screen text there too.
+
+## Ads
+Ad ya to jode hue phone ka ho, ya usme https link ho. Bina dono wale purane ad grahak ko nahi dikhte.
+
+## Update
+`?v=` wali file (lang.js, pro.js, style.css...) badlo to uska number HTML me badha do.
