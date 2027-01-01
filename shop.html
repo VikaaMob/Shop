@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js?v=18"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=30"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=30">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -152,7 +152,11 @@ function drawPlan(){
   $('chats').innerHTML=c.length?`<h3>💬 Customer chat</h3>`+[...c].sort((a,b)=>ms(b.at)-ms(a.at)).map(x=>`<div class="c"><b>${esc(x.name)}</b> ${x.from==='c'?'🔴 reply pending':''}<br>${esc(x.last)}<br>${btn('chat',x.id,'Open chat')}</div>`).join(''):'';
   if(me.role!=='owner')return;
   const p=planOn();
-  $('plan').innerHTML=`<div class="c">📦 Plan: <b>${p?PLANS[p].n+' (until '+new Date(ms(S.planTill)).toLocaleDateString('en-IN')+')':trial()?'Free trial (all features)':'No plan. Customers will not see your shop.'}</b><br>${Object.entries(PLANS).map(([k,v])=>btn('buy',k,v.n+' ₹'+v.p+'/month')+'<br><small>'+v.d+'</small><br>').join('')}</div>`;
+  const till=p?ms(S.planTill):trial()?ms(S.trialTill):0;
+  $('plan').innerHTML=`<div class="c"><small>Current plan</small><h3>${p?PLANS[p].n:trial()?'Free trial (all features)':'No plan. Customers will not see your shop.'}</h3>
+  ${till?`Valid until ${new Date(till).toLocaleDateString('en-IN')} · <b>${Math.ceil((till-Date.now())/DAY)} days left</b><br>`:''}👛 Wallet balance: <b>${rs(S.wallet)}</b></div>
+  <div class="grid">${Object.entries(PLANS).map(([k,v])=>`<div class="c plan${p===k?' cur':''}"><b>${v.n}</b>${p===k?' ✅':''}<h3>₹${v.p}/month</h3><p>${v.d}</p>
+  ${S.wallet<v.p?`<small>₹${v.p-S.wallet} more needed in wallet</small><br><a class="pill" href="https://wa.me/${ADMIN_WA}">Recharge</a>`:btn('buy',k,p===k?'Renew 30 days':p?'Change plan':'Buy plan')}</div>`).join('')}</div>`;
   const d=D.dir;if(!d)return;
   const o={};['trialTill','plan','planTill','oldSlots','oldTill'].forEach(k=>{if(S[k]!=null&&String(S[k])!==String(d[k]))o[k]=S[k]});
   if(Object.keys(o).length&&sent.dir!==String(Object.values(o))){sent.dir=String(Object.values(o));db.doc('directory/'+me.shopId).update(o).catch(e=>console.warn('plan sync',e.message))}
@@ -166,9 +170,15 @@ function draw(){
   const gain=a=>sum(a,x=>cost[x.modelId]&&x.price-cost[x.modelId]);
   const n=S.team.length,cpd=Math.max(0,n-freeSeats())*10,by={};
   sales.forEach(x=>{by[x.seller]=(by[x.seller]||0)+1});
-  $('top').innerHTML=`<div class="c">Today: <b>${day.length}</b> phones, ${rs(sum(day,x=>x.price))}<br>This month: <b>${sales.length}</b>, ${rs(sum(sales,x=>x.price))}<br>Credit due: <b>${rs(sum(due,x=>x.due))}</b>
-  ${own?`<br>Profit today ${rs(gain(day))} · month ${rs(gain(sales))}<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small>`:''}</div>
-  ${own?`<div class="c">👛 Wallet: <b>${rs(S.wallet)}</b><br>${n} logins, ${freeSeats()} free. Extra: ${rs(cpd)} per day (only on days a salesman opens the app)${S.wallet<cpd*3?`<br>⚠️ Wallet balance is low. <a href="https://wa.me/${ADMIN_WA}">WhatsApp to recharge</a>`:''}</div>`:''}`;
+  const tile=(l,v,m='')=>`<div class="tile"><small>${l}</small><b>${v}</b><small>${m}</small></div>`;
+  const p=planOn(),left=Math.ceil(((p?ms(S.planTill):ms(S.trialTill))-Date.now())/DAY);
+  $('top').innerHTML=(own?`<div class="wallet"><small>👛 Wallet balance</small><strong>${rs(S.wallet)}</strong>
+  <div>${p?PLANS[p].n+' plan':trial()?'Free trial':'No active plan'}${left>0?' · '+left+' days left':''}</div>
+  <div class="row"><a class="pill" href="https://wa.me/${ADMIN_WA}">Recharge</a><button data-a="goPlan">Manage plan</button></div>
+  ${S.wallet<cpd*3?'<div>⚠️ Wallet balance is low</div>':''}</div>`:'')+`<div class="tiles">
+  ${tile("Today's sales",rs(sum(day,x=>x.price)),day.length+' phones')}${tile('This month',rs(sum(sales,x=>x.price)),sales.length+' phones')}
+  ${tile('Credit due',rs(sum(due,x=>x.due)))}${own?tile('Profit this month',rs(gain(sales)),'Today '+rs(gain(day))):''}</div>
+  ${own?`<div class="c">${n} logins, ${freeSeats()} free. Extra: ${rs(cpd)} per day (only on days a salesman opens the app)<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small></div>`:''}`;
   const low=(D.stock||[]).filter(x=>x.qty<=2&&model(x.id)),book=D.book||[];
   $('alerts').innerHTML=(low.length?`<div class="c"><b>⚠️ Low stock</b><br>${low.map(x=>esc(label(model(x.id)))+': '+(x.qty>0?esc(x.qty)+' left':'ended')).join('<br>')}</div>`:'')
     +(book.length?`<h3>Reservation requests (${book.length})</h3>`+book.map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.name)} · ${x.at?x.at.toDate().toLocaleString('en-IN'):''}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent('Hello '+x.name+', '+x.phone+': your request was received by '+S.name+'.')}">WhatsApp</a><br>${btn('delBook',x.id,'Done, remove')}</div>`).join(''):'');
@@ -291,12 +301,13 @@ const act={
   buy:async k=>{
     const p=PLANS[k];
     if(S.wallet<p.p)throw Error('You need ₹'+p.p+' in the wallet. Ask the admin to recharge.');
-    if(!confirm('₹'+p.p+' will be deducted from the wallet for the '+p.n+' plan (30 days). Confirm?'))return;
+    if(!confirm((planOn()&&planOn()!==k?'Days left on your '+PLANS[planOn()].n+' plan will be lost. ':'')+'₹'+p.p+' will be deducted from the wallet for the '+p.n+' plan (30 days). Confirm?'))return;
     const planTill=firebase.firestore.Timestamp.fromMillis(Math.max(Date.now(),ms(S.trialTill),S.plan===k?ms(S.planTill):0)+30*DAY),b=db.batch();
     b.update(db.doc('shops/'+me.shopId),{wallet:S.wallet-p.p,plan:k,planTill});
     b.update(db.doc('directory/'+me.shopId),{plan:k,planTill,trialTill:S.trialTill});
     await b.commit();
   },
+  goPlan:()=>proShow('plan'),
   logout:()=>auth.signOut(),
   login:()=>auth.signInWithEmailAndPassword(val('e'),val('p')),
   reset:async()=>{if(!val('e'))throw Error('Enter your email above first, then tap this button');await sendReset(val('e'))},
