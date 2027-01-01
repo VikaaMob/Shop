@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <meta name="description" content="New and used mobile phones from shops near you.">
-<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=32">
+<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=34">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
@@ -165,7 +165,7 @@ async function draw(){
   $('count').textContent=rows.length+' phones found';
   $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (used)':p.ram+'/'+p.rom+' GB'),dl=isOld?null:deliv(p.s),del=!!dl;return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:phBox(p.id)}
   <span class="tag${isOld?' old':''}">${isOld?'USED':'NEW'}</span>${p.s.off?`<button class="flag" data-of="1">🎁 Offer: ${esc(p.s.off)}</button>`:''}<b class="nm">${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>
-  <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Ask for price'}</span>${rating(p.s)}<small>🏪 <b>${esc(p.s.name)}</b>${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small>
+  <span class="pr">${p.price?'Shop price: ₹'+Number(p.price).toLocaleString('en-IN'):'Ask for shop price'}</span>${p.online?`<small class="online-ref">VIKAA online reference: ₹${Number(p.online).toLocaleString('en-IN')} · updated ${p.onlineAt?new Date(p.onlineAt).toLocaleDateString('en-IN'):'by VIKAA TEAM'}</small>`:''}${rating(p.s)}<small>🏪 <b>${esc(p.s.name)}</b>${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small>
   <div class="act"><div class="links">${maps(p.s)}${contact(p.s,n+' is it available?')}</div>
   ${del?`<button class="alt" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🏠 Home delivery request</button>`:''}
   ${isOld?'':`<button class="buy" data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Reserve at shop</button>`}${talk(p.s,n).replace('<button','<button class="alt"')}

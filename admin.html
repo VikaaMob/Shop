@@ -3,7 +3,7 @@
 <meta charset="utf-8"><script src="lang.js?v=30"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=34">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -20,7 +20,7 @@ summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
-<script src="pro.js?v=18"></script>
+<script src="pro.js?v=19"></script>
 <script>
 const ADMIN_PAGE=true;
 firebase.initializeApp(cfg);
@@ -96,7 +96,7 @@ function superShell(){
   +sec('shops',`${inp('sq','🔍 Name, city or mobile')}<select id="sf"><option value="">All shops</option><option value="on">Active</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">No plan</option></select><p class="m" id="sn2"></p><div id="shops"></div>`)
   +sec('req','<div id="joins"></div>')
   +sec('add',`<div class="c">${inp('sn','Shop name')}${inp('on','Owner name')}${inp('se','Owner email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 digits)','tel')}${inp('sc','City')}${inp('sd','Address')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Add shop (30 days free)</button></div>`)
-  +sec('rate',`<div class="c">${inp('mc','Company, e.g. Samsung')}${inp('mn','Model, e.g. Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, e.g. 6000mAh')}${inp('mf2','Fast charging, e.g. 25W')}${inp('mp','Processor')}${inp('mo','Online price (optional)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Add phone</button></div>${inp('mq','🔍 Search phones')}<div id="rates"></div><button data-a="saveRates">Save changed prices</button>`)
+  +sec('rate',`<div class="c">${inp('mc','Company, e.g. Samsung')}${inp('mn','Model, e.g. Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, e.g. 6000mAh')}${inp('mf2','Fast charging, e.g. 25W')}${inp('mp','Processor')}${inp('mo','Online reference price ₹ (required)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Add phone</button></div>${inp('mq','🔍 Search phones')}<div id="rates"></div><button data-a="saveRates">Save changed prices</button>`)
   +sec('leads',`${inp('lq','Search by name, mobile or Gmail')}<button data-a="csv">Download Excel (CSV)</button><div id="leads" class="grid"></div>`)
   +sec('rep',`<select id="rd"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>${btn('report','','View report')}<div id="rep"></div>`)
   +sec('ads',`<div class="c"><label>What is this ad for?<select id="ap"><option value="">Other ad (link required)</option></select></label>${inp('at','Ad heading')}${inp('ad','Short details (optional)')}${inp('al','Link starting https:// (for other ad)','url')}<label>Photo (optional)<input id="af" type="file" accept="image/*"></label>${btn('addAd','','Post ad')}</div><div id="adlist"></div>`)
@@ -431,8 +431,10 @@ const act={
     if(!model||!ram||!rom)throw Error('Enter model, RAM and storage');
     const spec=Object.fromEntries(Object.entries({company,battery:val('mb'),charging:val('mf2'),processor:val('mp')}).filter(([,v])=>v));
     let id=(D.models||[]).find(x=>key(x.name)===key(name)&&x.ram===ram&&x.rom===rom)?.id;
-    if(id){const up={...spec,...(online?{online,onlineAt:Date.now()}:{})};if(!file&&!Object.keys(up).length)throw Error('This phone is already in the list');if(Object.keys(up).length)await db.doc('models/'+id).update(up)}
-    else{const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online,onlineAt:online?Date.now():0,...spec})}
+    if(!id&&!(online>0))throw Error('Enter the online reference price before publishing this mobile');
+    if(!id&&!file)throw Error('Upload a clear mobile product photo');
+    if(id){const up={...spec,...(online>0?{online,onlineAt:Date.now(),active:true}:{})};if(!file&&!Object.keys(up).length)throw Error('This phone is already in the list');if(Object.keys(up).length)await db.doc('models/'+id).update(up)}
+    else{const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online,onlineAt:Date.now(),active:true,...spec})}
     if(file)await savePhoto(id,file);
     ['mc','mn','mr','ms','mb','mf2','mp','mo','mf'].forEach(i=>$(i).value='');alert('Phone saved');
   },

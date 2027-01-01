@@ -205,12 +205,10 @@ service cloud.firestore {
      && getAfter(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.uid==request.auth.uid
      && getAfter(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.utr==n;
   }
+  // VIKAA TEAM owns the global mobile master catalogue. Shops can only read it.
   match /models/{m} {
    allow read: if known();
-   allow create: if sup() || (known() && u().role=='owner' && inShop(u().shopId)
-     && request.resource.data.online==0 && request.resource.data.reqBy==shop(u().shopId).name
-     && request.resource.data.keys().hasOnly(['name','ram','rom','online','onlineAt','reqBy']));
-   allow update, delete: if sup();
+   allow create, update, delete: if sup();
   }
   match /shops/{s} {
    allow read: if sup() || (known() && u().shopId==s);

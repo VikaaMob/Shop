@@ -21,3 +21,10 @@ Ad ya to jode hue phone ka ho, ya usme https link ho. Bina dono wale purane ad g
 
 ## Update
 `?v=` wali file (lang.js, pro.js, style.css...) badlo to uska number HTML me badha do.
+
+## V19 update — VIKAA TEAM mobile master catalogue
+- Only Super Admin (VIKAA TEAM) can create, edit or delete global mobile master records in `models`.
+- Shop owners can select an active mobile with a VIKAA online reference price, then enter only their own shop price, private purchase cost and stock quantity.
+- Shop listings continue to publish through the existing public shop sync. Shop owners cannot edit master mobile names, photos or online reference prices.
+- Admin's existing shop management controls (create, edit/rename, block/unblock, plan controls and delete) are retained.
+- Existing Firestore project and collections are retained; deploy the updated `firestore.rules` with Firebase CLI before publishing this version.

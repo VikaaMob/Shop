@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=34">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -18,7 +18,7 @@
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
-<script src="pro.js?v=18"></script>
+<script src="pro.js?v=19"></script>
 <script>
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
@@ -36,7 +36,7 @@ const rate=()=>10; // extra salesman ka ₹ per login din
 const today=()=>{const d=new Date(Date.now()+198e5);return ''+(d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate())};
 const trial=()=>S.trialTill.toMillis()>Date.now();
 const clear=a=>{a.forEach(f=>f());a.length=0};
-const watch=(arr,key,q)=>arr.push(q.onSnapshot(s=>{D[key]=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));draw()},e=>console.warn(key,e.message)));
+const watch=(arr,key,q)=>arr.push(q.onSnapshot(s=>{D[key]=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));draw();if((key==='models'||key==='stock')&&typeof drawCat==='function')drawCat()},e=>console.warn(key,e.message)));
 const model=id=>(D.models||[]).find(m=>m.id===id);
 const label=m=>m?`${m.name} ${m.ram}/${m.rom}`:'?';
 const col=n=>db.collection('shops').doc(me.shopId).collection(n);
@@ -90,7 +90,7 @@ function shopShell(){
   const own=me.role==='owner';
   app.innerHTML=head()+`<div id="top"></div><div id="plan"></div><div id="orders"></div><div id="pays"></div><div id="chats"></div><div id="chatbox" class="c" hidden><div id="chatmsgs"></div><input id="ct" maxlength="500" placeholder="Reply / your price"><button data-a="reply">Send</button></div><div id="alerts"></div><div id="exch"></div>
   ${inp('fq','🔍 Phone name')}${inp('fb','Budget up to ₹','number')}${inp('fr','RAM GB','number')}${inp('fs','Storage GB','number')}
-  ${own?`<details class="c" id="box"><summary>Add stock / price</summary><select id="m"></select>${inp('pr','Shop price','number')}${inp('co','Cost price','number')}${inp('q','Total stock','number')}<select id="show"><option value="">Hide price from customers</option><option value="1">Show price to customers</option></select><button data-a="saveStock">Save</button><hr><b>Phone not in the list?</b>${inp('nn','Full name, e.g. Redmi 13 5G')}${inp('nr','RAM GB','number')}${inp('ns','Storage GB','number')}<button data-a="reqModel">Send to admin</button></details>`:''}
+  ${own?`<details class="c" id="box"><summary>Add stock / price</summary><select id="m"></select>${inp('pr','Shop price','number')}${inp('co','Cost price','number')}${inp('q','Total stock','number')}<select id="show"><option value="">Hide price from customers</option><option value="1">Show price to customers</option></select><button data-a="saveStock">Save</button></details>`:''}
   <div id="sell" class="c" hidden><b id="sn"></b>${inp('sp','Selling price','number')}${inp('im','IMEI')}${inp('cn','Customer name')}${inp('cp','Mobile number (10 digits)','tel')}${inp('du','Credit due ₹','number')}<button data-a="confirm">Confirm sale</button> <button data-a="cancel">Cancel</button></div>
   <div id="bill"></div><div id="list"></div><h3>Sales and credit</h3>${inp('fx','Old bill: name, number or IMEI')}<div id="sales"></div>
   ${own?`<details class="c"><summary>🖨️ Bill and printer settings</summary>${Object.entries(F).map(([k,l])=>k==='terms'?`<textarea id="${k}" rows="3" placeholder="${l}"></textarea>`:inp(k,l)).join('')}
@@ -250,7 +250,7 @@ function sync(){
   const all={};
   D.stock.forEach(x=>{
     const m=model(x.id);if(!m)return;
-    const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,inStock:x.qty>0,company:x.company||'',battery:x.battery||'',charging:x.charging||'',processor:x.processor||''},old=D.pub.find(p=>p.id===x.id);
+    const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,online:m.online||0,onlineAt:m.onlineAt||0,inStock:x.qty>0,company:m.company||m.name.split(' ')[0],battery:m.battery||'',charging:m.charging||'',processor:m.processor||''},old=D.pub.find(p=>p.id===x.id);
     all[x.id]=o;
     if(!old||Object.keys(o).some(k=>old[k]!==o[k]))put(x.id,JSON.stringify(o),()=>pub().doc(x.id).set(o));
   });
@@ -321,15 +321,6 @@ const act={
   print:size=>printBill(size),
   saveSet:async()=>{const o={};[...Object.keys(F),'paper','copies'].forEach(k=>o[k]=val(k));await col('settings').doc('bill').set(o);
     const ph=o.bph.replace(/\D/g,'');const pub_={...(o.addr&&{addr:o.addr}),...(ph&&{phone:ph.length===10?'91'+ph:ph})};if(Object.keys(pub_).length)await db.doc('directory/'+me.shopId).update(pub_);alert('Saved')},
-  reqModel:async()=>{
-    const name=val('nn'),ram=+val('nr'),rom=+val('ns');
-    if(!name||!ram||!rom)throw Error('Enter name, RAM and storage');
-    const key=t=>t.toLowerCase().replace(/[^a-z0-9+]/g,'');
-    let m=(D.models||[]).find(x=>key(x.name)===key(name)&&x.ram===ram&&x.rom===rom),id=m&&m.id;
-    if(!m){const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online:0,onlineAt:0,reqBy:S.name})}
-    $('m').value=id;['nn','nr','ns'].forEach(i=>$(i).value='');
-    alert(m?'This phone is already in the list and is now selected':'Sent to admin. Now enter price and stock, then Save');
-  },
   qr:id=>{
     const page=id.endsWith('.html');
     const path=page?id:'index.html'+(id?'?shop='+encodeURIComponent(id):'');

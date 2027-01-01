@@ -42,3 +42,31 @@ img{max-width:100%}
 [data-install]{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
 [data-install] button{white-space:nowrap;margin:0}
 .hdr{flex-wrap:wrap}.hdr .logo{white-space:nowrap}.hdr [data-install]{margin-left:auto}
+
+/* VIKAA DUKAN PRO V19 — responsive premium dashboard */
+:root{--bg:#f5f7fc;--card:#fff;--ink:#14213d;--mute:#64748b;--line:#e5eaf3;--brand:#1746a2;--link:#155bd7;--sun:#ffb02e;--sun2:#ffd27a;--ok:#07845b}
+body{padding:clamp(10px,2vw,22px);max-width:1360px;background:radial-gradient(circle at 8% 0%,#e8f0ff 0,transparent 34%),var(--bg)}
+h2{border-radius:16px;padding:clamp(15px,2vw,22px);background:linear-gradient(120deg,#102b67,#1d5bc2 70%,#3278dc);box-shadow:0 10px 26px #173b7a20;border:0;border-bottom:3px solid var(--sun)}
+.c,.tile{border-radius:17px;border-color:#e4eaf4;box-shadow:0 5px 18px #173b7a0b}
+input,select,textarea{border-color:#d7deeb;background:#fff;min-height:46px}
+button{border:0;border-radius:12px;background:linear-gradient(135deg,#ffb12f,#ffd071);box-shadow:0 3px 8px #c47a1722;color:#17213b;padding:10px 15px}
+.tabs{gap:8px!important;padding:9px!important;border:1px solid #e2e9f5;border-radius:15px;box-shadow:0 5px 16px #173b7a0b;backdrop-filter:blur(12px)}
+.tabs button{border:1px solid #e2e8f0;border-radius:12px;padding:9px 13px;min-height:42px}
+.tabs button.on{background:linear-gradient(135deg,#1746a2,#2874dc);color:#fff;border-color:transparent;box-shadow:0 4px 12px #1746a233}
+.master-phone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:12px;margin:12px 0 18px}
+.master-phone{min-width:0;background:#fff;border:1px solid #e3eaf5;border-radius:16px;padding:11px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px #173b7a0a}
+.master-phone .ph{height:135px;margin:0;background:linear-gradient(145deg,#f5f8ff,#fff);border:1px solid #edf1f8}
+.master-phone-info{display:grid;gap:3px;min-height:48px}.master-phone-info small{color:#1a5dbd;font-weight:650}
+.master-phone button{width:100%;margin-top:auto}
+.add-mobile-head{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:15px;background:linear-gradient(120deg,#edf4ff,#f8fbff);border:1px solid #dce8fb;margin:10px 0}
+.add-mobile-head h3{margin:0 0 4px}.add-mobile-head p{margin:0}
+.add-mobile-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:13px;background:#1746a2;color:#fff;font-size:25px}
+.shop-price-panel{padding:14px;border:1px solid #dce6f4;background:#fbfcff;border-radius:16px;margin-top:14px}
+.picked-master{display:flex;align-items:center;gap:12px;min-height:70px;padding:9px;border:1px dashed #cbd8eb;border-radius:13px;background:#fff;margin:8px 0 12px}
+.picked-master .ph{width:68px;height:68px;flex:0 0 68px;margin:0}.picked-master>div:last-child{display:grid;gap:4px}.picked-master small{color:#1b5db8;font-weight:650}
+.price-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#box{border:0;background:transparent;padding:0;box-shadow:none}#box>summary{display:none}
+@media(max-width:650px){body{padding:9px}.price-fields{grid-template-columns:1fr 1fr}.price-fields input:first-child{grid-column:1/-1}.master-phone-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.master-phone{padding:8px}.master-phone .ph{height:112px}.master-phone button{font-size:14px;padding:9px 7px}.tabs{top:0}.picked-master{align-items:flex-start}}
+@media(max-width:380px){.master-phone-grid{grid-template-columns:1fr}.master-phone{display:grid;grid-template-columns:90px 1fr;align-items:center}.master-phone .ph{height:100px}.master-phone button{grid-column:1/-1}.price-fields{grid-template-columns:1fr}}
+
+.online-ref{display:block;color:#2459a6;font-weight:650;background:#edf4ff;border-radius:9px;padding:7px 9px;margin-top:4px}

@@ -8,15 +8,18 @@ function rowError(r){return !r.name?'model missing':!(r.ram>0&&r.rom>0)?'RAM/sto
 const made={};
 let editId='';
 async function saveMobile(r){
-  const name=r.company&&!nkey(r.name).startsWith(nkey(r.company))?r.company+' '+r.name:r.name,k=nkey(name)+'|'+r.ram+'|'+r.rom;
-  let id=(D.models||[]).find(m=>nkey(m.name)+'|'+m.ram+'|'+m.rom===k)?.id||made[k];
-  if(!id){const ref=db.collection('models').doc();await ref.set({name,ram:r.ram,rom:r.rom,online:0,onlineAt:0,reqBy:S.name});id=made[k]=ref.id}
-  const b=db.batch();
-  r.id=id;
-  b.set(col('stock').doc(id),{price:r.price,qty:r.qty,show:!!r.show,company:r.company||'',battery:r.battery||'',charging:r.charging||'',processor:r.processor||''});
-  if(r.cost>0)b.set(col('costs').doc(id),{cost:r.cost});
+  const id=String(r.id||'');
+  const master=(D.models||[]).find(m=>m.id===id);
+  if(!master||!(Number(master.online)>0)||master.active===false)throw Error('Choose a valid active mobile from VIKAA TEAM master list');
+  if(!(Number(r.price)>0))throw Error('Enter your shop price');
+  if(!Number.isInteger(Number(r.qty))||Number(r.qty)<0)throw Error('Enter stock quantity (0 or more)');
+  const b=db.batch(),stockRef=col('stock').doc(id),costRef=col('costs').doc(id);
+  b.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,updatedAt:FV.serverTimestamp()},{merge:true});
+  if(Number(r.cost)>0)b.set(costRef,{cost:Number(r.cost),updatedAt:FV.serverTimestamp()},{merge:true});
+  else b.delete(costRef);
   await b.commit();
 }
+
 function toRows(table){
   const h=table.findIndex(r=>r.some(c=>/model|mobile|name/i.test(c)));
   if(h<0)throw Error('The first line needs these column names: '+COLS.map(c=>c[1]).join(', '));
@@ -54,10 +57,11 @@ function preview(){
 }
 function drawCat(){
   if(!$('cat'))return;
-  const words=val('cq').toLowerCase().split(/\s+/);
-  const list=(D.models||[]).filter(m=>words.every(w=>label(m).toLowerCase().includes(w))).sort((a,b)=>!a.ph-!b.ph||a.name.localeCompare(b.name));
-  $('cat').innerHTML=list.slice(0,12).map(m=>`<div class="c">${phBox(m.id,m.ph)}<b>${esc(label(m))}</b><br>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Change price':'Enter your price')}</div>`).join('')+(list.length>12?'<p class="m">Type a name to see more phones.</p>':list.length?'':'<p class="m">Not in the list. Type the name below to add it.</p>');
+  const words=val('cq').toLowerCase().split(/\s+/).filter(Boolean);
+  const list=(D.models||[]).filter(m=>Number(m.online)>0&&m.active!==false&&words.every(w=>label(m).toLowerCase().includes(w))).sort((a,b)=>a.name.localeCompare(b.name));
+  $('cat').innerHTML=list.slice(0,60).map(m=>`<div class="master-phone">${phBox(m.id,m.ph)}<div class="master-phone-info"><b>${esc(label(m))}</b><small>VIKAA online reference: ${rs(m.online)}</small></div>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Update shop price':'Add to my shop')}</div>`).join('')+(list.length>60?'<p class="m">Search to narrow the list.</p>':list.length?'':'<p class="m">No matching mobile found in VIKAA TEAM master list.</p>');
 }
+
 function enhanceShop(){
   const own=me.role==='owner';
   if(!$('procss')){const st=document.createElement('style');st.id='procss';st.textContent='.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}.tabs button{white-space:nowrap;background:var(--card);color:var(--ink);border-color:var(--line)}.tabs button.on{background:var(--brand);color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two>*{min-width:0}#box>summary{display:none}';document.head.append(st)}
@@ -80,33 +84,31 @@ function enhanceShop(){
   PLANS.business.d='All features, 3 salesmen free';
   if(!own)return;
   const box=$('box');box.open=true;
-  box.innerHTML=`<summary>Phone</summary><h3>Pick a phone by its photo</h3>${inp('cq','🔍 Type the phone name')}<div id="cat" class="grid"></div><h3 id="fh">Enter price</h3><div id="picked"></div><select id="m"></select>
-  <input id="f_company" list="brands" placeholder="Company, e.g. Samsung"><datalist id="brands">${['Samsung','Redmi','Realme','Vivo','Oppo','OnePlus','Apple','Motorola','Poco','iQOO','Nokia','Infinix','Tecno'].map(b=>`<option value="${b}">`).join('')}</datalist>
-  <input id="f_name" maxlength="60" placeholder="Model, e.g. Galaxy M15 5G">
-  <div class="two">${inp('f_ram','RAM GB','number')}${inp('f_rom','Storage GB','number')}${inp('f_battery','Battery, e.g. 6000mAh')}${inp('f_charging','Fast charging, e.g. 25W')}</div>${inp('f_processor','Processor')}
-  <div class="two">${inp('pr','Selling price ₹','number')}${inp('co','Cost price ₹','number')}${inp('q','Stock','number')}<select id="show"><option value="1">Show price to customers</option><option value="">Hide price</option></select></div>${btn('saveStock','','✅ Save phone')}
-  <hr><h3>Add many from Excel / PDF</h3><p class="m">Columns in the first line: ${COLS.map(c=>c[1]).join(', ')}</p>${btn('sample','','⬇️ Sample file')}<input id="imp" type="file" accept=".xlsx,.xls,.csv,.pdf"><div id="prev"></div>`;
-  $('m').onchange=()=>{const m=model($('m').value);if(m){['company','battery','charging','processor'].forEach(k=>$('f_'+k).value=m[k]||'');$('f_name').value=m.name;$('f_ram').value=m.ram;$('f_rom').value=m.rom}$('picked').innerHTML=m?.ph?phBox(m.id,m.ph):''};
+  box.innerHTML=`<summary>Add mobile to my shop</summary><div class="add-mobile-head"><span class="add-mobile-icon">＋</span><div><h3>Choose from VIKAA mobile catalogue</h3><p class="m">VIKAA TEAM manages mobile names, photos and online reference prices. You only add your shop price and stock.</p></div></div>
+  ${inp('cq','🔍 Search brand or mobile model')}<div id="cat" class="master-phone-grid"></div>
+  <div class="shop-price-panel"><h3 id="fh">Your shop listing</h3><div id="picked" class="picked-master"><span class="m">Select a mobile from the catalogue above.</span></div><input id="m" type="hidden">
+  <div class="price-fields">${inp('pr','Your shop price ₹','number')}${inp('co','Purchase cost (private) ₹','number')}${inp('q','Available stock quantity','number')}</div>
+  <select id="show"><option value="1">Show my shop price to customers</option><option value="">Hide my shop price</option></select>
+  ${btn('saveStock','','Save mobile to my shop')}</div>`;
   $('cq').oninput=drawCat;drawCat();
-  $('imp').onchange=()=>run(async()=>{const f=$('imp').files[0];if(!f)return;$('prev').textContent='Reading the file…';try{proRows=await readFile(f);preview()}finally{$('imp').value=''}});
   Object.assign(act,{
     pick:id=>{
-      editId='';
-      if((D.stock||[]).some(s=>s.id===id))act.edit(id);
-      else{['company','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co'].forEach(i=>$(i).value='');$('m').value=id;$('m').onchange();$('q').value=1}
-      $('fh').scrollIntoView();$('pr').focus({preventScroll:true});
+      const m=model(id);if(!m||!(Number(m.online)>0)||m.active===false)throw Error('This mobile is not currently available in VIKAA catalogue');
+      editId=(D.stock||[]).some(s=>s.id===id)?id:'';
+      $('m').value=id;
+      $('picked').innerHTML=`${m.ph?phBox(m.id,m.ph):''}<div><b>${esc(label(m))}</b><small>VIKAA online reference price: ${rs(m.online)}</small></div>`;
+      const x=(D.stock||[]).find(s=>s.id===id);
+      $('pr').value=x?.price??'';$('q').value=x?.qty??1;$('show').value=x?.show===false?'':'1';$('co').value=(D.costs||[]).find(c=>c.id===id)?.cost||'';
+      $('fh').scrollIntoView({behavior:'smooth',block:'start'});$('pr').focus({preventScroll:true});
     },
     saveStock:async()=>{
-      const r={show:!!val('show'),price:+val('pr'),cost:+val('co'),qty:val('q')===''?NaN:+val('q'),ram:+val('f_ram'),rom:+val('f_rom')};
-      ['company','name','battery','charging','processor'].forEach(k=>r[k]=val('f_'+k));
-      if(rowError(r))throw Error('Please fix: '+rowError(r));
-      await saveMobile(r);
-      if(editId&&editId!==r.id&&confirm('Name, RAM or storage changed. Remove the old entry? (OK = remove, Cancel = keep both)')){const b=db.batch();b.delete(col('stock').doc(editId));b.delete(col('costs').doc(editId));await b.commit()}
-      editId='';
-      ['company','name','ram','rom','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co','q','m'].forEach(i=>$(i).value='');$('picked').innerHTML='';alert('Phone saved');
+      const id=val('m');if(!id)throw Error('First select a mobile from the VIKAA catalogue');
+      const r={id,price:+val('pr'),cost:+val('co'),qty:val('q')===''?NaN:+val('q'),show:val('show')==='1'};
+      if(!(r.price>0))throw Error('Enter your shop price');
+      if(!Number.isInteger(r.qty)||r.qty<0)throw Error('Enter a valid stock quantity');
+      await saveMobile(r);editId='';alert('Mobile added to your shop. It will appear on your shop page.');
+      $('cq').value='';$('m').value='';$('picked').innerHTML='<span class="m">Select another mobile from the catalogue.</span>';['pr','co'].forEach(i=>$(i).value='');$('q').value='1';drawCat();
     },
-    saveAll:async()=>{let n=0;const left=[];for(const r of proRows){if(rowError(r)){left.push(r);continue}await saveMobile(r);n++}proRows=left;$('prev').innerHTML='';alert(n+' phones saved'+(left.length?', '+left.length+' had errors':''))},
-    sample:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+COLS.map(c=>c[1]).join(',')+'\nSamsung,Galaxy M15 5G,6,128,6000mAh,25W,Dimensity 6100+,13499,12000,3\n'],{type:'text/csv'}));a.download='mobile-sample.csv';a.click()},
-    edit:id=>{editId=id;const x=D.stock.find(s=>s.id===id),m=model(id);proShow('add');$('m').value=id;$('m').onchange();['company','battery','charging','processor'].forEach(k=>$('f_'+k).value=x[k]||'');$('pr').value=x.price;$('q').value=x.qty;$('show').value=x.show?'1':'';$('co').value=D.costs.find(c=>c.id===id)?.cost||'';scrollTo(0,0)}
+    edit:id=>{act.pick(id);proShow('add');scrollTo({top:0,behavior:'smooth'})}
   });
 }
