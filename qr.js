@@ -14,10 +14,10 @@ async function smallPhoto(file){
   if(!file||!file.type.startsWith('image/'))throw Error('Choose a photo');
   const url=URL.createObjectURL(file),img=new Image();
   try{img.src=url;await img.decode()}catch(e){throw Error('This photo did not open. Choose another JPG')}
-  const k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  const k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-  for(const q of [.7,.5,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=300000)return d}
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  for(const q of [.72,.6,.45,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=(q>.3?160000:300000))return d}
   throw Error('The photo is too large');
 }
 
@@ -28,8 +28,8 @@ const phGet=(id,v)=>phc[id+'|'+v]||(phc[id+'|'+v]=db.doc('modelPhotos/'+id).get(
 const phSeen=new IntersectionObserver(list=>list.forEach(async x=>{
   if(!x.isIntersecting)return;const el=x.target;phSeen.unobserve(el);
   const src=await phGet(el.dataset.ph,el.dataset.v);if(!src)return;
-  const img=new Image();img.src=src;img.alt='Phone ki photo';el.replaceChildren(img);
-}));
+  const img=new Image();img.src=src;img.alt='Phone ki photo';img.decoding='async';el.replaceChildren(img);
+}),{rootMargin:'200px'});
 new MutationObserver(()=>document.querySelectorAll('[data-ph]:not([data-on])').forEach(el=>{el.dataset.on=1;phSeen.observe(el)})).observe(document.body,{childList:true,subtree:true});
 async function savePhoto(id,file){
   const photo=await smallPhoto(file),b=db.batch();

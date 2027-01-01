@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#131a2e"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
-<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=14">
+<meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="logo.svg" type="image/svg+xml">
+<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=15">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
-.logo{font-size:1.25rem;font-weight:800;letter-spacing:-.02em}.logo span{color:var(--sun)}
-.note{background:#fff4d6;color:#5a3d00;font-size:.8rem;text-align:center;margin:0 -10px;padding:5px 10px}
+.logo{font-size:1.25rem;font-weight:800;letter-spacing:-.02em}.logo{display:flex;align-items:center;gap:8px}.logo span{color:var(--sun)}
+.note{background:#fff0e3;color:#7a3600;font-size:.8rem;text-align:center;margin:0 -10px;padding:5px 10px}
 .search{position:sticky;top:0;z-index:3;background:var(--brand);margin:0 -10px;padding:6px 12px 10px}
 #q{margin:0;border:2px solid var(--sun);padding:11px 14px}
 .cats,.shops,#ads{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
@@ -52,8 +52,10 @@ dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;pad
 .same{padding:8px 14px}.same b{font-size:1.05rem}
 .shop .av{height:64px}
 .hdr button{font-size:.8rem;min-height:34px;padding:4px 12px;margin:0;border-radius:99px}
+.p{transition:box-shadow .15s}.shop{border-radius:14px}
+@media(min-width:800px){.bar{max-width:420px}}
 </style></head><body>
-<header class="hdr"><div class="logo">Vikaa<span>Tech</span> Store</div><div data-install></div></header>
+<header class="hdr"><div class="logo"><img src="logo.svg" alt="" width="34" height="34">Vikaa<span>Tech</span> Store</div><div data-install></div></header>
 <div class="note" role="note">⚠️ Talk to the VikaaTech delivery team before you pay.</div>
 <div id="ads"></div>
 <div id="app" class="c box">Loading…</div>
@@ -61,7 +63,7 @@ dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;pad
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="qr.js?v=14"></script>
+<script src="qr.js?v=15"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
 <script>
