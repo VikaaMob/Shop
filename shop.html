@@ -15,6 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="qr.js"></script>
 <script src="config.js"></script>
+<script src="maint.js"></script>
 <script src="pro.js"></script>
 <script>
 const ADMIN_PAGE=false;
@@ -219,7 +220,7 @@ function sync(){
     const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,inStock:x.qty>0,company:x.company||'',battery:x.battery||'',charging:x.charging||'',processor:x.processor||''},old=D.pub.find(p=>p.id===x.id);
     if(!old||Object.keys(o).some(k=>old[k]!==o[k]))put(x.id,JSON.stringify(o),()=>pub().doc(x.id).set(o));
   });
-  D.pub.filter(p=>!D.stock.some(x=>x.id===p.id)).forEach(p=>put(p.id,'del',()=>pub().doc(p.id).delete()));
+  D.pub.filter(p=>!D.stock.some(x=>x.id===p.id&&model(x.id))).forEach(p=>put(p.id,'del',()=>pub().doc(p.id).delete()));
 }
 
 const act={

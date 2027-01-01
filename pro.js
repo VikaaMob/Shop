@@ -6,11 +6,13 @@ const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="$
 function proShow(k){proTab=k;document.querySelectorAll('[data-sec]').forEach(e=>e.hidden=e.dataset.sec!==k);document.querySelectorAll('.tabs button').forEach(e=>e.className=e.dataset.i===k?'on':'')}
 function rowError(r){return !r.name?'model nahi':!(r.ram>0&&r.rom>0)?'RAM/storage nahi':!(r.price>0)?'rate nahi':!(r.qty>=0)?'stock galat':''}
 const made={};
+let editId='';
 async function saveMobile(r){
   const name=r.company&&!nkey(r.name).startsWith(nkey(r.company))?r.company+' '+r.name:r.name,k=nkey(name)+'|'+r.ram+'|'+r.rom;
   let id=(D.models||[]).find(m=>nkey(m.name)+'|'+m.ram+'|'+m.rom===k)?.id||made[k];
   if(!id){const ref=db.collection('models').doc();await ref.set({name,ram:r.ram,rom:r.rom,online:0,onlineAt:0,reqBy:S.name});id=made[k]=ref.id}
   const b=db.batch();
+  r.id=id;
   b.set(col('stock').doc(id),{price:r.price,qty:r.qty,show:!!r.show,company:r.company||'',battery:r.battery||'',charging:r.charging||'',processor:r.processor||''});
   if(r.cost>0)b.set(col('costs').doc(id),{cost:r.cost});
   await b.commit();
@@ -97,6 +99,7 @@ function enhanceShop(){
   $('imp').onchange=()=>run(async()=>{const f=$('imp').files[0];if(!f)return;$('prev').textContent='File padh rahe hain…';try{proRows=await readFile(f);preview()}finally{$('imp').value=''}});
   Object.assign(act,{
     pick:id=>{
+      editId='';
       if((D.stock||[]).some(s=>s.id===id))act.edit(id);
       else{['company','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co'].forEach(i=>$(i).value='');$('m').value=id;$('m').onchange();$('q').value=1}
       $('fh').scrollIntoView();$('pr').focus({preventScroll:true});
@@ -106,10 +109,12 @@ function enhanceShop(){
       ['company','name','battery','charging','processor'].forEach(k=>r[k]=val('f_'+k));
       if(rowError(r))throw Error('Ye theek karo: '+rowError(r));
       await saveMobile(r);
+      if(editId&&editId!==r.id&&confirm('Naam/RAM/storage badla hai. Purani entry hata dein? (OK = hatao, Cancel = dono rakho)')){const b=db.batch();b.delete(col('stock').doc(editId));b.delete(col('costs').doc(editId));await b.commit()}
+      editId='';
       ['company','name','ram','rom','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co','q','m'].forEach(i=>$(i).value='');$('picked').innerHTML='';alert('Mobile save ho gaya');
     },
     saveAll:async()=>{let n=0;const left=[];for(const r of proRows){if(rowError(r)){left.push(r);continue}await saveMobile(r);n++}proRows=left;$('prev').innerHTML='';alert(n+' mobile save ho gaye'+(left.length?', '+left.length+' me galti thi':''))},
     sample:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+COLS.map(c=>c[1]).join(',')+'\nSamsung,Galaxy M15 5G,6,128,6000mAh,25W,Dimensity 6100+,13499,12000,3\n'],{type:'text/csv'}));a.download='mobile-sample.csv';a.click()},
-    edit:id=>{const x=D.stock.find(s=>s.id===id),m=model(id);proShow('add');$('m').value=id;$('m').onchange();['company','battery','charging','processor'].forEach(k=>$('f_'+k).value=x[k]||'');$('pr').value=x.price;$('q').value=x.qty;$('show').value=x.show?'1':'';$('co').value=D.costs.find(c=>c.id===id)?.cost||'';scrollTo(0,0)}
+    edit:id=>{editId=id;const x=D.stock.find(s=>s.id===id),m=model(id);proShow('add');$('m').value=id;$('m').onchange();['company','battery','charging','processor'].forEach(k=>$('f_'+k).value=x[k]||'');$('pr').value=x.price;$('q').value=x.qty;$('show').value=x.show?'1':'';$('co').value=D.costs.find(c=>c.id===id)?.cost||'';scrollTo(0,0)}
   });
 }
