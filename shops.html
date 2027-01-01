@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="hi-Latn"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mobile kahan milega</title><link rel="stylesheet" href="style.css">
+<title>Mobile kahan milega</title><link rel="stylesheet" href="style.css?v=13">
 <style>
 .bar,.flt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bar>*,.flt>*{margin:0;min-width:0}
 .seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;background:var(--card);color:var(--ink);border-color:var(--line)}.seg button.on{background:var(--brand);color:#fff}
@@ -23,18 +23,19 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .tick{position:fixed;left:0;right:0;bottom:0;z-index:5;overflow:hidden;white-space:nowrap;background:#ffb000;color:#14213d;font-weight:700;line-height:28px;padding-bottom:env(safe-area-inset-bottom,0px)}
 .tick span{display:inline-block;padding-left:100%;animation:tick 18s linear infinite}@keyframes tick{to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.tick{white-space:normal;line-height:1.3;font-size:.75rem}.tick span{animation:none;padding:0 8px}}
+.same{background:#ffb000;color:#14213d;border-radius:12px;padding:12px 14px;margin:0 0 8px}.same b{display:block;font:800 1.35rem 'Baloo 2',system-ui,sans-serif}.same small{display:block;color:#14213d}.sd{margin-top:4px}
 </style></head><body>
 <h2>📱 VikaaTech Store</h2>
-<div class="tick" role="note"><span>⚠️ Payment karne se pehle dukan wale se baat karein. VikaaTech team ki koi zimmedari nahi hai.</span></div>
+<div class="tick" role="note"><span>⚠️ Payment karne se pehle VikaaTech delivery team se baat karein.</span></div>
 <div id="ads"></div>
 <div id="app" class="c box">Load ho raha hai…</div>
 <p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="qr.js"></script>
+<script src="qr.js?v=13"></script>
 <script src="config.js"></script>
-<script src="maint.js"></script>
+<script src="maint.js?v=13"></script>
 <script>
 // alag naam wala app: grahak ka Google login dukan ke staff login se nahi takrayega
 const fb=firebase.initializeApp(cfg,'grahak'),auth=fb.auth(),db=fb.firestore();
@@ -95,7 +96,7 @@ async function draw(){
   $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (purana)':p.ram+'/'+p.rom+' GB');return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}">`:phBox(p.id)}
   <span class="tag">${isOld?'OLD':'NEW'}</span><b>${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>'<br>'+esc(v)).join('')}</small>
   <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Rate poochho'}</span>${rating(p.s)}<small>🏪 ${esc(p.s.name)}${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small><span>${maps(p.s)}${contact(p.s,n+' available hai?')}</span>
-  ${isOld?'':`<button class="alt" data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Dukan se lunga, rakho</button>${canDel(p.s)?`<button class="buy" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🛒 Order karo</button><small>🛵 ${Number(p.s.delKm)} km tak, delivery ₹${Number(p.s.delFee)}</small>`:''}`}${talk(p.s,n)}</div>`}).join('')||'<p class="m">Koi phone nahi mila. Filter badal kar dekho.</p>';
+  ${isOld?'':`<button class="alt" data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Dukan se lunga, rakho</button>${canDel(p.s)?`<button class="buy" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🛒 Order karo</button>${pc.sameDay?'<span class="tag sd">🚀 Same day</span>':''}<small>🛵 ${Number(pc.delKm)} km tak, delivery ₹${Number(pc.delFee||0)}${pc.extraFee?' + ₹'+Number(pc.extraFee):''}</small>`:''}`}${talk(p.s,n)}</div>`}).join('')||'<p class="m">Koi phone nahi mila. Filter badal kar dekho.</p>';
 }
 let noteTimer;
 function note(q,all){
@@ -121,7 +122,7 @@ const on=t=>!!t&&t.toMillis()>Date.now();
 const old=s=>!s.trialTill&&!s.planTill; // purani dukan, plan abhi sync nahi hua
 const live=s=>old(s)||on(s.trialTill)||on(s.planTill);
 const canChat=s=>on(s.trialTill)||(on(s.planTill)&&s.plan!=='basic');
-const canDel=s=>s.delOn&&s.lat!=null&&(s.delAllowed||on(s.trialTill)||(on(s.planTill)&&s.plan==='business'));
+const canDel=s=>pc.delOn&&s.lat!=null;
 let stopChat=null;
 function chat(sid,text){
   const s=shops.find(x=>x.id===sid),uid=auth.currentUser.uid,ref=db.collection('shops').doc(sid).collection('chats').doc(uid);
@@ -138,12 +139,12 @@ function chat(sid,text){
 const OS={new:'Dukan ke jawab ka intezaar',accepted:'Accept ho gaya',sent:'Raaste me hai',done:'Pahunch gaya',rejected:'Dukan ne mana kiya'};
 const dist=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const here=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>no(Error('Location ki permission do aur GPS on karo')),{enableHighAccuracy:true,timeout:15000}):no(Error('Location nahi milti')));
-const codOk=s=>!(pc.codOff||s.codOff),upiOk=s=>!!s.upi&&!(pc.upiOff||s.upiOff);
-const payOpts=s=>[codOk(s)&&['cod','Cash on delivery'],upiOk(s)&&['upi','UPI (dukan ke accept karne ke baad)']].filter(Boolean).map(([v,l],i)=>`<label><input type="radio" name="pay" value="${v}" ${i?'':'checked'} style="width:auto"> ${l}</label><br>`).join('')||'<p class="err">Abhi online payment option band hai. Dukan se baat karein.</p>';
+const codOk=s=>!(pc.codOff||s.codOff),upiOk=s=>!!pc.upi&&!(pc.upiOff||s.upiOff);
+const payOpts=s=>[codOk(s)&&['cod','Cash on delivery'],upiOk(s)&&['upi','UPI (order accept hone ke baad)']].filter(Boolean).map(([v,l],i)=>`<label><input type="radio" name="pay" value="${v}" ${i?'':'checked'} style="width:auto"> ${l}</label><br>`).join('')||'<p class="err">Abhi online payment option band hai. VikaaTech se baat karein.</p>';
 function order(t){
   const s=shops.find(x=>x.id===t.dataset.s),m=t.dataset.o,p=cache[s.id].find(x=>x.id===m),phone=p.name+' '+p.ram+'/'+p.rom+' GB';
   const d=document.createElement('dialog');
-  d.innerHTML=`<h3>${esc(phone)}</h3><p>🏪 ${esc(s.name)}<br>Rate: <b>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'dukan batayegi'}</b><br>Delivery: ₹${Number(s.delFee)}<br></p>${payOpts(s)}<p class="err">⚠️ Payment karne se pehle dukan wale se baat karein. VikaaTech team ki koi zimmedari nahi hai.</p><textarea id="oa" rows="3" maxlength="200" placeholder="Poora pata: ghar no., gali, paas ki jagah"></textarea><p class="m">Jahan delivery chahiye wahin se order karo. Aapki location, naam aur mobile dukan ko dikhega.</p><p id="ol" role="status"></p><p class="err" id="oe" role="alert"></p><button class="go" id="ok">Order karo</button><button id="no">Band karo</button>`;
+  d.innerHTML=`<h3>${esc(phone)}</h3>${pc.sameDay?`<p class="same"><b>🚀 Same Day Delivery</b>${esc(pc.sameNote||'')}</p>`:''}<p>🏪 ${esc(s.name)}<br>Rate: <b>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'dukan batayegi'}</b><br>Delivery: ₹${Number(pc.delFee||0)}${pc.extraFee?'<br>'+esc(pc.extraName||'Dusra charge')+': ₹'+Number(pc.extraFee):''}<br></p>${payOpts(s)}<p class="err">⚠️ Payment karne se pehle VikaaTech delivery team se baat karein.</p><textarea id="oa" rows="3" maxlength="200" placeholder="Poora pata: ghar no., gali, paas ki jagah"></textarea><p class="m">Jahan delivery chahiye wahin se order karo. Aapki location, naam aur mobile VikaaTech ko dikhega.</p><p id="ol" role="status"></p><p class="err" id="oe" role="alert"></p><button class="go" id="ok">Order karo</button><button id="no">Band karo</button>`;
   document.body.append(d);d.showModal();d.onclose=()=>d.remove();$('no').onclick=()=>d.close();
   let spot=null;
   const find=async()=>{
@@ -151,7 +152,7 @@ function order(t){
     try{
       const c=await here();if(!d.open)return;
       const km=dist(s.lat,s.lng,c.latitude,c.longitude);
-      if(km>s.delKm){ol.textContent='❌ Aap '+km.toFixed(1)+' km door ho. Ye dukan '+s.delKm+' km tak delivery deti hai.';return}
+      if(km>pc.delKm){ol.textContent='❌ Aap '+km.toFixed(1)+' km door ho. Delivery '+pc.delKm+' km tak delivery deti hai.';return}
       spot={c,km};ok.disabled=false;
       ol.innerHTML=`✅ Location mil gayi, dukan se ${km.toFixed(1)} km. <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${Number(c.latitude)},${Number(c.longitude)}">Map par dekho</a>`;
     }catch(e){if(!d.open)return;ol.innerHTML=esc(e.message)+' <button id="again">Dobara detect karo</button>';$('again').onclick=find}
@@ -165,7 +166,7 @@ function order(t){
     ok.disabled=true;er.textContent='Order bhej rahe hain…';
     try{
       const {c,km}=spot;
-      await db.collection('shops').doc(s.id).collection('orders').doc(auth.currentUser.uid+'_'+m).set({uid:auth.currentUser.uid,model:m,phone,price:p.price??null,fee:s.delFee,km,addr,lat:c.latitude,lng:c.longitude,name:me.name,mobile:me.mobile,pay:d.querySelector('[name=pay]:checked').value,status:'new',at:firebase.firestore.FieldValue.serverTimestamp()});
+      await db.collection('orders').doc(auth.currentUser.uid+'_'+s.id+'_'+m).set({shop:s.id,shopName:s.name,uid:auth.currentUser.uid,model:m,phone,price:p.price??null,fee:pc.delFee||0,extra:pc.extraFee||0,extraName:pc.extraName||'',km,addr,lat:c.latitude,lng:c.longitude,name:me.name,mobile:me.mobile,pay:d.querySelector('[name=pay]:checked').value,status:'new',at:firebase.firestore.FieldValue.serverTimestamp()});
       d.close();t.textContent='✅ Order bhej diya';t.disabled=true;
     }catch(e){ok.disabled=false;er.textContent=e.code==='permission-denied'?'Order nahi gaya. Shayad ye order pehle se hai, "Mere order" dekho.':e.message}
   };
@@ -194,10 +195,11 @@ async function showOffers(){
   $('extra').innerHTML=all.flat().filter(x=>!x.till||x.till>=today).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0)).map(x=>`<div class="c"><h3>🎁 ${esc(x.title)}</h3>${esc(x.detail)}${x.till?`<br><small>Aakhri din: ${esc(x.till)}</small>`:''}<br><b>${esc(x.s.name)}</b><br><small>${esc(x.s.addr)}</small>${x.s.phone&&(old(x.s)||canChat(x.s))?`<br><a href="tel:+${esc(x.s.phone)}">Call karo</a> &nbsp; <a target="_blank" rel="noopener" href="https://wa.me/${esc(x.s.phone)}?text=${encodeURIComponent('Offer: '+x.title)}">WhatsApp karo</a>`:''}</div>`).join('')||'<p class="m">Abhi koi offer nahi hai.</p>';
 }
 async function showOrders(){
-  const all=await Promise.all(shops.map(async s=>(await db.collection('shops').doc(s.id).collection('orders').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({...d.data(),id:d.id,s}))));
-  $('extra').innerHTML=all.flat().map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.s.name)}<br>${x.price?'₹'+Number(x.price):'Rate dukan batayegi'} + delivery ₹${Number(x.fee)}<br><b>${OS[x.status]||''}</b><br>Payment: ${x.pay==='upi'?'UPI':'Cash on delivery'}${x.s.phone?`<br><a href="tel:+${esc(x.s.phone)}">📞 Dukan se baat karo</a>`:''}${x.pay==='upi'&&upiOk(x.s)&&['accepted','sent'].includes(x.status)?`<br><small>UPI ID: ${esc(x.s.upi)}</small><br><a class="upi" href="upi://pay?pa=${encodeURIComponent(x.s.upi)}&pn=${encodeURIComponent(x.s.name)}${x.price?'&am='+(Number(x.price)+Number(x.fee)):''}&cu=INR">💳 UPI se pay karo</a>`:''}<br>${x.status==='done'?`<button data-rv="${esc(x.id)}" data-s="${esc(x.s.id)}">⭐ Review do</button> `:''}<button data-cp="${esc(x.phone)}" data-s="${esc(x.s.id)}">⚠️ Shikayat karo</button>${['new','done','rejected'].includes(x.status)?`<br><button data-s="${esc(x.s.id)}" data-c="${esc(x.id)}">${x.status==='new'?'Order cancel karo':'Hatao'}</button>`:''}</div>`).join('')||'<p class="m">Koi order nahi.</p>';
+  const q=await db.collection('orders').where('uid','==',auth.currentUser.uid).get();
+  const all=q.docs.map(d=>{const x=d.data();return {...x,id:d.id,s:shops.find(s=>s.id===x.shop)||{id:x.shop,name:x.shopName}}});
+  $('extra').innerHTML=all.flat().map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.s.name)}<br>${x.price?'₹'+Number(x.price):'Rate dukan batayegi'} + delivery ₹${Number(x.fee)}${x.extra?' + '+esc(x.extraName||'charge')+' ₹'+Number(x.extra):''}<br><b>${OS[x.status]||''}</b><br>Payment: ${x.pay==='upi'?'UPI':'Cash on delivery'}${pc.wa?`<br><a target="_blank" rel="noopener" href="https://wa.me/${esc(pc.wa)}">💬 VikaaTech se baat karo</a>`:''}${x.pay==='upi'&&upiOk(x.s)&&['accepted','sent'].includes(x.status)?`<br><small>UPI ID: ${esc(pc.upi)}</small><br><a class="upi" href="upi://pay?pa=${encodeURIComponent(pc.upi)}&pn=${'VikaaTech'}${x.price?'&am='+(Number(x.price)+Number(x.fee)+Number(x.extra||0)):''}&cu=INR">💳 UPI se pay karo</a>`:''}<br>${x.status==='done'?`<button data-rv="${esc(x.id)}" data-s="${esc(x.s.id)}">⭐ Review do</button> `:''}<button data-cp="${esc(x.phone)}" data-s="${esc(x.s.id)}">⚠️ Shikayat karo</button>${['new','done','rejected'].includes(x.status)?`<br><button data-s="${esc(x.s.id)}" data-c="${esc(x.id)}">${x.status==='new'?'Order cancel karo':'Hatao'}</button>`:''}</div>`).join('')||'<p class="m">Koi order nahi.</p>';
 }
-async function cancelOrder(s,id){await db.collection('shops').doc(s).collection('orders').doc(id).delete();await tab(showOrders)}
+async function cancelOrder(s,id){await db.collection('orders').doc(id).delete();await tab(showOrders)}
 let stopEx=null;
 const WARN='<p class="c"><b>Zaroori:</b> ye sirf andaza rate hai, thoda upar-niche ho sakta hai. Sahi rate dukan par phone dekhne ke baad hi tay hoga.</p>';
 const pickOne=(id,label,list)=>`<select id="${id}"><option value="">${label}</option>${list.map(v=>`<option>${v}</option>`).join('')}</select>`;
@@ -240,6 +242,7 @@ async function home(){
   app.className='';
   app.innerHTML=`<div class="top"><span>Namaste, <b>${esc(me.name)}</b></span><span><button id="ed">Details badlo</button> <button id="o">Logout</button></span></div>
   <div class="seg nav"><button id="tp">🏠 Home</button><button id="tf">🎁 Offers</button><button id="to">📦 Mere order</button></div><div id="extra"></div><div id="main">
+  ${pc.delOn&&pc.sameDay?`<div class="same"><b>🚀 Same Day Delivery</b>Aaj order karo, aaj hi phone pao${pc.sameNote?`<small>${esc(pc.sameNote)}</small>`:''}</div>`:''}
   <input id="q" type="search" placeholder="🔍 Mobile, brand ya dukan dhoondo">
   <div class="cats" id="cats">${['Sab','Samsung','Redmi','Realme','Vivo','Oppo','OnePlus','Apple','Motorola','Poco'].map(b=>`<button data-b="${b}">${b}</button>`).join('')}</div>
   <div class="bar"><select id="city"><option value="">Sab city</option>${[...new Map(shops.filter(s=>s.city).map(s=>[s.city.trim().toLowerCase(),s.city.trim()]))].map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select><select id="shop"></select></div>
@@ -268,7 +271,7 @@ async function home(){
     }catch(e){if(e.name!=='AbortError')prompt('Ye link copy karo',url)}
   };
   $('tp').onclick=()=>tab();$('tf').onclick=()=>tab(showOffers);$('to').onclick=()=>tab(showOrders);
-  $('extra').onclick=e=>{const f=e.target.closest('[data-rv],[data-cp]');if(f)return feedback(f).catch(x=>alert('Nahi gaya: '+x.message));if(e.target.closest('.upi')&&!confirm('Kya aapne dukan wale se baat kar li hai? Payment ki VikaaTech team ki koi zimmedari nahi hai.'))return e.preventDefault();const t=e.target.closest('[data-c]');const c=e.target.closest('[data-q]');if(c)return chat(c.dataset.s,c.dataset.q);if(t)cancelOrder(t.dataset.s,t.dataset.c).catch(x=>alert('Nahi hua: '+x.message))};
+  $('extra').onclick=e=>{const f=e.target.closest('[data-rv],[data-cp]');if(f)return feedback(f).catch(x=>alert('Nahi gaya: '+x.message));if(e.target.closest('.upi')&&!confirm('Kya aapne VikaaTech delivery team se baat kar li hai?'))return e.preventDefault();const t=e.target.closest('[data-c]');const c=e.target.closest('[data-q]');if(c)return chat(c.dataset.s,c.dataset.q);if(t)cancelOrder(t.dataset.s,t.dataset.c).catch(x=>alert('Nahi hua: '+x.message))};
   $('o').onclick=()=>auth.signOut();$('ed').onclick=()=>form(auth.currentUser,me);run();exchange();
 }
 auth.onAuthStateChanged(async u=>{

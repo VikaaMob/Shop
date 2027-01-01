@@ -151,8 +151,30 @@ service cloud.firestore {
      && request.resource.data.stars is int && request.resource.data.stars>=1 && request.resource.data.stars<=5
      && request.resource.data.text is string && request.resource.data.text.size()<=200
      && request.resource.data.order.matches('^'+c+'_.*')
-     && get(/databases/$(db)/documents/shops/$(s)/orders/$(request.resource.data.order)).data.status=='done'
+     && get(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.status=='done'
+     && get(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.shop==s
      && request.resource.data.at==request.time;
+  }
+  // online order: delivery VikaaTech (super admin) karta hai. dukan wale na dekh sakte, na badal sakte
+  match /orders/{x} {
+   function d(){ return request.resource.data; }
+   function app(){ return get(/databases/$(db)/documents/config/app).data; }
+   function dir(){ return get(/databases/$(db)/documents/directory/$(d().shop)).data; }
+   function item(){ return get(/databases/$(db)/documents/public/$(d().shop)/phones/$(d().model)).data; }
+   function lead(){ return get(/databases/$(db)/documents/leads/$(request.auth.uid)).data; }
+   allow read: if request.auth!=null && resource.data.uid==request.auth.uid;
+   allow create: if request.auth!=null && x==request.auth.uid+'_'+d().shop+'_'+d().model
+     && d().keys().hasOnly(['uid','shop','shopName','model','phone','price','fee','extra','extraName','km','addr','lat','lng','name','mobile','status','at','pay'])
+     && d().uid==request.auth.uid && d().status=='new' && app().get('delOn',false)==true
+     && dir().active==true && d().shopName==dir().name && item().inStock==true && d().price==item().price
+     && d().fee==app().get('delFee',0) && d().extra==app().get('extraFee',0) && d().extraName==app().get('extraName','')
+     && d().km is number && d().km>=0 && d().km<=app().get('delKm',0)
+     && d().lat is number && d().lng is number && d().phone is string && d().phone.size()<=100
+     && d().addr is string && d().addr.size()>0 && d().addr.size()<=200
+     && d().pay in ['cod','upi'] && dir().get(d().pay+'Off',false)!=true && app().get(d().pay+'Off',false)!=true
+     && (d().pay=='cod' || app().get('upi','')!='')
+     && d().name==lead().name && d().mobile==lead().mobile && d().at==request.time;
+   allow delete: if request.auth!=null && resource.data.uid==request.auth.uid && resource.data.status in ['new','done','rejected'];
   }
   match /models/{m} {
    allow read: if known();
@@ -217,33 +239,6 @@ service cloud.firestore {
        && request.resource.data.at==request.time
        && ((request.auth.uid==c && request.resource.data.from=='c') || (request.resource.data.from=='s' && inShop(s)));
     }
-   }
-   match /orders/{x} {
-    function dir(){ return get(/databases/$(db)/documents/directory/$(s)).data; }
-    function item(){ return get(/databases/$(db)/documents/public/$(s)/phones/$(request.resource.data.model)).data; }
-    function lead(){ return get(/databases/$(db)/documents/leads/$(request.auth.uid)).data; }
-    allow read: if inShop(s) || (request.auth!=null && resource.data.uid==request.auth.uid);
-    allow create: if request.auth!=null && x==request.auth.uid+'_'+request.resource.data.model
-      && shop(s).active==true && (dir().get('delAllowed',false)==true || live(s,['business'])) && dir().get('delOn',false)==true
-      && item().inStock==true && request.resource.data.price==item().price
-      && request.resource.data.keys().hasOnly(['uid','model','phone','price','fee','km','addr','lat','lng','name','mobile','status','at','pay'])
-      && request.resource.data.get('pay','cod') in ['cod','upi']
-      && dir().get(request.resource.data.get('pay','cod')+'Off',false)!=true
-      && (!exists(/databases/$(db)/documents/config/app) || get(/databases/$(db)/documents/config/app).data.get(request.resource.data.get('pay','cod')+'Off',false)!=true)
-      && request.resource.data.uid==request.auth.uid && request.resource.data.status=='new'
-      && request.resource.data.fee==dir().delFee
-      && request.resource.data.km is number && request.resource.data.km>=0 && request.resource.data.km<=dir().delKm
-      && request.resource.data.lat is number && request.resource.data.lng is number
-      && request.resource.data.phone is string && request.resource.data.phone.size()<=100
-      && request.resource.data.addr is string && request.resource.data.addr.size()>0 && request.resource.data.addr.size()<=200
-      && request.resource.data.name==lead().name && request.resource.data.mobile==lead().mobile
-      && request.resource.data.at==request.time;
-    allow update: if inShop(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
-      && ((resource.data.status=='new' && request.resource.data.status in ['accepted','rejected'])
-        || (resource.data.status=='accepted' && request.resource.data.status in ['sent','rejected'])
-        || (resource.data.status=='sent' && request.resource.data.status in ['done','rejected']));
-    allow delete: if (request.auth!=null && resource.data.uid==request.auth.uid && resource.data.status in ['new','done','rejected'])
-      || (inShop(s) && resource.data.status in ['done','rejected']);
    }
    match /exchange/{x} {
     allow get: if request.auth!=null && request.auth.uid==x;
