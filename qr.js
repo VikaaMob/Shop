@@ -9,3 +9,14 @@ function showQR(el,url,name){
   const a=document.createElement('a');a.href=png;a.download=name+'.png';a.textContent='QR download karo';
   el.append(img,a);
 }
+// photo ko chhota karke text bana deta hai, taaki Firestore me save ho sake
+async function smallPhoto(file){
+  if(!file||!file.type.startsWith('image/'))throw Error('Photo chuno');
+  const url=URL.createObjectURL(file),img=new Image();
+  try{img.src=url;await img.decode()}catch(e){throw Error('Ye photo nahi khuli, dusri JPG photo chuno')}
+  const k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  for(const q of [.7,.5,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=300000)return d}
+  throw Error('Photo bahut badi hai');
+}

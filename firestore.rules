@@ -7,21 +7,60 @@ service cloud.firestore {
   function shop(s){ return get(/databases/$(db)/documents/shops/$(s)).data; }
   function day(){ let t=request.time+duration.value(330,'m'); return string(t.year()*10000+t.month()*100+t.day()); }
   function charge(s){ return /databases/$(db)/documents/shops/$(s)/charges/$(request.auth.uid+'_'+day()); }
-  function rate(n){ return n<=2 ? 10 : (n<=4 ? 9 : (n<=8 ? 8 : 7)); }
+  function rate(n){ return 10; }
+  function paid(s,list){ return shop(s).get('planTill',request.time)>request.time && shop(s).plan in list; }
+  function live(s,list){ return shop(s).get('trialTill',request.time)>request.time || paid(s,list); }
+  function seats(s){ return paid(s,['business']) ? 3 : (paid(s,['premium']) ? 2 : (trial(s) || paid(s,['basic']) ? 1 : 0)); }
+  function freeSeat(s){ let t=shop(s).team; return (seats(s)>=1 && t.size()>=1 && t[0]==request.auth.uid) || (seats(s)>=2 && t.size()>=2 && t[1]==request.auth.uid) || (seats(s)>=3 && t.size()>=3 && t[2]==request.auth.uid); }
+  function buyOld(s){
+    let n=request.resource.data.oldSlots;
+    let d=request.resource.data.oldDays;
+    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','oldSlots','oldDays','oldTill'])
+      && resource.data.get('oldTill',request.time)<=request.time
+      && n is int && n>=1 && n<=50 && d is int && d>=1 && d<=30
+      && request.resource.data.wallet==resource.data.wallet-n*d*2 && request.resource.data.wallet>=0
+      && request.resource.data.oldTill>request.time+duration.value(d*24-12,'h')
+      && request.resource.data.oldTill<=request.time+duration.value(d*24+12,'h');
+  }
+  function buy(s){
+    let p=request.resource.data.plan;
+    let a=resource.data.trialTill>request.time ? resource.data.trialTill : request.time;
+    let b=resource.data.get('plan','')==p && resource.data.get('planTill',a)>a ? resource.data.planTill : a;
+    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','plan','planTill'])
+      && p in ['basic','premium','business']
+      && request.resource.data.wallet==resource.data.wallet-(p=='basic' ? 450 : (p=='premium' ? 850 : 1450)) && request.resource.data.wallet>=0
+      && request.resource.data.planTill>b+duration.value(29,'d') && request.resource.data.planTill<=b+duration.value(31,'d');
+  }
   function trial(s){ return shop(s).trialTill>request.time; }
   function member(s){ return known() && u().shopId==s && shop(s).active==true; }
   function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team; }
-  function inShop(s){ return member(s) && (u().role=='owner' || (sales(s) && (trial(s) || exists(charge(s))))); }
+  function inShop(s){ return member(s) && (u().role=='owner' || (sales(s) && (freeSeat(s) || exists(charge(s))))); }
   function teamOk(s){
     let a=resource.data.team; let b=request.resource.data.team;
     return (b.size()==a.size()-1 && a.hasAll(b))
-      || (b.size()==a.size()+1 && b.hasAll(a) && b.size()<=(trial(s)?2:10)
+      || (b.size()==a.size()+1 && b.hasAll(a) && b.size()<=10
         && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.shopId==s
         && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.role=='sales');
   }
   function owner(s){ return inShop(s) && u().role=='owner'; }
   // super admin: har cheez par poora control
   match /{document=**} { allow read, write: if sup(); }
+  match /joinRequests/{id} {
+   allow read: if request.auth!=null && request.auth.uid==id;
+   allow create, update: if request.auth!=null && request.auth.uid==id && !known()
+     && request.auth.token.firebase.sign_in_provider=='password'
+     && request.resource.data.keys().hasOnly(['shopName','owner','mobile','addr','email','utr','at','photo','lat','lng','city'])
+     && request.resource.data.get('city','') is string && request.resource.data.get('city','').size()<=40
+     && request.resource.data.photo is string && request.resource.data.photo.size()<=300000 && request.resource.data.photo.matches('^data:image/jpeg;base64,.*')
+     && request.resource.data.get('lat',0) is number && request.resource.data.get('lng',0) is number
+     && request.resource.data.email==request.auth.token.email
+     && request.resource.data.shopName is string && request.resource.data.shopName.size()>0 && request.resource.data.shopName.size()<=60
+     && request.resource.data.owner is string && request.resource.data.owner.size()<=60
+     && request.resource.data.addr is string && request.resource.data.addr.size()<=200
+     && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+     && request.resource.data.utr.matches('^[0-9]{12}$')
+     && request.resource.data.at==request.time;
+  }
   match /leads/{id} {
    allow read: if request.auth!=null && (request.auth.uid==id || sup());
    allow create, update: if request.auth!=null && request.auth.uid==id
@@ -36,7 +75,17 @@ service cloud.firestore {
   match /directory/{s} {
    allow read: if resource.data.active==true || sup() || owner(s);
    allow create, delete: if sup();
-   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng']));
+   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng','photo','delOn','delKm','delFee','plan','planTill','trialTill','oldSlots','oldTill','city'])
+     && request.resource.data.get('city','') is string && request.resource.data.get('city','').size()<=40
+     && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan','planTill','trialTill','oldSlots','oldTill'])
+       || (request.resource.data.get('plan','')==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('plan','')
+         && request.resource.data.get('planTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('planTill',null)
+         && request.resource.data.get('trialTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('trialTill',null)
+         && request.resource.data.get('oldSlots',0)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('oldSlots',0)
+         && request.resource.data.get('oldTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('oldTill',null)))
+     && request.resource.data.get('delOn',false) is bool
+     && request.resource.data.get('delKm',0) is number && request.resource.data.get('delKm',0)>=0 && request.resource.data.get('delKm',0)<=100
+     && request.resource.data.get('delFee',0) is number && request.resource.data.get('delFee',0)>=0);
   }
   match /public/{s}/phones/{m} {
    allow read: if get(/databases/$(db)/documents/directory/$(s)).data.active==true || sup() || owner(s);
@@ -44,6 +93,26 @@ service cloud.firestore {
    allow delete: if sup() || owner(s);
    allow update: if sales(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inStock'])
      && request.resource.data.inStock==false && getAfter(/databases/$(db)/documents/shops/$(s)/stock/$(m)).data.qty==0;
+  }
+  match /public/{s}/old/{x} {
+   allow read: if get(/databases/$(db)/documents/directory/$(s)).data.active==true || sup() || owner(s);
+   allow create: if owner(s) && shop(s).get('oldTill',request.time)>request.time
+     && x.matches('^[1-9][0-9]?$') && int(x)<=shop(s).oldSlots
+     && request.resource.data.keys().hasOnly(['name','storage','cond','price','photo','at'])
+     && request.resource.data.name is string && request.resource.data.name.size()>0 && request.resource.data.name.size()<=80
+     && request.resource.data.storage is string && request.resource.data.storage.size()<=30
+     && request.resource.data.cond is string && request.resource.data.cond.size()<=100
+     && request.resource.data.price is number && request.resource.data.price>0
+     && request.resource.data.photo is string && request.resource.data.photo.size()<=300000 && request.resource.data.photo.matches('^data:image/jpeg;base64,.*');
+   allow delete: if owner(s);
+  }
+  match /public/{s}/offers/{x} {
+   allow read: if get(/databases/$(db)/documents/directory/$(s)).data.active==true || sup() || owner(s);
+   allow create: if owner(s) && request.resource.data.keys().hasOnly(['title','detail','till','at'])
+     && request.resource.data.title is string && request.resource.data.title.size()>0 && request.resource.data.title.size()<=80
+     && request.resource.data.detail is string && request.resource.data.detail.size()<=300
+     && request.resource.data.till is string && request.resource.data.till.size()<=10;
+   allow delete: if owner(s);
   }
   match /users/{id} {
    allow read: if request.auth!=null && (request.auth.uid==id || sup() || owner(resource.data.shopId));
@@ -63,12 +132,14 @@ service cloud.firestore {
    allow create, delete: if sup();
    allow update: if sup()
      || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team']) && teamOk(s))
-     || (sales(s) && !trial(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet'])
+     || buy(s)
+     || buyOld(s)
+     || (sales(s) && !freeSeat(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet'])
        && !exists(charge(s)) && existsAfter(charge(s))
        && request.resource.data.wallet==resource.data.wallet-rate(resource.data.team.size()) && request.resource.data.wallet>=0);
    match /charges/{x} {
     allow get: if sup() || owner(s) || (sales(s) && x==request.auth.uid+'_'+day());
-    allow create: if sales(s) && !trial(s) && x==request.auth.uid+'_'+day()
+    allow create: if sales(s) && !freeSeat(s) && x==request.auth.uid+'_'+day()
       && request.resource.data.amt==rate(shop(s).team.size())
       && getAfter(/databases/$(db)/documents/shops/$(s)).data.wallet==shop(s).wallet-rate(shop(s).team.size());
    }
@@ -95,6 +166,47 @@ service cloud.firestore {
       && request.resource.data.name==get(/databases/$(db)/documents/leads/$(request.auth.uid)).data.name
       && request.resource.data.mobile==get(/databases/$(db)/documents/leads/$(request.auth.uid)).data.mobile
       && request.resource.data.at==request.time;
+   }
+   match /chats/{c} {
+    allow read: if (request.auth!=null && request.auth.uid==c) || inShop(s);
+    allow create, update: if (request.auth!=null && request.auth.uid==c && shop(s).active==true && live(s,['premium','business'])
+        && request.resource.data.keys().hasOnly(['name','mobile','last','from','at']) && request.resource.data.from=='c'
+        && request.resource.data.name==get(/databases/$(db)/documents/leads/$(c)).data.name
+        && request.resource.data.mobile==get(/databases/$(db)/documents/leads/$(c)).data.mobile
+        && request.resource.data.last is string && request.resource.data.last.size()<=500)
+      || (inShop(s) && live(s,['premium','business']) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last','from','at']) && request.resource.data.from=='s');
+    match /msgs/{m} {
+     allow read: if (request.auth!=null && request.auth.uid==c) || inShop(s);
+     allow create: if request.auth!=null && live(s,['premium','business'])
+       && request.resource.data.keys().hasOnly(['from','text','at'])
+       && request.resource.data.text is string && request.resource.data.text.size()>0 && request.resource.data.text.size()<=500
+       && request.resource.data.at==request.time
+       && ((request.auth.uid==c && request.resource.data.from=='c') || (request.resource.data.from=='s' && inShop(s)));
+    }
+   }
+   match /orders/{x} {
+    function dir(){ return get(/databases/$(db)/documents/directory/$(s)).data; }
+    function item(){ return get(/databases/$(db)/documents/public/$(s)/phones/$(request.resource.data.model)).data; }
+    function lead(){ return get(/databases/$(db)/documents/leads/$(request.auth.uid)).data; }
+    allow read: if inShop(s) || (request.auth!=null && resource.data.uid==request.auth.uid);
+    allow create: if request.auth!=null && x==request.auth.uid+'_'+request.resource.data.model
+      && shop(s).active==true && (dir().get('delAllowed',false)==true || live(s,['business'])) && dir().get('delOn',false)==true
+      && item().inStock==true && request.resource.data.price==item().price
+      && request.resource.data.keys().hasOnly(['uid','model','phone','price','fee','km','addr','lat','lng','name','mobile','status','at'])
+      && request.resource.data.uid==request.auth.uid && request.resource.data.status=='new'
+      && request.resource.data.fee==dir().delFee
+      && request.resource.data.km is number && request.resource.data.km>=0 && request.resource.data.km<=dir().delKm
+      && request.resource.data.lat is number && request.resource.data.lng is number
+      && request.resource.data.phone is string && request.resource.data.phone.size()<=100
+      && request.resource.data.addr is string && request.resource.data.addr.size()>0 && request.resource.data.addr.size()<=200
+      && request.resource.data.name==lead().name && request.resource.data.mobile==lead().mobile
+      && request.resource.data.at==request.time;
+    allow update: if inShop(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+      && ((resource.data.status=='new' && request.resource.data.status in ['accepted','rejected'])
+        || (resource.data.status=='accepted' && request.resource.data.status in ['sent','rejected'])
+        || (resource.data.status=='sent' && request.resource.data.status in ['done','rejected']));
+    allow delete: if (request.auth!=null && resource.data.uid==request.auth.uid && resource.data.status in ['new','done','rejected'])
+      || (inShop(s) && resource.data.status in ['done','rejected']);
    }
    match /exchange/{x} {
     allow get: if request.auth!=null && request.auth.uid==x;

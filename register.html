@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="hi-Latn"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apni dukan jodo</title><link rel="stylesheet" href="style.css">
+</head><body>
+<h2>📱 Apni dukan jodo</h2>
+<div id="app" class="c box">
+  <p>🎉 Offer: <s id="old"></s> <b id="fee"></b> me registration. Poora paisa wallet me wapas milega, yaani registration free!</p><div id="plans"></div>
+  <h3>1. Dukan ki details</h3>
+  <input id="sn" maxlength="60" placeholder="Dukan ka naam">
+  <input id="on" maxlength="60" placeholder="Malik ka naam">
+  <input id="mo" type="tel" inputmode="numeric" maxlength="10" placeholder="Mobile number (10 ank)">
+  <input id="city" maxlength="40" placeholder="City / shahar">
+  <input id="ad" maxlength="200" placeholder="Dukan ka pata (ya neeche se location lo)">
+  <button id="lc" type="button">📍 Dukan ki location lo</button> <small id="ls">Dukan ke andar ho tabhi dabao.</small>
+  <p>Dukan ki photo<input id="ph" type="file" accept="image/*"></p><img id="pv" alt="Dukan ki photo" hidden style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">
+  <h3>2. Login banao</h3>
+  <input id="em" type="email" placeholder="Email" autocomplete="username">
+  <input id="pw" type="password" placeholder="Password (6 ya zyada)" autocomplete="new-password">
+  <h3>3. Payment karo</h3>
+  <div id="pay"></div>
+  <input id="ut" inputmode="numeric" maxlength="12" placeholder="Payment ka 12 ank ka UTR number">
+  <button id="go">Request bhejo</button>
+  <p class="err" id="er" role="alert"></p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="qr.js"></script>
+<script src="config.js"></script>
+<script>
+const fb=firebase.initializeApp(cfg,'reg'),auth=fb.auth(),db=fb.firestore();
+const $=i=>document.getElementById(i),v=i=>$(i).value.trim();
+$('fee').textContent='₹'+JOIN_FEE;$('old').textContent='₹'+OLD_FEE;
+$('plans').innerHTML='<small>Monthly plan: '+Object.values(PLANS).map(p=>`<br><b>${p.n} ₹${p.p}</b> - ${p.d}`).join('')+'<br>Pehla mahina: sab suvidha aur 1 salesman free<br>Extra salesman: ₹10 per login din</small>';
+if(UPI_ID){
+  const url='upi://pay?pa='+encodeURIComponent(UPI_ID)+'&pn=Mobile%20Dukan&am='+JOIN_FEE+'&cu=INR';
+  $('pay').innerHTML=`<p><a id="ul">UPI app se ₹${JOIN_FEE} bhejo</a></p><div id="qr"></div>`;$('ul').href=url;
+  try{showQR($('qr'),url,'payment-qr')}catch(e){$('qr').textContent='UPI ID: '+UPI_ID}
+}else{$('pay').textContent='Payment abhi chalu nahi hai. Admin se sampark karo.';$('go').disabled=true}
+let geo=null,photo='';
+$('lc').onclick=()=>{
+  if(!navigator.geolocation)return $('ls').textContent='Location nahi milti, pata likho.';
+  $('ls').textContent='Location dhoond rahe hain…';
+  navigator.geolocation.getCurrentPosition(p=>{geo={lat:p.coords.latitude,lng:p.coords.longitude};$('ls').textContent='Location mil gayi (lagbhag '+Math.round(p.coords.accuracy)+' meter).'},
+    ()=>$('ls').textContent='Location nahi mili. Permission aur GPS on karo, ya pata likho.',{enableHighAccuracy:true,timeout:15000});
+};
+$('ph').onchange=async()=>{
+  photo='';$('pv').hidden=true;
+  try{photo=await smallPhoto($('ph').files[0]);$('pv').src=photo;$('pv').hidden=false;$('er').textContent=''}catch(e){$('er').textContent=e.message}
+};
+$('go').onclick=async()=>{
+  const say=t=>$('er').textContent=t;say('');
+  if(!v('sn')||!v('on'))return say('Dukan ka naam aur malik ka naam bharo.');
+  if(!v('city'))return say('City likho.');
+  if(!v('ad')&&!geo)return say('Pata likho ya location lo.');
+  if(!photo)return say('Dukan ki photo lagao.');
+  if(!/^[6-9]\d{9}$/.test(v('mo')))return say('Sahi 10 ank ka mobile number likho.');
+  if(!v('em')||$('pw').value.length<6)return say('Email aur 6 ya zyada akshar ka password bharo.');
+  if(!/^\d{12}$/.test(v('ut')))return say('Payment ke baad 12 ank ka UTR number likho.');
+  $('go').disabled=true;
+  try{
+    let c;
+    try{c=await auth.createUserWithEmailAndPassword(v('em'),$('pw').value)}
+    catch(e){if(e.code!=='auth/email-already-in-use')throw e;c=await auth.signInWithEmailAndPassword(v('em'),$('pw').value)}
+    await db.collection('joinRequests').doc(c.user.uid).set({shopName:v('sn'),owner:v('on'),mobile:v('mo'),addr:v('ad'),city:v('city'),email:c.user.email,utr:v('ut'),photo,...geo,at:firebase.firestore.FieldValue.serverTimestamp()});
+    await auth.signOut();
+    $('app').innerHTML='<h3>Request mil gayi</h3><p>Admin payment check karke dukan chalu karega. Uske baad isi email aur password se <a href="shop.html">dukan login</a> karo.</p>';
+  }catch(e){say('Request nahi gayi: '+e.message);$('go').disabled=false}
+};
+</script></body></html>
