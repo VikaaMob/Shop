@@ -20,3 +20,18 @@ async function smallPhoto(file){
   for(const q of [.7,.5,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=300000)return d}
   throw Error('Photo bahut badi hai');
 }
+
+// phone ki photo (admin lagata hai): modelPhotos/{model id}, screen par aane par hi load hoti hai
+const phc={};
+const phBox=(id,v='')=>`<div class="ph" data-ph="${String(id).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';')}" data-v="${Number(v)||''}">📱</div>`;
+const phGet=(id,v)=>phc[id+'|'+v]||(phc[id+'|'+v]=db.doc('modelPhotos/'+id).get().then(d=>d.data()?.photo||'').catch(()=>{delete phc[id+'|'+v];return ''}));
+const phSeen=new IntersectionObserver(list=>list.forEach(async x=>{
+  if(!x.isIntersecting)return;const el=x.target;phSeen.unobserve(el);
+  const src=await phGet(el.dataset.ph,el.dataset.v);if(!src)return;
+  const img=new Image();img.src=src;img.alt='Phone ki photo';el.replaceChildren(img);
+}));
+new MutationObserver(()=>document.querySelectorAll('[data-ph]:not([data-on])').forEach(el=>{el.dataset.on=1;phSeen.observe(el)})).observe(document.body,{childList:true,subtree:true});
+async function savePhoto(id,file){
+  const photo=await smallPhoto(file),b=db.batch();
+  b.set(db.doc('modelPhotos/'+id),{photo});b.update(db.doc('models/'+id),{ph:Date.now()});await b.commit();
+}

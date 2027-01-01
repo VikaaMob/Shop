@@ -50,6 +50,12 @@ function preview(){
   const good=proRows.filter(r=>!rowError(r)).length;
   $('prev').innerHTML=`<p><b>${good}</b> sahi, <b>${proRows.length-good}</b> me galti. Save se pehle check karo.</p>`+proRows.map(r=>`<div class="c"><b>${esc(r.company)} ${esc(r.name)}</b> ${r.ram}/${r.rom} · ${rs(r.price)} · Stock ${esc(r.qty)}<br><small>${esc([r.battery,r.charging,r.processor].filter(Boolean).join(' · '))}</small>${rowError(r)?`<p class="err">${rowError(r)}</p>`:''}</div>`).join('')+(good?btn('saveAll','',good+' mobile save karo'):'');
 }
+function drawCat(){
+  if(!$('cat'))return;
+  const words=val('cq').toLowerCase().split(/\s+/);
+  const list=(D.models||[]).filter(m=>words.every(w=>label(m).toLowerCase().includes(w))).sort((a,b)=>!a.ph-!b.ph||a.name.localeCompare(b.name));
+  $('cat').innerHTML=list.slice(0,12).map(m=>`<div class="c">${phBox(m.id,m.ph)}<b>${esc(label(m))}</b><br>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Rate badlo':'Apna rate likho')}</div>`).join('')+(list.length>12?'<p class="m">Aur phone ke liye naam likho.</p>':list.length?'':'<p class="m">List me nahi hai. Neeche naam likh kar jodo.</p>');
+}
 function enhanceShop(){
   const own=me.role==='owner';
   if(!$('procss')){const st=document.createElement('style');st.id='procss';st.textContent='.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}.tabs button{white-space:nowrap;background:var(--card);color:var(--ink);border-color:var(--line)}.tabs button.on{background:var(--brand);color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two>*{min-width:0}#box>summary{display:none}';document.head.append(st)}
@@ -69,21 +75,27 @@ function enhanceShop(){
   proShow(sec[proTab]?proTab:'home');
   if(!own)return;
   const box=$('box');box.open=true;
-  box.innerHTML=`<summary>Mobile</summary><h3>Ek mobile jodo</h3><select id="m"></select>
+  box.innerHTML=`<summary>Mobile</summary><h3>Photo dekh kar phone chuno</h3>${inp('cq','🔍 Phone ka naam likho')}<div id="cat" class="grid"></div><h3 id="fh">Rate likho</h3><div id="picked"></div><select id="m"></select>
   <input id="f_company" list="brands" placeholder="Company, jaise Samsung"><datalist id="brands">${['Samsung','Redmi','Realme','Vivo','Oppo','OnePlus','Apple','Motorola','Poco','iQOO','Nokia','Infinix','Tecno'].map(b=>`<option value="${b}">`).join('')}</datalist>
   <input id="f_name" maxlength="60" placeholder="Model, jaise Galaxy M15 5G">
   <div class="two">${inp('f_ram','RAM GB','number')}${inp('f_rom','Storage GB','number')}${inp('f_battery','Battery, jaise 6000mAh')}${inp('f_charging','Fast charging, jaise 25W')}</div>${inp('f_processor','Processor')}
   <div class="two">${inp('pr','Bechne ka rate ₹','number')}${inp('co','Khareed rate ₹','number')}${inp('q','Stock','number')}<select id="show"><option value="1">Grahak ko rate dikhao</option><option value="">Rate chhupao</option></select></div>${btn('saveStock','','✅ Mobile save karo')}
   <hr><h3>Excel / PDF se ek saath jodo</h3><p class="m">Pehli line me column: ${COLS.map(c=>c[1]).join(', ')}</p>${btn('sample','','⬇️ Sample file')}<input id="imp" type="file" accept=".xlsx,.xls,.csv,.pdf"><div id="prev"></div>`;
-  $('m').onchange=()=>{const m=model($('m').value);if(m){$('f_company').value='';$('f_name').value=m.name;$('f_ram').value=m.ram;$('f_rom').value=m.rom}};
+  $('m').onchange=()=>{const m=model($('m').value);if(m){['company','battery','charging','processor'].forEach(k=>$('f_'+k).value=m[k]||'');$('f_name').value=m.name;$('f_ram').value=m.ram;$('f_rom').value=m.rom}$('picked').innerHTML=m?.ph?phBox(m.id,m.ph):''};
+  $('cq').oninput=drawCat;drawCat();
   $('imp').onchange=()=>run(async()=>{const f=$('imp').files[0];if(!f)return;$('prev').textContent='File padh rahe hain…';try{proRows=await readFile(f);preview()}finally{$('imp').value=''}});
   Object.assign(act,{
+    pick:id=>{
+      if((D.stock||[]).some(s=>s.id===id))act.edit(id);
+      else{['company','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co'].forEach(i=>$(i).value='');$('m').value=id;$('m').onchange();$('q').value=1}
+      $('fh').scrollIntoView();$('pr').focus({preventScroll:true});
+    },
     saveStock:async()=>{
       const r={show:!!val('show'),price:+val('pr'),cost:+val('co'),qty:val('q')===''?NaN:+val('q'),ram:+val('f_ram'),rom:+val('f_rom')};
       ['company','name','battery','charging','processor'].forEach(k=>r[k]=val('f_'+k));
       if(rowError(r))throw Error('Ye theek karo: '+rowError(r));
       await saveMobile(r);
-      ['company','name','ram','rom','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co','q','m'].forEach(i=>$(i).value='');alert('Mobile save ho gaya');
+      ['company','name','ram','rom','battery','charging','processor'].forEach(k=>$('f_'+k).value='');['pr','co','q','m'].forEach(i=>$(i).value='');$('picked').innerHTML='';alert('Mobile save ho gaya');
     },
     saveAll:async()=>{let n=0;const left=[];for(const r of proRows){if(rowError(r)){left.push(r);continue}await saveMobile(r);n++}proRows=left;$('prev').innerHTML='';alert(n+' mobile save ho gaye'+(left.length?', '+left.length+' me galti thi':''))},
     sample:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+COLS.map(c=>c[1]).join(',')+'\nSamsung,Galaxy M15 5G,6,128,6000mAh,25W,Dimensity 6100+,13499,12000,3\n'],{type:'text/csv'}));a.download='mobile-sample.csv';a.click()},

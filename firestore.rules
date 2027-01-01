@@ -121,6 +121,8 @@ service cloud.firestore {
      && request.resource.data.active==true && id in getAfter(/databases/$(db)/documents/shops/$(request.resource.data.shopId)).data.team);
    allow update: if sup();
   }
+  // phone ki photo: sirf super admin lagata hai (upar wala rule), login wale dekh sakte hain
+  match /modelPhotos/{m} { allow read: if request.auth!=null; }
   match /models/{m} {
    allow read: if known();
    allow create: if sup() || (known() && u().role=='owner' && inShop(u().shopId)

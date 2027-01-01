@@ -155,11 +155,12 @@ function draw(){
     if(set&&!filled){filled=true;[...Object.keys(F),'paper','copies'].forEach(k=>{if(set[k]!=null)$(k).value=set[k]})}
     const keep=val('m');
     $('m').innerHTML='<option value="">Phone chuno</option>'+(D.models||[]).map(m=>`<option value="${esc(m.id)}">${esc(label(m))}</option>`).join('');$('m').value=keep;
+    drawCat();
     $('team').innerHTML=(D.team||[]).filter(t=>t.role==='sales').map(t=>`<div class="c">${esc(t.name)} ${btn('toggle',t.id,S.team.includes(t.id)?'Login band karo':'Chalu karo')}</div>`).join('');
   }
   const q=val('fq').toLowerCase(),b=+val('fb'),r=+val('fr'),s=+val('fs');
   $('list').innerHTML=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&x.m.name.toLowerCase().includes(q)&&(!b||x.price<=b)&&(!r||x.m.ram===r)&&(!s||x.m.rom===s)).sort((a,c)=>a.price-c.price)
-  .map(x=>`<div class="c"><b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'admin se aana baaki'}
+  .map(x=>`<div class="c">${x.m.ph?phBox(x.id,x.m.ph):''}<b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'admin se aana baaki'}
   ${own?`<br>Khareed: ${rs(cost[x.id])} · Grahak ko rate: ${x.show&&!S.hidePrice?'dikh raha':'chhupa'}`:''}<br>${x.qty>0?btn('sell',x.id,'Becho'):'Stock khatam '}${own?btn('edit',x.id,'Edit')+btn('del',x.id,'Hatao'):''}</div>`).join('')||'<p>Koi phone nahi.</p>';
   const find=val('fx').toLowerCase();
   const rows=[...new Map((find?[...due,...sales]:[...due,...day]).map(x=>[x.id,x])).values()].filter(x=>!find||`${x.cust} ${x.phone} ${x.imei}`.toLowerCase().includes(find));

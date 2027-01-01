@@ -57,7 +57,7 @@ function superShell(){
   +sec('shops',`${inp('sq','🔍 Naam, city ya mobile')}<select id="sf"><option value="">Sab dukanein</option><option value="on">Chalu</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">Plan nahi</option></select><p class="m" id="sn2"></p><div id="shops"></div>`)
   +sec('req','<div id="joins"></div>')
   +sec('add',`<div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 ank)','tel')}${inp('sc','City')}${inp('sd','Pata')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Dukan jodo (30 din free)</button></div>`)
-  +sec('rate',`<div class="c">${inp('mn','Naya phone naam')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mo','Online rate','number')}<button data-a="addModel">Phone jodo</button></div><div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>`)
+  +sec('rate',`<div class="c">${inp('mc','Company, jaise Samsung')}${inp('mn','Model, jaise Galaxy M15 5G')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mb','Battery, jaise 6000mAh')}${inp('mf2','Fast charging, jaise 25W')}${inp('mp','Processor')}${inp('mo','Online rate (optional)','number')}<label>Photo<input id="mf" type="file" accept="image/*"></label><button data-a="addModel">Phone jodo</button></div><div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>`)
   +sec('leads',`${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div>`)
   +sec('set',`<div class="c"><b>Payment setting</b>${inp('cu','UPI ID, jaise name@bank')}${inp('cw','Admin WhatsApp (91 ke saath)','tel')}<button data-a="saveCfg">Save karo</button></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Grahak page')}${btn('qr','shop.html','Dukan login')}${btn('qr','register.html','Nayi dukan form')}</div><div id="qr"></div></div>`);
   showTab(tabNow);
@@ -148,7 +148,7 @@ function draw(){
   if(me.role==='super'){
     if(!$('rates'))return;
     const wait=(D.models||[]).filter(m=>!m.online);
-    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<h3>⏳ Rate baaki (${wait.length})</h3>`+wait.map(m=>`<div class="c"><b>${esc(label(m))}</b><br><small>${esc(m.reqBy||'Aapne joda')}</small><input type="number" placeholder="Online rate likho" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Galat entry hatao')}</div>`).join('')+'<h3>Baaki rate</h3>'+(D.models||[]).filter(m=>m.online).map(m=>`<div class="c">${esc(label(m))} <small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same hai ✓')}${btn('editModel',m.id,'Naam badlo')}${btn('delModel',m.id,'Hatao')}</div>`).join('');
+    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<h3>⏳ Rate baaki (${wait.length})</h3>`+wait.map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}<b>${esc(label(m))}</b><br><label>Photo lagao<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${esc(m.reqBy||'Aapne joda')}</small><input type="number" placeholder="Online rate likho" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Galat entry hatao')}</div>`).join('')+'<h3>Baaki rate</h3>'+(D.models||[]).filter(m=>m.online).map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}${esc(label(m))} <label>${m.ph?'Photo badlo':'Photo lagao'}<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same hai ✓')}${btn('editModel',m.id,'Naam badlo')}${btn('delModel',m.id,'Hatao')}</div>`).join('');
     const sq=val('sq').toLowerCase(),sf=val('sf'),info=id=>(D.dirs||[]).find(x=>x.id===id)||{};
     const kind=s=>s.planTill?.toMillis()>Date.now()?s.plan:s.trialTill.toMillis()>Date.now()?'trial':'none';
     const all=D.shops||[],found=all.filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
@@ -185,11 +185,12 @@ function draw(){
     if(set&&!filled){filled=true;[...Object.keys(F),'paper','copies'].forEach(k=>{if(set[k]!=null)$(k).value=set[k]})}
     const keep=val('m');
     $('m').innerHTML='<option value="">Phone chuno</option>'+(D.models||[]).map(m=>`<option value="${esc(m.id)}">${esc(label(m))}</option>`).join('');$('m').value=keep;
+    drawCat();
     $('team').innerHTML=(D.team||[]).filter(t=>t.role==='sales').map(t=>`<div class="c">${esc(t.name)} ${btn('toggle',t.id,S.team.includes(t.id)?'Login band karo':'Chalu karo')}</div>`).join('');
   }
   const q=val('fq').toLowerCase(),b=+val('fb'),r=+val('fr'),s=+val('fs');
   $('list').innerHTML=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&x.m.name.toLowerCase().includes(q)&&(!b||x.price<=b)&&(!r||x.m.ram===r)&&(!s||x.m.rom===s)).sort((a,c)=>a.price-c.price)
-  .map(x=>`<div class="c"><b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'admin se aana baaki'}
+  .map(x=>`<div class="c">${x.m.ph?phBox(x.id,x.m.ph):''}<b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'admin se aana baaki'}
   ${own?`<br>Khareed: ${rs(cost[x.id])} · Grahak ko rate: ${x.show&&!S.hidePrice?'dikh raha':'chhupa'}`:''}<br>${x.qty>0?btn('sell',x.id,'Becho'):'Stock khatam '}${own?btn('edit',x.id,'Edit')+btn('del',x.id,'Hatao'):''}</div>`).join('')||'<p>Koi phone nahi.</p>';
   const find=val('fx').toLowerCase();
   const rows=[...new Map((find?[...due,...sales]:[...due,...day]).map(x=>[x.id,x])).values()].filter(x=>!find||`${x.cust} ${x.phone} ${x.imei}`.toLowerCase().includes(find));
@@ -337,12 +338,17 @@ const act={
   saveSet:async()=>{const o={};[...Object.keys(F),'paper','copies'].forEach(k=>o[k]=val(k));await col('settings').doc('bill').set(o);
     const ph=o.bph.replace(/\D/g,'');await db.doc('directory/'+me.shopId).update({addr:o.addr,phone:ph.length===10?'91'+ph:ph});alert('Save ho gaya')},
   addModel:async()=>{
-    const m={name:val('mn'),ram:+val('mr'),rom:+val('ms'),online:+val('mo'),onlineAt:Date.now()};
-    if(!m.name||!m.ram||!m.rom)throw Error('Naam, RAM, storage bharo');
-    await db.collection('models').add(m);['mn','mr','ms','mo'].forEach(i=>$(i).value='');
+    const company=val('mc'),model=val('mn'),key=t=>t.toLowerCase().replace(/[^a-z0-9+]/g,''),name=company&&!key(model).startsWith(key(company))?company+' '+model:model,ram=+val('mr'),rom=+val('ms'),online=+val('mo'),file=$('mf').files[0];
+    if(!model||!ram||!rom)throw Error('Model, RAM, storage bharo');
+    const spec=Object.fromEntries(Object.entries({company,battery:val('mb'),charging:val('mf2'),processor:val('mp')}).filter(([,v])=>v));
+    let id=(D.models||[]).find(x=>key(x.name)===key(name)&&x.ram===ram&&x.rom===rom)?.id;
+    if(id){const up={...spec,...(online?{online,onlineAt:Date.now()}:{})};if(!file&&!Object.keys(up).length)throw Error('Ye phone pehle se list me hai');if(Object.keys(up).length)await db.doc('models/'+id).update(up)}
+    else{const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online,onlineAt:online?Date.now():0,...spec})}
+    if(file)await savePhoto(id,file);
+    ['mc','mn','mr','ms','mb','mf2','mp','mo','mf'].forEach(i=>$(i).value='');alert('Phone save ho gaya');
   },
   saveRates:async()=>{const b=db.batch();for(const id in typed)b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now()});typed={};await b.commit();alert('Save ho gaya')},
-  delModel:id=>{if(confirm('Ye phone list se hatayein?'))return db.doc('models/'+id).delete()},
+  delModel:id=>{if(confirm('Ye phone list se hatayein?')){const b=db.batch();b.delete(db.doc('models/'+id));b.delete(db.doc('modelPhotos/'+id));return b.commit()}},
   reqModel:async()=>{
     const name=val('nn'),ram=+val('nr'),rom=+val('ns');
     if(!name||!ram||!rom)throw Error('Naam, RAM, storage bharo');
@@ -501,7 +507,7 @@ const act={
   }
 };
 app.onclick=e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;t.disabled=true;run(()=>act[t.dataset.a](t.dataset.i)).finally(()=>t.disabled=false)};
-app.onchange=e=>{if(e.target.id==='shopPhoto')run(async()=>{
+app.onchange=e=>{const up=e.target.dataset.up;if(up)run(async()=>{await savePhoto(up,e.target.files[0]);alert('Photo lag gayi')});if(e.target.id==='shopPhoto')run(async()=>{
   await db.doc('directory/'+me.shopId).update({photo:await smallPhoto(e.target.files[0])});alert('Photo save ho gayi');
 })};
 app.oninput=e=>{if(e.target.dataset.r)typed[e.target.dataset.r]=e.target.value};
