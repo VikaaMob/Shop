@@ -66,7 +66,7 @@ async function draw(){
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' mobile mile';
   $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (purana)':p.ram+'/'+p.rom+' GB');return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}">`:'<div class="im">📱</div>'}
-  <span class="tag">${isOld?'OLD':'NEW'}</span><b>${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'}</small>
+  <span class="tag">${isOld?'OLD':'NEW'}</span><b>${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>'<br>'+esc(v)).join('')}</small>
   <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Rate poochho'}</span><small>🏪 ${esc(p.s.name)}${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small><span>${maps(p.s)}${contact(p.s,n+' available hai?')}</span>
   ${isOld?'':`<button data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Mere liye rakho</button>${canDel(p.s)?`<button data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🛵 Ghar mangwao +₹${Number(p.s.delFee)}</button>`:''}`}${talk(p.s,n)}</div>`}).join('')||'<p class="m">Koi phone nahi mila. Filter badal kar dekho.</p>';
 }

@@ -19,6 +19,7 @@ summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="qr.js"></script>
 <script src="config.js"></script>
+<script src="pro.js"></script>
 <script>
 const ADMIN_PAGE=true;
 firebase.initializeApp(cfg);
@@ -100,6 +101,7 @@ function shopShell(){
     watch(data,'costs',col('costs'));watch(data,'month',col('sales').where('at','>=',month));watch(data,'due',col('sales').where('due','>',0));
     watch(data,'pub',pub());watch(data,'team',db.collection('users').where('shopId','==',me.shopId));
   }else watch(data,'mine',col('sales').where('by','==',U.uid));
+  enhanceShop();
 }
 
 
@@ -241,7 +243,7 @@ function sync(){
   const put=(id,want,job)=>{if(sent[id]===want)return;sent[id]=want;job().then(()=>delete sent[id],e=>console.warn('public',e.message))};
   D.stock.forEach(x=>{
     const m=model(x.id);if(!m)return;
-    const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,inStock:x.qty>0},old=D.pub.find(p=>p.id===x.id);
+    const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,inStock:x.qty>0,company:x.company||'',battery:x.battery||'',charging:x.charging||'',processor:x.processor||''},old=D.pub.find(p=>p.id===x.id);
     if(!old||Object.keys(o).some(k=>old[k]!==o[k]))put(x.id,JSON.stringify(o),()=>pub().doc(x.id).set(o));
   });
   D.pub.filter(p=>!D.stock.some(x=>x.id===p.id)).forEach(p=>put(p.id,'del',()=>pub().doc(p.id).delete()));
