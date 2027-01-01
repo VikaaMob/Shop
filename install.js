@@ -6,11 +6,15 @@
   const app=new URLSearchParams(location.search).get('app');
   if(page==='shop.html'||(!app&&(page===''||page==='index.html')))try{localStorage.setItem('home',page||'index.html')}catch(e){}
   const slot=document.querySelector('[data-install]');
-  if(!slot||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
-  const b=document.createElement('button');b.type='button';b.textContent='📲 Install app';slot.append(b);
+  // app ek baar install ho gaya to yaad rakho, taaki browser me bhi button na dikhe
+  const mark=v=>{try{v?localStorage.setItem('vt-installed','1'):localStorage.removeItem('vt-installed')}catch(e){}};
+  let done=false;try{done=localStorage.getItem('vt-installed')==='1'}catch(e){}
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){mark(true);return}
+  if(!slot)return;
+  const b=document.createElement('button');b.type='button';b.textContent='📲 Install app';b.hidden=done;slot.append(b);
   let ask=null;
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
-  addEventListener('appinstalled',()=>{b.hidden=true});
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;mark(false);b.hidden=false}); // browser pooch raha hai = abhi install nahi hai
+  addEventListener('appinstalled',()=>{mark(true);b.hidden=true});
   b.onclick=async()=>{
     if(ask){const p=ask;ask=null;p.prompt();return}
     // jahan browser seedha install nahi karne deta, wahan tareeka batao

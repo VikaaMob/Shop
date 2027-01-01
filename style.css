@@ -42,3 +42,7 @@ img{max-width:100%}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.tile b{display:block;font-size:1.3rem}
 .plan.cur{border:2px solid var(--ok)}.plan .pill{border:1px solid var(--line)}
+/* header ke Hindi aur Install button: ek doosre ya naam par na chadhein */
+[data-install]{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+[data-install] button{white-space:nowrap;margin:0}
+.hdr{flex-wrap:wrap}.hdr .logo{white-space:nowrap}.hdr [data-install]{margin-left:auto}

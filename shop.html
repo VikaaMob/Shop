@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -423,5 +423,5 @@ auth.onAuthStateChanged(u=>run(async()=>{
   const day=today();const timer=setInterval(()=>{if(me.role==='sales'&&today()!==day)location.reload()},60000);subs.push(()=>clearInterval(timer));
   subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));
 }));
-</script><script src="install.js?v=18"></script>
+</script><script src="install.js?v=19"></script>
 </body></html>
