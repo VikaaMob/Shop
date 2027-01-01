@@ -9,3 +9,7 @@
 Grahak link: shops.html. Home: index.html. Dukan malik aur salesman: shop.html. Super admin: admin.html.
 Check: grahak login -> mobile bharo -> super admin me "Grahak" list me dikhe.
 Note: mobile number OTP se verify nahi hota.
+
+## Delivery
+Super admin > Order: ek button se sabhi delivery band/chalu; har dukan ke liye "VikaaTech kare / Dukan khud kare / Band".
+`firestore.rules` badli hai: naya text Firebase me Publish karna zaroori hai, warna order nahi jayega.

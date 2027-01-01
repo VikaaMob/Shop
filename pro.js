@@ -61,9 +61,9 @@ function drawCat(){
 function enhanceShop(){
   const own=me.role==='owner';
   if(!$('procss')){const st=document.createElement('style');st.id='procss';st.textContent='.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}.tabs button{white-space:nowrap;background:var(--card);color:var(--ink);border-color:var(--line)}.tabs button.on{background:var(--brand);color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two>*{min-width:0}#box>summary{display:none}';document.head.append(st)}
-  const tabs=[['home','🏠 Home'],['stock','📦 Stock'],...(own?[['add','➕ Mobile jodo']]:[]),['msg','🔔 Chat'],['sales','🧾 Bikri'],...(own?[['old','♻️ Purane'],['offer','🎁 Offer'],['plan','💳 Plan'],['set','⚙️ Setting']]:[])];
+  const tabs=[['home','🏠 Home'],...(own?[['order','🛵 Order']]:[]),['stock','📦 Stock'],...(own?[['add','➕ Mobile jodo']]:[]),['msg','🔔 Chat'],['sales','🧾 Bikri'],...(own?[['old','♻️ Purane'],['offer','🎁 Offer'],['plan','💳 Plan'],['set','⚙️ Setting']]:[])];
   const sec=Object.fromEntries(tabs.map(([k])=>{const e=document.createElement('section');e.dataset.sec=k;return [k,e]}));
-  const byId={top:'home',alerts:'home',plan:'plan',chats:'msg',chatbox:'msg',exch:'msg',fq:'stock',fb:'stock',fr:'stock',fs:'stock',sell:'stock',list:'stock',box:'add',fx:'sales',sales:'sales'};
+  const byId={orders:'order',top:'home',alerts:'home',plan:'plan',chats:'msg',chatbox:'msg',exch:'msg',fq:'stock',fb:'stock',fr:'stock',fs:'stock',sell:'stock',list:'stock',box:'add',fx:'sales',sales:'sales'};
   let cur='';
   for(const el of [...app.children].slice([...app.children].indexOf($('top')))){
     if(el.id==='bill')continue;
@@ -75,7 +75,8 @@ function enhanceShop(){
   app.append(nav,$('bill'),...Object.values(sec));
   Object.assign(act,{ptab:k=>proShow(k),sell:(sell=>id=>{proShow('stock');sell(id)})(act.sellBase||(act.sellBase=act.sell))});
   proShow(sec[proTab]?proTab:'home');
-  if(own){const card=$('delNo').closest('.c');card.hidden=true;card.previousElementSibling.hidden=true}
+  // delivery form aur Order tab tabhi dikhte hain jab admin ne "Dukan khud" chalu kiya ho (drawDel)
+  if(own){const card=$('delNo').closest('.c');card.hidden=true;card.previousElementSibling.hidden=true;nav.querySelector('[data-i="order"]').hidden=true}
   PLANS.business.d='Sab suvidha, 3 salesman free';
   if(!own)return;
   const box=$('box');box.open=true;

@@ -1,54 +1,81 @@
 <!doctype html>
 <html lang="hi-Latn"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mobile kahan milega</title><link rel="stylesheet" href="style.css?v=13">
+<meta name="theme-color" content="#131a2e"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
+<title>VikaaTech Store - Mobile kahan milega</title><link rel="stylesheet" href="style.css?v=14">
 <style>
+body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
+.logo{font-size:1.25rem;font-weight:800;letter-spacing:-.02em}.logo span{color:var(--sun)}
+.note{background:#fff4d6;color:#5a3d00;font-size:.8rem;text-align:center;margin:0 -10px;padding:5px 10px}
+.search{position:sticky;top:0;z-index:3;background:var(--brand);margin:0 -10px;padding:6px 12px 10px}
+#q{margin:0;border:2px solid var(--sun);padding:11px 14px}
+.cats,.shops,#ads{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cats::-webkit-scrollbar,.shops::-webkit-scrollbar,#ads::-webkit-scrollbar{display:none}
+.cats{margin:0 -10px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line)}
+.cats button{white-space:nowrap;border-radius:99px;background:#fff;border-color:var(--line);font-weight:500;min-height:36px;padding:5px 15px;margin:0}
+.cats button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+#ads{scroll-snap-type:x mandatory;margin-top:10px}#ads:empty{display:none}
+.ad{flex:0 0 100%;scroll-snap-align:start;margin:0;color:var(--ink);text-decoration:none;font-weight:400}.ad img{display:block;width:100%;height:clamp(150px,30vw,280px);object-fit:contain;border-radius:8px}.ad b{display:block;font-size:1.15rem}
+.shops{padding-bottom:4px}
+.shop{flex:0 0 136px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;background:#fff;border:1px solid var(--line);padding:6px;margin:0;font-weight:400;line-height:1.3}
+.shop.on{border:2px solid var(--sun);padding:5px}
+.shop .av{height:76px;border-radius:6px;background:#e9ecf3;display:grid;place-items:center;font-size:1.8rem;font-weight:800;color:var(--brand);overflow:hidden}.shop .av img{width:100%;height:100%;object-fit:cover}
+.shop b,.shop small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shop b{font-size:.85rem}.shop small{font-size:.75rem}
 .bar,.flt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bar>*,.flt>*{margin:0;min-width:0}
-.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;background:var(--card);color:var(--ink);border-color:var(--line)}.seg button.on{background:var(--brand);color:#fff}
-#list{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
-.p{display:flex;flex-direction:column;padding:10px}.p .im{height:130px;display:grid;place-items:center;background:var(--bg);border-radius:10px;font-size:3rem}.p img{width:100%;height:130px;object-fit:contain}
-.p .pr{font-size:1.25rem;font-weight:800}.p button{width:100%;font-size:.85rem;padding:8px}.tag{align-self:start;background:var(--sun);color:#14213d;border-radius:6px;padding:0 8px;font-size:.75rem;font-weight:700}
-#ads{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}#ads:empty{display:none}.ad{flex:0 0 100%;scroll-snap-align:start;margin:0;color:var(--ink);text-decoration:none;font-weight:400}.ad img{display:block;width:100%;height:180px;object-fit:contain;border-radius:10px}.ad b{display:block;font-size:1.2rem}
-body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-h2{margin:0;border:0;border-radius:14px 14px 0 0}
-#q{position:sticky;top:0;z-index:3;margin:0 0 8px;border:2px solid var(--brand);padding:13px}
-.cats{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.cats button{white-space:nowrap;border-radius:99px;background:var(--card);color:var(--ink);border-color:var(--line)}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;background:var(--card);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px))}.nav button{border:0;background:none;color:var(--ink)}
-#list{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px}.p{border-radius:8px;gap:2px}.p .pr{font-size:1.35rem}
-.p .buy,.go{background:#ffb000;border-color:#ffb000;color:#14213d}
-.p .alt{background:none;color:var(--ink);border-color:var(--line)}
-dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:16px}dialog::backdrop{background:#0008}dialog button{width:100%}
-body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
-.nav{bottom:calc(28px + env(safe-area-inset-bottom,0px));padding-bottom:4px}
-.tick{position:fixed;left:0;right:0;bottom:0;z-index:5;overflow:hidden;white-space:nowrap;background:#ffb000;color:#14213d;font-weight:700;line-height:28px;padding-bottom:env(safe-area-inset-bottom,0px)}
-.tick span{display:inline-block;padding-left:100%;animation:tick 18s linear infinite}@keyframes tick{to{transform:translateX(-100%)}}
-@media(prefers-reduced-motion:reduce){.tick{white-space:normal;line-height:1.3;font-size:.75rem}.tick span{animation:none;padding:0 8px}}
-.same{background:#ffb000;color:#14213d;border-radius:12px;padding:12px 14px;margin:0 0 8px}.same b{display:block;font:800 1.35rem 'Baloo 2',system-ui,sans-serif}.same small{display:block;color:#14213d}.sd{margin-top:4px}
+.seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;background:#fff;border-color:var(--line)}.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+details>summary{cursor:pointer;padding:8px 0;font-weight:600}
+#list{grid-template-columns:repeat(auto-fill,minmax(min(46%,210px),1fr));gap:8px}
+.p{display:flex;flex-direction:column;gap:3px;padding:8px;min-width:0}
+.p:hover{box-shadow:0 4px 16px #00000018}
+.p .ph,.p>img{height:clamp(130px,38vw,190px);width:100%;object-fit:contain;margin:0}
+.p .nm{line-height:1.3;font-size:.95rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p small{font-size:.76rem;line-height:1.35}
+.p .pr{font-size:1.3rem;font-weight:800}
+.p button{width:100%;font-size:.85rem;padding:7px 6px;margin:2px 0;min-height:38px;border-radius:99px}
+.p .alt{background:#fff;border-color:#c9ced8}
+.p .rt{align-self:flex-start;width:auto;border:0;background:none;color:var(--link);padding:0;min-height:0;font-size:.8rem}
+.p .act{margin-top:auto;padding-top:6px}
+.p .links{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.8rem}
+.tag{align-self:flex-start;background:#e7f5ee;color:var(--ok);border-radius:4px;padding:0 7px;font-size:.68rem;font-weight:800}.tag.old{background:#fdeede;color:#9a4b00}
+.same{background:linear-gradient(100deg,var(--sun),var(--sun2));color:#17130a;border-radius:10px;padding:12px 14px;margin:10px 0 0}.same b{display:block;font-size:1.25rem}.same small{display:block;color:#17130a}.sd{margin-top:2px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;gap:0;background:#fff;border-top:1px solid var(--line);padding:2px 8px calc(2px + env(safe-area-inset-bottom,0px));justify-content:center}
+.nav button{border:0;background:none;max-width:200px;margin:0;color:var(--mute);border-top:3px solid transparent;border-radius:0}.nav button.on{color:var(--brand);border-top-color:var(--sun)}
+.who{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}.who button{background:#fff;border-color:var(--line);font-size:.8rem;min-height:34px;padding:4px 12px;margin:0}
+.sk{height:260px;border-radius:10px;background:#fff;animation:sk 1s ease-in-out infinite alternate}@keyframes sk{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;padding:16px}dialog::backdrop{background:#0008}dialog button{width:100%}
+.go{background:var(--sun)}
+.nav button.on{background:#fff;color:var(--brand)}
+#shop{display:none}.bar{grid-template-columns:1fr;margin-top:6px}
+.same{padding:8px 14px}.same b{font-size:1.05rem}
+.shop .av{height:64px}
 </style></head><body>
-<h2>📱 VikaaTech Store</h2>
-<div class="tick" role="note"><span>⚠️ Payment karne se pehle VikaaTech delivery team se baat karein.</span></div>
+<header class="hdr"><div class="logo">Vikaa<span>Tech</span> Store</div></header>
+<div class="note" role="note">⚠️ Payment karne se pehle VikaaTech delivery team se baat karein.</div>
 <div id="ads"></div>
 <div id="app" class="c box">Load ho raha hai…</div>
 <p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="qr.js?v=13"></script>
+<script src="qr.js?v=14"></script>
 <script src="config.js"></script>
-<script src="maint.js?v=13"></script>
+<script src="maint.js?v=14"></script>
 <script>
 // alag naam wala app: grahak ka Google login dukan ke staff login se nahi takrayega
 const fb=firebase.initializeApp(cfg,'grahak'),auth=fb.auth(),db=fb.firestore();
 const app=document.getElementById('app'),$=i=>document.getElementById(i);
 const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 let shops=[],cache={},me,pc={};
-const rating=s=>s.rv?.length?`<button class="alt" data-rs="${esc(s.id)}">⭐ ${(s.rv.reduce((t,x)=>t+x.stars,0)/s.rv.length).toFixed(1)} (${s.rv.length} review)</button>`:'';
+const adsEl=$('ads');
+const rating=s=>s.rv?.length?`<button class="rt" data-rs="${esc(s.id)}">⭐ ${(s.rv.reduce((t,x)=>t+x.stars,0)/s.rv.length).toFixed(1)} (${s.rv.length} review)</button>`:'';
 db.collection('ads').get().then(s=>{
-  document.getElementById('ads').innerHTML=s.docs.map(d=>d.data()).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0)).map(x=>{
+  adsEl.innerHTML=s.docs.map(d=>d.data()).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0)).map(x=>{
     const tag=String(x.link).startsWith('https://')?'a':'div';
-    return `<${tag} class="c ad"${tag==='a'?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}>${x.photo?`<img src="${esc(x.photo)}" alt="">`:''}<b>${esc(x.title)}</b>${esc(x.detail)}</${tag}>`}).join('');
+    return `<${tag} class="c ad"${tag==='a'?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}>${x.photo?`<img src="${esc(x.photo)}" alt="" loading="lazy" decoding="async">`:''}<b>${esc(x.title)}</b>${esc(x.detail)}</${tag}>`}).join('');
 }).catch(e=>console.warn('ads',e.message));
-const box=html=>{app.className='c box';app.innerHTML=html};
+const box=html=>{if(adsEl.parentNode!==app.parentNode)app.before(adsEl);app.className='c box';app.innerHTML=html};
 const fail=e=>box(`<p class="err">Load nahi hua: ${esc(e.message)}</p><button onclick="location.reload()">Dobara try karo</button>`);
 
 function loginScreen(){
@@ -75,9 +102,11 @@ function form(u,old){
     }catch(e){$('er').textContent='Save nahi hua: '+e.message;$('s').disabled=false}
   };
 }
-const phones=async id=>cache[id]||(cache[id]=(await db.collection('public').doc(id).collection('phones').get()).docs.map(d=>({...d.data(),id:d.id})));
+const list=(map,id,name,done)=>map[id]||(map[id]=db.collection('public').doc(id).collection(name).get().then(q=>{const a=q.docs.map(d=>({...d.data(),id:d.id}));done?.(a);return a}).catch(e=>{delete map[id];throw e}));
+let got_={};
+const phones=id=>list(cache,id,'phones',a=>got_[id]=a);
 let kind='new',seq=0,oc={};
-const olds=async id=>oc[id]||(oc[id]=(await db.collection('public').doc(id).collection('old').get()).docs.map(d=>({...d.data(),id:d.id})));
+const olds=id=>list(oc,id,'old');
 const inCity=s=>!$('city').value||String(s.city||'').trim().toLowerCase()===$('city').value;
 const maps=s=>s.lat!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}">📍 Raasta</a> `:'';
 const contact=(s,text)=>s.phone&&(old(s)||canChat(s))?`<a href="tel:+${esc(s.phone)}">Call</a> <a target="_blank" rel="noopener" href="https://wa.me/${esc(s.phone)}?text=${encodeURIComponent(text)}">WhatsApp</a>`:'';
@@ -90,13 +119,22 @@ async function draw(){
     :(await phones(s.id)).filter(p=>p.inStock).map(p=>({...p,s}))));
   if(mine!==seq)return;
   note(q.replace(/\s+/g,' ').slice(0,40),got.flat());
-  const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
+  const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.company||""} ${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' mobile mile';
-  $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (purana)':p.ram+'/'+p.rom+' GB');return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}">`:phBox(p.id)}
-  <span class="tag">${isOld?'OLD':'NEW'}</span><b>${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>'<br>'+esc(v)).join('')}</small>
-  <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Rate poochho'}</span>${rating(p.s)}<small>🏪 ${esc(p.s.name)}${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small><span>${maps(p.s)}${contact(p.s,n+' available hai?')}</span>
-  ${isOld?'':`<button class="alt" data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Dukan se lunga, rakho</button>${canDel(p.s)?`<button class="buy" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🛒 Order karo</button>${pc.sameDay?'<span class="tag sd">🚀 Same day</span>':''}<small>🛵 ${Number(pc.delKm)} km tak, delivery ₹${Number(pc.delFee||0)}${pc.extraFee?' + ₹'+Number(pc.extraFee):''}</small>`:''}`}${talk(p.s,n)}</div>`}).join('')||'<p class="m">Koi phone nahi mila. Filter badal kar dekho.</p>';
+  $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (purana)':p.ram+'/'+p.rom+' GB'),dl=isOld?null:deliv(p.s),del=!!dl;return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:phBox(p.id)}
+  <span class="tag${isOld?' old':''}">${isOld?'PURANA':'NAYA'}</span><b class="nm">${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>
+  <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Rate poochho'}</span>${rating(p.s)}<small>🏪 <b>${esc(p.s.name)}</b>${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small>
+  <div class="act"><div class="links">${maps(p.s)}${contact(p.s,n+' available hai?')}</div>
+  ${del?`<button class="buy" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🛒 Order karo</button>`:''}
+  ${isOld?'':`<button class="${del?'alt':'buy'}" data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Dukan se lunga, rakho</button>`}${talk(p.s,n).replace('<button','<button class="alt"')}
+  ${del?`${dl.by==='admin'&&pc.sameDay?'<span class="tag sd">🚀 Same day</span> ':''}<small>🛵 ${dl.by==='shop'?'Dukan':'VikaaTech'} delivery, ${Number(dl.km)} km tak, ₹${Number(dl.fee)}${dl.extra?' + ₹'+Number(dl.extra):''}</small>`:''}</div></div>`}).join('')||'<p class="m">Koi phone nahi mila. Filter badal kar dekho.</p>';
+}
+// upar ki dukan patti
+function shopStrip(){
+  const pick=$('shop').value,card=(id,av,name,sub)=>`<button class="shop${pick===id?' on':''}" data-pick="${esc(id)}" aria-pressed="${pick===id}"><span class="av">${av}</span><b>${esc(name)}</b><small>${sub}</small></button>`;
+  const seen=shops.filter(inCity);
+  $('shops').innerHTML=card('all','🏬','Sab dukanein',seen.length+' dukan')+seen.map(s=>card(s.id,s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" decoding="async">`:esc(String(s.name||'?').trim().charAt(0).toUpperCase()),s.name,(s.rv?.length?'⭐ '+(s.rv.reduce((a,x)=>a+x.stars,0)/s.rv.length).toFixed(1)+' · ':'')+esc(s.city||s.addr||''))).join('');
 }
 let noteTimer;
 function note(q,all){
@@ -108,6 +146,7 @@ function note(q,all){
     db.collection('searches').doc(auth.currentUser.uid+'_'+day+'_'+encodeURIComponent(q)).set({q,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
   },1500);
 }
+const mark=()=>document.querySelectorAll('#cats button').forEach(b=>b.className=($('q').value||'Sab').toLowerCase()===b.dataset.b.toLowerCase()?'on':'');
 const run=()=>draw().catch(e=>$('list').textContent='List load nahi hui: '+e.message);
 async function book(t){
   const {s,m,n}=t.dataset;
@@ -122,7 +161,12 @@ const on=t=>!!t&&t.toMillis()>Date.now();
 const old=s=>!s.trialTill&&!s.planTill; // purani dukan, plan abhi sync nahi hua
 const live=s=>old(s)||on(s.trialTill)||on(s.planTill);
 const canChat=s=>on(s.trialTill)||(on(s.planTill)&&s.plan!=='basic');
-const canDel=s=>pc.delOn&&s.lat!=null;
+// delivery kaun karega: admin sabko ek saath ya dukan-wise band kar sakta hai
+const deliv=s=>{
+  if(!pc.delOn||s.lat==null||s.delBy==='off')return null;
+  if(s.delBy==='shop'&&s.delOn&&s.delKm>0)return {by:'shop',km:s.delKm,fee:s.delFee||0,extra:0,extraName:''};
+  return pc.delKm>0?{by:'admin',km:pc.delKm,fee:pc.delFee||0,extra:pc.extraFee||0,extraName:pc.extraName||''}:null;
+};
 let stopChat=null;
 function chat(sid,text){
   const s=shops.find(x=>x.id===sid),uid=auth.currentUser.uid,ref=db.collection('shops').doc(sid).collection('chats').doc(uid);
@@ -142,9 +186,10 @@ const here=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.
 const codOk=s=>!(pc.codOff||s.codOff),upiOk=s=>!!pc.upi&&!(pc.upiOff||s.upiOff);
 const payOpts=s=>[codOk(s)&&['cod','Cash on delivery'],upiOk(s)&&['upi','UPI (order accept hone ke baad)']].filter(Boolean).map(([v,l],i)=>`<label><input type="radio" name="pay" value="${v}" ${i?'':'checked'} style="width:auto"> ${l}</label><br>`).join('')||'<p class="err">Abhi online payment option band hai. VikaaTech se baat karein.</p>';
 function order(t){
-  const s=shops.find(x=>x.id===t.dataset.s),m=t.dataset.o,p=cache[s.id].find(x=>x.id===m),phone=p.name+' '+p.ram+'/'+p.rom+' GB';
+  const s=shops.find(x=>x.id===t.dataset.s),m=t.dataset.o,p=got_[s.id].find(x=>x.id===m),phone=p.name+' '+p.ram+'/'+p.rom+' GB';
+  const dl=deliv(s);if(!dl)return alert('Is dukan se delivery abhi band hai.');
   const d=document.createElement('dialog');
-  d.innerHTML=`<h3>${esc(phone)}</h3>${pc.sameDay?`<p class="same"><b>🚀 Same Day Delivery</b>${esc(pc.sameNote||'')}</p>`:''}<p>🏪 ${esc(s.name)}<br>Rate: <b>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'dukan batayegi'}</b><br>Delivery: ₹${Number(pc.delFee||0)}${pc.extraFee?'<br>'+esc(pc.extraName||'Dusra charge')+': ₹'+Number(pc.extraFee):''}<br></p>${payOpts(s)}<p class="err">⚠️ Payment karne se pehle VikaaTech delivery team se baat karein.</p><textarea id="oa" rows="3" maxlength="200" placeholder="Poora pata: ghar no., gali, paas ki jagah"></textarea><p class="m">Jahan delivery chahiye wahin se order karo. Aapki location, naam aur mobile VikaaTech ko dikhega.</p><p id="ol" role="status"></p><p class="err" id="oe" role="alert"></p><button class="go" id="ok">Order karo</button><button id="no">Band karo</button>`;
+  d.innerHTML=`<h3>${esc(phone)}</h3>${dl.by==='admin'&&pc.sameDay?`<p class="same"><b>🚀 Same Day Delivery</b>${esc(pc.sameNote||'')}</p>`:''}<p>🏪 ${esc(s.name)}<br>Rate: <b>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'dukan batayegi'}</b><br>Delivery (${dl.by==='shop'?'dukan khud':'VikaaTech'}): ₹${Number(dl.fee)}${dl.extra?'<br>'+esc(dl.extraName||'Dusra charge')+': ₹'+Number(dl.extra):''}<br></p>${payOpts(s)}<p class="err">⚠️ Payment karne se pehle VikaaTech delivery team se baat karein.</p><textarea id="oa" rows="3" maxlength="200" placeholder="Poora pata: ghar no., gali, paas ki jagah"></textarea><p class="m">Jahan delivery chahiye wahin se order karo. Aapka pata, location, naam aur mobile VikaaTech${dl.by==='shop'?' aur is dukan':''} ko dikhega.</p><p id="ol" role="status"></p><p class="err" id="oe" role="alert"></p><button class="go" id="ok">Order karo</button><button id="no">Band karo</button>`;
   document.body.append(d);d.showModal();d.onclose=()=>d.remove();$('no').onclick=()=>d.close();
   let spot=null;
   const find=async()=>{
@@ -152,7 +197,7 @@ function order(t){
     try{
       const c=await here();if(!d.open)return;
       const km=dist(s.lat,s.lng,c.latitude,c.longitude);
-      if(km>pc.delKm){ol.textContent='❌ Aap '+km.toFixed(1)+' km door ho. Delivery '+pc.delKm+' km tak delivery deti hai.';return}
+      if(km>dl.km){ol.textContent='❌ Aap '+km.toFixed(1)+' km door ho. Delivery sirf '+dl.km+' km tak hai.';return}
       spot={c,km};ok.disabled=false;
       ol.innerHTML=`✅ Location mil gayi, dukan se ${km.toFixed(1)} km. <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${Number(c.latitude)},${Number(c.longitude)}">Map par dekho</a>`;
     }catch(e){if(!d.open)return;ol.innerHTML=esc(e.message)+' <button id="again">Dobara detect karo</button>';$('again').onclick=find}
@@ -166,7 +211,7 @@ function order(t){
     ok.disabled=true;er.textContent='Order bhej rahe hain…';
     try{
       const {c,km}=spot;
-      await db.collection('orders').doc(auth.currentUser.uid+'_'+s.id+'_'+m).set({shop:s.id,shopName:s.name,uid:auth.currentUser.uid,model:m,phone,price:p.price??null,fee:pc.delFee||0,extra:pc.extraFee||0,extraName:pc.extraName||'',km,addr,lat:c.latitude,lng:c.longitude,name:me.name,mobile:me.mobile,pay:d.querySelector('[name=pay]:checked').value,status:'new',at:firebase.firestore.FieldValue.serverTimestamp()});
+      await db.collection('orders').doc(auth.currentUser.uid+'_'+s.id+'_'+m).set({shop:s.id,shopName:s.name,uid:auth.currentUser.uid,model:m,phone,price:p.price??null,by:dl.by,fee:dl.fee,extra:dl.extra,extraName:dl.extraName,km,addr,lat:c.latitude,lng:c.longitude,name:me.name,mobile:me.mobile,pay:d.querySelector('[name=pay]:checked').value,status:'new',at:firebase.firestore.FieldValue.serverTimestamp()});
       d.close();t.textContent='✅ Order bhej diya';t.disabled=true;
     }catch(e){ok.disabled=false;er.textContent=e.code==='permission-denied'?'Order nahi gaya. Shayad ye order pehle se hai, "Mere order" dekho.':e.message}
   };
@@ -184,7 +229,8 @@ async function feedback(t){
   await db.collection('contacts').add({who:'grahak',name:me.name.slice(0,60),mobile:me.mobile,shop:s.name.slice(0,60),text:('SHIKAYAT ('+t.dataset.cp+'): '+text).slice(0,500),at});
   alert('Shikayat admin ko bhej di');
 }
-async function tab(show){
+async function tab(show,on='tp'){
+  document.querySelectorAll('.nav button').forEach(b=>b.className=b.id===on?'on':'');
   if(stopChat){stopChat();stopChat=null}
   $('main').hidden=!!show;$('extra').innerHTML=show?'Load ho raha hai…':'';
   if(show)try{await show()}catch(e){$('extra').textContent='Load nahi hua: '+e.message}
@@ -197,9 +243,9 @@ async function showOffers(){
 async function showOrders(){
   const q=await db.collection('orders').where('uid','==',auth.currentUser.uid).get();
   const all=q.docs.map(d=>{const x=d.data();return {...x,id:d.id,s:shops.find(s=>s.id===x.shop)||{id:x.shop,name:x.shopName}}});
-  $('extra').innerHTML=all.flat().map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.s.name)}<br>${x.price?'₹'+Number(x.price):'Rate dukan batayegi'} + delivery ₹${Number(x.fee)}${x.extra?' + '+esc(x.extraName||'charge')+' ₹'+Number(x.extra):''}<br><b>${OS[x.status]||''}</b><br>Payment: ${x.pay==='upi'?'UPI':'Cash on delivery'}${pc.wa?`<br><a target="_blank" rel="noopener" href="https://wa.me/${esc(pc.wa)}">💬 VikaaTech se baat karo</a>`:''}${x.pay==='upi'&&upiOk(x.s)&&['accepted','sent'].includes(x.status)?`<br><small>UPI ID: ${esc(pc.upi)}</small><br><a class="upi" href="upi://pay?pa=${encodeURIComponent(pc.upi)}&pn=${'VikaaTech'}${x.price?'&am='+(Number(x.price)+Number(x.fee)+Number(x.extra||0)):''}&cu=INR">💳 UPI se pay karo</a>`:''}<br>${x.status==='done'?`<button data-rv="${esc(x.id)}" data-s="${esc(x.s.id)}">⭐ Review do</button> `:''}<button data-cp="${esc(x.phone)}" data-s="${esc(x.s.id)}">⚠️ Shikayat karo</button>${['new','done','rejected'].includes(x.status)?`<br><button data-s="${esc(x.s.id)}" data-c="${esc(x.id)}">${x.status==='new'?'Order cancel karo':'Hatao'}</button>`:''}</div>`).join('')||'<p class="m">Koi order nahi.</p>';
+  $('extra').innerHTML=all.flat().map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.s.name)}<br>${x.price?'₹'+Number(x.price):'Rate dukan batayegi'} + delivery ₹${Number(x.fee)}${x.extra?' + '+esc(x.extraName||'charge')+' ₹'+Number(x.extra):''}<br><b>${OS[x.status]||''}</b><br>Delivery: ${x.by==='shop'?'Dukan khud':'VikaaTech'}<br>Payment: ${x.pay==='upi'?'UPI':'Cash on delivery'}${pc.wa?`<br><a target="_blank" rel="noopener" href="https://wa.me/${esc(pc.wa)}">💬 VikaaTech se baat karo</a>`:''}${x.pay==='upi'&&upiOk(x.s)&&['accepted','sent'].includes(x.status)?`<br><small>UPI ID: ${esc(pc.upi)}</small><br><a class="upi" href="upi://pay?pa=${encodeURIComponent(pc.upi)}&pn=${'VikaaTech'}${x.price?'&am='+(Number(x.price)+Number(x.fee)+Number(x.extra||0)):''}&cu=INR">💳 UPI se pay karo</a>`:''}<br>${x.status==='done'?`<button data-rv="${esc(x.id)}" data-s="${esc(x.s.id)}">⭐ Review do</button> `:''}<button data-cp="${esc(x.phone)}" data-s="${esc(x.s.id)}">⚠️ Shikayat karo</button>${['new','done','rejected'].includes(x.status)?`<br><button data-s="${esc(x.s.id)}" data-c="${esc(x.id)}">${x.status==='new'?'Order cancel karo':'Hatao'}</button>`:''}</div>`).join('')||'<p class="m">Koi order nahi.</p>';
 }
-async function cancelOrder(s,id){await db.collection('orders').doc(id).delete();await tab(showOrders)}
+async function cancelOrder(s,id){await db.collection('orders').doc(id).delete();await tab(showOrders,'to')}
 let stopEx=null;
 const WARN='<p class="c"><b>Zaroori:</b> ye sirf andaza rate hai, thoda upar-niche ho sakta hai. Sahi rate dukan par phone dekhne ke baad hi tay hoga.</p>';
 const pickOne=(id,label,list)=>`<select id="${id}"><option value="">${label}</option>${list.map(v=>`<option>${v}</option>`).join('')}</select>`;
@@ -235,34 +281,38 @@ function exchange(){
   },e=>el.textContent='Load nahi hua: '+e.message);
 }
 async function home(){
-  const r=await db.collection('directory').where('active','==',true).get();
-  shops=r.docs.map(d=>({id:d.id,...d.data()})).filter(live);cache={};oc={};kind='new';
-  pc=(await db.doc('config/app').get().catch(()=>null))?.data()||{};
-  await Promise.all(shops.map(async s=>{s.rv=(await db.collection('directory').doc(s.id).collection('reviews').get().catch(()=>({docs:[]}))).docs.map(d=>d.data())}));
-  app.className='';
-  app.innerHTML=`<div class="top"><span>Namaste, <b>${esc(me.name)}</b></span><span><button id="ed">Details badlo</button> <button id="o">Logout</button></span></div>
-  <div class="seg nav"><button id="tp">🏠 Home</button><button id="tf">🎁 Offers</button><button id="to">📦 Mere order</button></div><div id="extra"></div><div id="main">
+  app.className='';app.innerHTML='<div class="grid" id="list" style="margin-top:10px">'+'<div class="sk"></div>'.repeat(4)+'</div>';
+  const [r,cf]=await Promise.all([db.collection('directory').where('active','==',true).get(),db.doc('config/app').get().catch(()=>null)]);
+  shops=r.docs.map(d=>({id:d.id,...d.data()})).filter(live);cache={};oc={};got_={};kind='new';
+  pc=cf?.data()||{};
+  app.innerHTML=`<div class="search" id="sbar"><input id="q" type="search" placeholder="🔍 Mobile, brand ya dukan dhoondo" aria-label="Search"></div>
+  <div class="seg nav"><button id="tp" class="on">🏠 Home</button><button id="tf">🎁 Offers</button><button id="to">📦 Mere order</button></div><div id="extra"></div><div id="main">
+  <div class="cats" id="cats">${['Sab','Samsung','Redmi','Realme','Vivo','Oppo','OnePlus','Apple','Motorola','Poco'].map((b,i)=>`<button data-b="${b}"${i?'':' class="on"'}>${b}</button>`).join('')}</div>
+  <div id="adslot"></div>
   ${pc.delOn&&pc.sameDay?`<div class="same"><b>🚀 Same Day Delivery</b>Aaj order karo, aaj hi phone pao${pc.sameNote?`<small>${esc(pc.sameNote)}</small>`:''}</div>`:''}
-  <input id="q" type="search" placeholder="🔍 Mobile, brand ya dukan dhoondo">
-  <div class="cats" id="cats">${['Sab','Samsung','Redmi','Realme','Vivo','Oppo','OnePlus','Apple','Motorola','Poco'].map(b=>`<button data-b="${b}">${b}</button>`).join('')}</div>
-  <div class="bar"><select id="city"><option value="">Sab city</option>${[...new Map(shops.filter(s=>s.city).map(s=>[s.city.trim().toLowerCase(),s.city.trim()]))].map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select><select id="shop"></select></div>
-  <div class="seg"><button id="kn" class="on">✨ New mobile</button><button id="ko">♻️ Old mobile</button></div>
+  <h3>Aapke paas ki dukanein</h3><div class="shops" id="shops"></div>
+  <div class="bar"><select id="city" aria-label="City"><option value="">Sab city</option>${[...new Map(shops.filter(s=>s.city).map(s=>[s.city.trim().toLowerCase(),s.city.trim()]))].map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select><select id="shop" aria-label="Dukan"></select></div>
+  <div class="seg"><button id="kn" class="on">✨ Naye mobile</button><button id="ko">♻️ Purane mobile</button></div>
   <details><summary>⚙️ Filter aur sort</summary><div class="flt"><input id="lo" type="number" min="0" placeholder="Rate ₹ se"><input id="hi" type="number" min="0" placeholder="Rate ₹ tak">
   ${['ram','rom'].map(k=>`<select id="${k}"><option value="">${k==='ram'?'Sab RAM':'Sab storage'}</option>${(k==='ram'?[2,3,4,6,8,12,16]:[32,64,128,256,512,1024]).map(v=>`<option value="${v}">${v} GB</option>`).join('')}</select>`).join('')}
   <select id="sort"><option value="">Sort karo</option><option value="lo">Sasta pehle</option><option value="hi">Mehnga pehle</option></select><button id="clr">Filter hatao</button></div></details><p class="m" id="count"></p>
-  <div id="info"></div><div id="ex"></div><div id="list" class="grid"></div><p><button id="share">📤 Share karo</button></p></div>`;
+  <div id="info"></div><div id="list" class="grid"></div><div id="ex"></div><p><button id="share">📤 Share karo</button></p>
+  <div class="who"><span>Namaste, <b>${esc(me.name)}</b></span><span><button id="ed">Details badlo</button> <button id="o">Logout</button></span></div></div>`;
+  $('adslot').append(adsEl);
   const fill=()=>{$('shop').innerHTML='<option value="all">Sab dukanein</option>'+shops.filter(inCity).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')};
   try{const c=localStorage.getItem('city');if(c&&[...$('city').options].some(o=>o.value===c))$('city').value=c}catch(e){}
-  fill();['q','lo','hi','ram','rom','sort'].forEach(i=>$(i).oninput=run);
-  $('city').oninput=()=>{try{localStorage.setItem('city',$('city').value)}catch(e){}fill();run();exchange()};
+  fill();['lo','hi','ram','rom','sort'].forEach(i=>$(i).oninput=run);
+  let typing;$('q').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{if($('main').hidden)tab();run();mark()},200)};
+  $('city').oninput=()=>{try{localStorage.setItem('city',$('city').value)}catch(e){}fill();shopStrip();run();exchange()};
   const seg=k=>{kind=k;$('kn').className=k==='new'?'on':'';$('ko').className=k==='old'?'on':'';run()};
   $('kn').onclick=()=>seg('new');$('ko').onclick=()=>seg('old');
-  $('clr').onclick=()=>{['q','lo','hi','ram','rom','sort'].forEach(i=>$(i).value='');run()};
-  $('shop').oninput=()=>{run();exchange()};
+  $('clr').onclick=()=>{['q','lo','hi','ram','rom','sort'].forEach(i=>$(i).value='');mark();run()};
+  $('shop').oninput=()=>{shopStrip();run();exchange()};
+  $('shops').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const x=$('shops').scrollLeft;$('shop').value=b.dataset.pick;$('shop').oninput();$('shops').scrollLeft=x};
   $('list').onclick=e=>{const rs=e.target.closest('[data-rs]');if(rs)return alert(shops.find(s=>s.id===rs.dataset.rs).rv.slice(-15).map(x=>'⭐'.repeat(x.stars)+' '+x.name+': '+x.text).join('\n'));const t=e.target.closest('[data-m]');if(t)return book(t);const o=e.target.closest('[data-o]');if(o)return order(o);const c=e.target.closest('[data-c]');if(c)chat(c.dataset.s,c.dataset.c)};
   const want=new URLSearchParams(location.search).get('shop');
   if(shops.some(s=>s.id===want)){$('city').value='';fill();$('shop').value=want}
-  $('cats').onclick=e=>{const b=e.target.dataset.b;if(b){$('q').value=b==='Sab'?'':b;run()}};
+  $('cats').onclick=e=>{const b=e.target.dataset.b;if(b){$('q').value=b==='Sab'?'':b;mark();run()}};
   $('share').onclick=async()=>{
     const pick=$('shop').value,url=new URL(location.pathname,location.href).href+(pick!=='all'?'?shop='+encodeURIComponent(pick):'');
     try{
@@ -270,9 +320,10 @@ async function home(){
       else{await navigator.clipboard.writeText(url);alert('Link copy ho gaya')}
     }catch(e){if(e.name!=='AbortError')prompt('Ye link copy karo',url)}
   };
-  $('tp').onclick=()=>tab();$('tf').onclick=()=>tab(showOffers);$('to').onclick=()=>tab(showOrders);
+  $('tp').onclick=()=>tab();$('tf').onclick=()=>tab(showOffers,'tf');$('to').onclick=()=>tab(showOrders,'to');
   $('extra').onclick=e=>{const f=e.target.closest('[data-rv],[data-cp]');if(f)return feedback(f).catch(x=>alert('Nahi gaya: '+x.message));if(e.target.closest('.upi')&&!confirm('Kya aapne VikaaTech delivery team se baat kar li hai?'))return e.preventDefault();const t=e.target.closest('[data-c]');const c=e.target.closest('[data-q]');if(c)return chat(c.dataset.s,c.dataset.q);if(t)cancelOrder(t.dataset.s,t.dataset.c).catch(x=>alert('Nahi hua: '+x.message))};
-  $('o').onclick=()=>auth.signOut();$('ed').onclick=()=>form(auth.currentUser,me);run();exchange();
+  $('o').onclick=()=>auth.signOut();$('ed').onclick=()=>form(auth.currentUser,me);shopStrip();run();exchange();
+  const mine=shops;Promise.all(mine.map(async s=>{s.rv=(await db.collection('directory').doc(s.id).collection('reviews').get().catch(()=>({docs:[]}))).docs.map(d=>d.data())})).then(()=>{if(mine===shops&&mine.some(s=>s.rv.length)&&$('shops')){shopStrip();run()}});
 }
 auth.onAuthStateChanged(async u=>{
   if(!u){if(stopEx){stopEx();stopEx=null}return loginScreen()}

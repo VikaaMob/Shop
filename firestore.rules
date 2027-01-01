@@ -155,20 +155,29 @@ service cloud.firestore {
      && get(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.shop==s
      && request.resource.data.at==request.time;
   }
-  // online order: delivery VikaaTech (super admin) karta hai. dukan wale na dekh sakte, na badal sakte
+  // online order: delivery VikaaTech karta hai, ya admin ke chalu karne par dukan khud (by=='shop').
+  // 'by shop' wale order ko malik dekh aur aage badha sakta hai; baaki order sirf grahak aur admin
   match /orders/{x} {
    function d(){ return request.resource.data; }
    function app(){ return get(/databases/$(db)/documents/config/app).data; }
    function dir(){ return get(/databases/$(db)/documents/directory/$(d().shop)).data; }
    function item(){ return get(/databases/$(db)/documents/public/$(d().shop)/phones/$(d().model)).data; }
    function lead(){ return get(/databases/$(db)/documents/leads/$(request.auth.uid)).data; }
+   function mine(){ return request.auth!=null && resource.data.get('by','')=='shop' && owner(resource.data.shop); }
+   function step(a,b){ return (a=='new' && b in ['accepted','rejected']) || (a=='accepted' && b in ['sent','rejected']) || (a=='sent' && b in ['done','rejected']); }
+   function ownDel(){ return dir().get('delBy','admin')=='shop' && dir().get('delOn',false)==true && dir().get('delKm',0)>0; }
+   function byShop(){ return d().by=='shop' && ownDel() && d().fee==dir().get('delFee',0) && d().extra==0 && d().extraName=='' && d().km<=dir().get('delKm',0); }
+   function byAdmin(){ return d().by=='admin' && !ownDel() && d().fee==app().get('delFee',0) && d().extra==app().get('extraFee',0)
+     && d().extraName==app().get('extraName','') && d().km<=app().get('delKm',0); }
    allow read: if request.auth!=null && resource.data.uid==request.auth.uid;
+   allow read: if mine();
+   allow update: if mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+     && step(resource.data.status,request.resource.data.status);
    allow create: if request.auth!=null && x==request.auth.uid+'_'+d().shop+'_'+d().model
-     && d().keys().hasOnly(['uid','shop','shopName','model','phone','price','fee','extra','extraName','km','addr','lat','lng','name','mobile','status','at','pay'])
+     && d().keys().hasOnly(['uid','shop','shopName','model','phone','price','fee','extra','extraName','km','addr','lat','lng','name','mobile','status','at','pay','by'])
      && d().uid==request.auth.uid && d().status=='new' && app().get('delOn',false)==true
      && dir().active==true && d().shopName==dir().name && item().inStock==true && d().price==item().price
-     && d().fee==app().get('delFee',0) && d().extra==app().get('extraFee',0) && d().extraName==app().get('extraName','')
-     && d().km is number && d().km>=0 && d().km<=app().get('delKm',0)
+     && dir().get('delBy','admin')!='off' && d().km is number && d().km>=0 && (byShop() || byAdmin())
      && d().lat is number && d().lng is number && d().phone is string && d().phone.size()<=100
      && d().addr is string && d().addr.size()>0 && d().addr.size()<=200
      && d().pay in ['cod','upi'] && dir().get(d().pay+'Off',false)!=true && app().get(d().pay+'Off',false)!=true
