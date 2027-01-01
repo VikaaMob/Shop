@@ -94,3 +94,13 @@ Publish the V24 `firestore.rules` with the updated files. Existing planCatalog e
 
 - Growth/Business free upload credits are tracked per shop in `uploadUsed` and reset on paid plan renewal.
 - Salesman access is limited by the active plan seat count; the former daily ₹10 login debit has been removed.
+
+
+## V28 — shop-owner managed salesman accounts
+- Shop owners can create salesman Firebase Authentication accounts from Shop Dashboard → Salesman Accounts.
+- Each account is linked to the owner's shop in `users/{uid}` and appended to the shop `team` array in one Firestore batch.
+- Salesman account capacity is checked against the active 30-day plan; Firestore rules independently enforce the seat limit and shop membership.
+- The owner's primary Firebase session remains active because account creation uses a secondary Firebase app.
+- Salesman login can be disabled/re-enabled by the owner through the team membership control.
+- If Firestore profile/team creation fails after Firebase Auth account creation, the client attempts to delete the incomplete Auth account and shows the error.
+- Salesman email is stored in the profile for display. Password reset by the owner is not included because it requires a secure backend / Admin SDK or a reset-email flow.
