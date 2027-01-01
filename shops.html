@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=15">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
@@ -54,9 +54,10 @@ dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;pad
 .hdr button{font-size:.8rem;min-height:34px;padding:4px 12px;margin:0;border-radius:99px}
 .p{transition:box-shadow .15s}.shop{border-radius:14px}
 @media(min-width:800px){.bar{max-width:420px}}
+.flag{font-style:normal;font-weight:700;background:#e0245e;color:#fff;border:0;border-radius:4px;padding:1px 7px;font-size:.72rem}
+.p button.flag{align-self:flex-start;width:auto;min-height:0;border-radius:4px;padding:2px 8px;margin:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
-<header class="hdr"><div class="logo"><img src="logo.svg" alt="" width="34" height="34">Vikaa<span>Tech</span> Store</div><div data-install></div></header>
-<div class="note" role="note">⚠️ Talk to the VikaaTech delivery team before you pay.</div>
+<header class="hdr"><div class="logo"><img src="logo.svg?v=16" alt="" width="34" height="34">Vikaa<span>Tech</span> Store</div><div data-install></div></header>
 <div id="ads"></div>
 <div id="app" class="c box">Loading…</div>
 <p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
@@ -127,7 +128,7 @@ async function draw(){
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' phones found';
   $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (purana)':p.ram+'/'+p.rom+' GB'),dl=isOld?null:deliv(p.s),del=!!dl;return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:phBox(p.id)}
-  <span class="tag${isOld?' old':''}">${isOld?'USED':'NEW'}</span><b class="nm">${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>
+  <span class="tag${isOld?' old':''}">${isOld?'USED':'NEW'}</span>${p.s.off?`<button class="flag" data-of="1">🎁 Offer: ${esc(p.s.off)}</button>`:''}<b class="nm">${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>
   <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Ask for price'}</span>${rating(p.s)}<small>🏪 <b>${esc(p.s.name)}</b>${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small>
   <div class="act"><div class="links">${maps(p.s)}${contact(p.s,n+' is it available?')}</div>
   ${del?`<button class="alt" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🏠 Home delivery request</button>`:''}
@@ -138,7 +139,7 @@ async function draw(){
 function shopStrip(){
   const pick=$('shop').value,card=(id,av,name,sub)=>`<button class="shop${pick===id?' on':''}" data-pick="${esc(id)}" aria-pressed="${pick===id}"><span class="av">${av}</span><b>${esc(name)}</b><small>${sub}</small></button>`;
   const seen=shops.filter(inCity);
-  $('shops').innerHTML=card('all','🏬','All shops',seen.length+' shops')+seen.map(s=>card(s.id,s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" decoding="async">`:esc(String(s.name||'?').trim().charAt(0).toUpperCase()),s.name,(s.rv?.length?'⭐ '+(s.rv.reduce((a,x)=>a+x.stars,0)/s.rv.length).toFixed(1)+' · ':'')+esc(s.city||s.addr||''))).join('');
+  $('shops').innerHTML=card('all','🏬','All shops',seen.length+' shops')+seen.map(s=>card(s.id,s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" decoding="async">`:esc(String(s.name||'?').trim().charAt(0).toUpperCase()),s.name,(s.off?'<em class="flag">🎁 Offer</em> ':'')+(s.rv?.length?'⭐ '+(s.rv.reduce((a,x)=>a+x.stars,0)/s.rv.length).toFixed(1)+' · ':'')+esc(s.city||s.addr||''))).join('');
 }
 let noteTimer;
 function note(q,all){
@@ -187,24 +188,28 @@ function chat(sid,text){
 }
 const OS={new:'Request sent, waiting for VikaaTech',accepted:'Accepted',sent:'On the way',done:'Delivered',rejected:'Declined'};
 const dist=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
-const here=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>no(Error('Allow location permission and turn on GPS')),{enableHighAccuracy:true,timeout:15000}):no(Error('Location is not available')));
+const here=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>no(Error('Allow location permission and turn on GPS')),{enableHighAccuracy:true,timeout:15000,maximumAge:0}):no(Error('Location is not available')));
 const codOk=s=>!(pc.codOff||s.codOff),upiOk=s=>!!pc.upi&&!(pc.upiOff||s.upiOff);
-const payOpts=s=>[codOk(s)&&['cod','Cash on delivery'],upiOk(s)&&['upi','UPI (after the order is accepted)']].filter(Boolean).map(([v,l],i)=>`<label><input type="radio" name="pay" value="${v}" ${i?'':'checked'} style="width:auto"> ${l}</label><br>`).join('')||'<p class="err">Online payment is off right now. Please talk to VikaaTech.</p>';
+const payOpts=s=>[codOk(s)&&['cod','Cash on delivery'],upiOk(s)&&['upi','UPI (after the order is accepted)']].filter(Boolean).map(([v,l],i)=>`<label><input type="radio" name="pay" value="${v}" ${i?'':'checked'} style="width:auto"> ${l}</label><br>`).join('')||'<p class="err">Payment is off right now. Please buy at the shop.</p>';
 function order(t){
   const s=shops.find(x=>x.id===t.dataset.s),m=t.dataset.o,p=got_[s.id].find(x=>x.id===m),phone=p.name+' '+p.ram+'/'+p.rom+' GB';
   const dl=deliv(s);if(!dl)return alert('Home delivery is off right now. Please buy at the shop.');
   const d=document.createElement('dialog');
-  d.innerHTML=`<h3>${esc(phone)}</h3><p><b>🏠 Home delivery on request</b></p><p>🏪 ${esc(s.name)}<br>Price: <b>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'shop will tell'}</b><br>Delivery charge: <b id="of">after location</b>${dl.extra?'<br>'+esc(dl.extraName||'Extra charge')+': ₹'+Number(dl.extra):''}<br></p><p class="m">${rateLine()}<br>Above 40 km VikaaTech will tell the charge. Extra charges may apply.</p>${payOpts(s)}<p class="err">⚠️ Talk to the VikaaTech delivery team before you pay.</p><textarea id="oa" rows="3" maxlength="200" placeholder="Full address: house no., street, landmark"></textarea><p class="m">Order from the place where you want delivery. Your address, location, name and mobile will be shown to VikaaTech.</p><p id="ol" role="status"></p><p class="err" id="oe" role="alert"></p><button class="go" id="ok">Send delivery request</button><button id="no">Close</button>`;
+  d.innerHTML=`<h3>${esc(phone)}</h3><p><b>🏠 Home delivery on request</b></p><p>🏪 ${esc(s.name)}<br>Price: <b>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'shop will tell'}</b><br>Delivery charge: <b id="of">after location</b>${dl.extra?'<br>'+esc(dl.extraName||'Extra charge')+': ₹'+Number(dl.extra):''}<br></p><p class="m">${rateLine()}<br>Above 40 km VikaaTech will tell the charge. Extra charges may apply.</p>${payOpts(s)}<p class="c">👤 <b>${esc(me.name)}</b><br>📞 ${esc(me.mobile)}</p><textarea id="oa" rows="3" maxlength="200" placeholder="Full address: house no., street, landmark"></textarea><p class="m">Order from the place where you want delivery. Check the address and add house no. or landmark. Your location is used with OpenStreetMap to fill the address. Your address, location, name and mobile will be shown to VikaaTech.</p><p id="ol" role="status"></p><p class="err" id="oe" role="alert"></p><button class="go" id="ok">Send delivery request</button><button id="no">Close</button>`;
   document.body.append(d);d.showModal();d.onclose=()=>d.remove();$('no').onclick=()=>d.close();
   let spot=null;
+  try{$('oa').value=localStorage.getItem('addr')||''}catch(e){}
+  const saved=$('oa').value;let typed=false;$('oa').oninput=()=>typed=true;
+  // location se pata apne aap (OpenStreetMap); grahak sudhaar sakta hai
+  const fillAddr=async c=>{try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+c.latitude+'&lon='+c.longitude),j=await r.json();if(d.open&&!typed&&j.display_name)$('oa').value=j.display_name.slice(0,200)}catch(e){if(d.open&&!typed)$('oa').value=saved}};
   const find=async()=>{
     const ok=$('ok'),ol=$('ol');ok.disabled=true;ol.textContent='📍 Finding your location…';
     try{
       const c=await here();if(!d.open)return;
       const km=dist(s.lat,s.lng,c.latitude,c.longitude);
       $('of').textContent=feeTxt(slab(km),km);
-      spot={c,km};ok.disabled=false;
-      ol.innerHTML=`✅ Location found, ${km.toFixed(1)} km from the shop. <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${Number(c.latitude)},${Number(c.longitude)}">View on map</a>`;
+      spot={c,km};ok.disabled=false;fillAddr(c);
+      ol.innerHTML=`✅ Location found, ${km.toFixed(1)} km from the shop (accuracy ${Math.round(c.accuracy)} m). <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${Number(c.latitude)},${Number(c.longitude)}">View on map</a>`;
     }catch(e){if(!d.open)return;ol.innerHTML=esc(e.message)+' <button id="again">Detect again</button>';$('again').onclick=find}
   };
   find();
@@ -217,6 +222,7 @@ function order(t){
     try{
       const {c,km}=spot;
       await db.collection('orders').doc(auth.currentUser.uid+'_'+s.id+'_'+m).set({shop:s.id,shopName:s.name,uid:auth.currentUser.uid,model:m,phone,price:p.price??null,by:dl.by,fee:slab(km),extra:dl.extra,extraName:dl.extraName,km,addr,lat:c.latitude,lng:c.longitude,name:me.name,mobile:me.mobile,pay:d.querySelector('[name=pay]:checked').value,status:'new',at:firebase.firestore.FieldValue.serverTimestamp()});
+      try{localStorage.setItem('addr',addr)}catch(e){}
       d.close();t.textContent='✅ Request sent';t.disabled=true;
     }catch(e){ok.disabled=false;er.textContent=e.code==='permission-denied'?'Request not sent. It may already exist, see "My orders".':e.message}
   };
@@ -248,7 +254,14 @@ async function showOffers(){
 async function showOrders(){
   const q=await db.collection('orders').where('uid','==',auth.currentUser.uid).get();
   const all=q.docs.map(d=>{const x=d.data();return {...x,id:d.id,s:shops.find(s=>s.id===x.shop)||{id:x.shop,name:x.shopName}}});
-  $('extra').innerHTML=all.flat().map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.s.name)}<br>${x.price?'₹'+Number(x.price):'Shop will tell the price'} + delivery ${feeTxt(x.fee,x.km)}${x.extra?' + '+esc(x.extraName||'charge')+' ₹'+Number(x.extra):''}<br><b>${OS[x.status]||''}</b><br>Delivery: ${x.by==='shop'?'By shop':'VikaaTech'}<br>Payment: ${x.pay==='upi'?'UPI':'Cash on delivery'}${pc.wa?`<br><a target="_blank" rel="noopener" href="https://wa.me/${esc(pc.wa)}">💬 Talk to VikaaTech</a>`:''}${x.pay==='upi'&&(x.fee||x.km<=40)&&upiOk(x.s)&&['accepted','sent'].includes(x.status)?`<br><small>UPI ID: ${esc(pc.upi)}</small><br><a class="upi" href="upi://pay?pa=${encodeURIComponent(pc.upi)}&pn=${'VikaaTech'}${x.price?'&am='+(Number(x.price)+Number(x.fee)+Number(x.extra||0)):''}&cu=INR">💳 Pay by UPI</a>`:''}<br>${x.status==='done'?`<button data-rv="${esc(x.id)}" data-s="${esc(x.s.id)}">⭐ Give review</button> `:''}<button data-cp="${esc(x.phone)}" data-s="${esc(x.s.id)}">⚠️ Complain</button>${['new','done','rejected'].includes(x.status)?`<br><button data-s="${esc(x.s.id)}" data-c="${esc(x.id)}">${x.status==='new'?'Cancel request':'Remove'}</button>`:''}</div>`).join('')||'<p class="m">No orders.</p>';
+  $('extra').innerHTML=all.flat().map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.s.name)}<br>${x.price?'₹'+Number(x.price):'Shop will tell the price'} + delivery ${feeTxt(x.fee,x.km)}${x.extra?' + '+esc(x.extraName||'charge')+' ₹'+Number(x.extra):''}<br><b>${OS[x.status]||''}</b><br>Delivery: ${x.by==='shop'?'By shop':'VikaaTech'}<br>Payment: ${x.pay==='upi'?'UPI':'Cash on delivery'}${x.pay==='upi'?(x.paid?'<br><b style="color:var(--ok)">✅ Payment confirmed</b>':x.utr?'<br><b>⏳ UTR '+esc(x.utr)+' sent, checking payment</b>':(x.fee||x.km<=40)&&upiOk(x.s)&&['accepted','sent'].includes(x.status)?`<br><small>UPI ID: ${esc(pc.upi)}</small><br><a class="upi" href="upi://pay?pa=${encodeURIComponent(pc.upi)}&pn=VikaaTech${x.price?'&am='+(Number(x.price)+Number(x.fee)+Number(x.extra||0)):''}&cu=INR">💳 Pay by UPI</a><br><small>After paying, enter the 12 digit UTR number from your UPI app.</small><input inputmode="numeric" maxlength="12" placeholder="UTR number"><button data-utr="${esc(x.id)}">Submit UTR</button>`:''):''}<br>${x.status==='done'?`<button data-rv="${esc(x.id)}" data-s="${esc(x.s.id)}">⭐ Give review</button> `:''}<button data-cp="${esc(x.phone)}" data-s="${esc(x.s.id)}">⚠️ Complain</button>${['new','done','rejected'].includes(x.status)?`<br><button data-s="${esc(x.s.id)}" data-c="${esc(x.id)}">${x.status==='new'?'Cancel request':'Remove'}</button>`:''}</div>`).join('')||'<p class="m">No orders.</p>';
+}
+async function sendUtr(t){
+  const n=t.previousElementSibling.value.trim();if(!/^\d{12}$/.test(n))return alert('Enter the 12 digit UTR number');
+  t.disabled=true;
+  const b=db.batch();b.set(db.doc('utrs/'+n),{order:t.dataset.utr});b.update(db.doc('orders/'+t.dataset.utr),{utr:n});
+  try{await b.commit()}catch(e){t.disabled=false;throw e}
+  await tab(showOrders,'to');
 }
 async function cancelOrder(s,id){await db.collection('orders').doc(id).delete();await tab(showOrders,'to')}
 let stopEx=null;
@@ -313,7 +326,7 @@ async function home(){
   $('clr').onclick=()=>{['q','lo','hi','ram','rom','sort'].forEach(i=>$(i).value='');mark();run()};
   $('shop').oninput=()=>{shopStrip();run();exchange()};
   $('shops').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const x=$('shops').scrollLeft;$('shop').value=b.dataset.pick;$('shop').oninput();$('shops').scrollLeft=x};
-  $('list').onclick=e=>{const rs=e.target.closest('[data-rs]');if(rs)return alert(shops.find(s=>s.id===rs.dataset.rs).rv.slice(-15).map(x=>'⭐'.repeat(x.stars)+' '+x.name+': '+x.text).join('\n'));const t=e.target.closest('[data-m]');if(t)return book(t);const o=e.target.closest('[data-o]');if(o)return order(o);const c=e.target.closest('[data-c]');if(c)chat(c.dataset.s,c.dataset.c)};
+  $('list').onclick=e=>{if(e.target.closest('[data-of]'))return tab(showOffers,'tf');const rs=e.target.closest('[data-rs]');if(rs)return alert(shops.find(s=>s.id===rs.dataset.rs).rv.slice(-15).map(x=>'⭐'.repeat(x.stars)+' '+x.name+': '+x.text).join('\n'));const t=e.target.closest('[data-m]');if(t)return book(t);const o=e.target.closest('[data-o]');if(o)return order(o);const c=e.target.closest('[data-c]');if(c)chat(c.dataset.s,c.dataset.c)};
   const want=new URLSearchParams(location.search).get('shop');
   if(shops.some(s=>s.id===want)){$('city').value='';fill();$('shop').value=want}
   $('cats').onclick=e=>{const b=e.target.dataset.b;if(b){$('q').value=b==='All'?'':b;mark();run()}};
@@ -325,8 +338,10 @@ async function home(){
     }catch(e){if(e.name!=='AbortError')prompt('Copy this link',url)}
   };
   $('tp').onclick=()=>tab();$('tf').onclick=()=>tab(showOffers,'tf');$('to').onclick=()=>tab(showOrders,'to');
-  $('extra').onclick=e=>{const f=e.target.closest('[data-rv],[data-cp]');if(f)return feedback(f).catch(x=>alert('Not sent: '+x.message));if(e.target.closest('.upi')&&!confirm('Have you talked to the VikaaTech delivery team?'))return e.preventDefault();const t=e.target.closest('[data-c]');const c=e.target.closest('[data-q]');if(c)return chat(c.dataset.s,c.dataset.q);if(t)cancelOrder(t.dataset.s,t.dataset.c).catch(x=>alert('Failed: '+x.message))};
+  $('extra').onclick=e=>{const f=e.target.closest('[data-rv],[data-cp]');if(f)return feedback(f).catch(x=>alert('Not sent: '+x.message));const u=e.target.closest('[data-utr]');if(u)return sendUtr(u).catch(x=>alert('UTR not saved. Check the number; it may already be used.'));const t=e.target.closest('[data-c]');const c=e.target.closest('[data-q]');if(c)return chat(c.dataset.s,c.dataset.q);if(t)cancelOrder(t.dataset.s,t.dataset.c).catch(x=>alert('Failed: '+x.message))};
   $('o').onclick=()=>auth.signOut();$('ed').onclick=()=>form(auth.currentUser,me);shopStrip();run();exchange();
+  const now=new Date(Date.now()+198e5).toISOString().slice(0,10),cur=shops;
+  Promise.all(cur.map(async s=>{const q=await db.collection('public').doc(s.id).collection('offers').get().catch(()=>({docs:[]}));s.off=q.docs.map(d=>d.data()).filter(x=>!x.till||x.till>=now).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0))[0]?.title||''})).then(()=>{if(cur===shops&&$('list')){shopStrip();run()}});
   const mine=shops;Promise.all(mine.map(async s=>{s.rv=(await db.collection('directory').doc(s.id).collection('reviews').get().catch(()=>({docs:[]}))).docs.map(d=>d.data())})).then(()=>{if(mine===shops&&mine.some(s=>s.rv.length)&&$('shops')){shopStrip();run()}});
 }
 auth.onAuthStateChanged(async u=>{

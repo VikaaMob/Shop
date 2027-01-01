@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
 <link rel="stylesheet" href="style.css?v=15">
 <style>
@@ -18,7 +18,7 @@
 <script src="qr.js?v=15"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
-<script src="pro.js?v=14"></script>
+<script src="pro.js?v=17"></script>
 <script>
 const ADMIN_PAGE=false;
 firebase.initializeApp(cfg);
@@ -97,7 +97,7 @@ function superShell(){
 
 function shopShell(){
   const own=me.role==='owner';
-  app.innerHTML=head()+`<div id="top"></div><div id="plan"></div><div id="orders"></div><div id="chats"></div><div id="chatbox" class="c" hidden><div id="chatmsgs"></div><input id="ct" maxlength="500" placeholder="Reply / your price"><button data-a="reply">Send</button></div><div id="alerts"></div><div id="exch"></div>
+  app.innerHTML=head()+`<div id="top"></div><div id="plan"></div><div id="orders"></div><div id="pays"></div><div id="chats"></div><div id="chatbox" class="c" hidden><div id="chatmsgs"></div><input id="ct" maxlength="500" placeholder="Reply / your price"><button data-a="reply">Send</button></div><div id="alerts"></div><div id="exch"></div>
   ${inp('fq','🔍 Phone name')}${inp('fb','Budget up to ₹','number')}${inp('fr','RAM GB','number')}${inp('fs','Storage GB','number')}
   ${own?`<details class="c" id="box"><summary>Add stock / price</summary><select id="m"></select>${inp('pr','Shop price','number')}${inp('co','Cost price','number')}${inp('q','Total stock','number')}<select id="show"><option value="">Hide price from customers</option><option value="1">Show price to customers</option></select><button data-a="saveStock">Save</button><hr><b>Phone not in the list?</b>${inp('nn','Full name, e.g. Redmi 13 5G')}${inp('nr','RAM GB','number')}${inp('ns','Storage GB','number')}<button data-a="reqModel">Send to admin</button></details>`:''}
   <div id="sell" class="c" hidden><b id="sn"></b>${inp('sp','Selling price','number')}${inp('im','IMEI')}${inp('cn','Customer name')}${inp('cp','Mobile number (10 digits)','tel')}${inp('du','Credit due ₹','number')}<button data-a="confirm">Confirm sale</button> <button data-a="cancel">Cancel</button></div>
@@ -114,6 +114,10 @@ function shopShell(){
   watch(data,'models',db.collection('models'));watch(data,'stock',col('stock'));watch(data,'book',col('bookings'));watch(data,'ex',col('exchange'));
   const month=new Date();month.setDate(1);month.setHours(0,0,0,0);
   if(own){
+    data.push(db.collection('payouts').where('shop','==',me.shopId).onSnapshot(q=>{
+      if(!$('pays'))return;const a=q.docs.map(d=>d.data()).sort((x,y)=>(y.at?.seconds||0)-(x.at?.seconds||0)),due=a.filter(x=>!x.paid).reduce((t,x)=>t+x.amt,0);
+      $('pays').innerHTML=a.length?`<h3>💰 Money from home delivery</h3><div class="c"><b>Pending: ${rs(due)}</b></div>`+a.map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${x.amt?rs(x.amt):'amount to be decided'}<br>${x.paid?'✅ Paid'+(x.ref?' · Ref '+esc(x.ref):''):'⏳ Pending'}</div>`).join(''):'';
+    },e=>console.warn('payouts',e.message)));
     watch(data,'costs',col('costs'));watch(data,'orders',db.collection('orders').where('shop','==',me.shopId).where('by','==','shop'));watch(data,'month',col('sales').where('at','>=',month));watch(data,'due',col('sales').where('due','>',0));
     watch(data,'pub',pub());watch(data,'team',db.collection('users').where('shopId','==',me.shopId));
   }else watch(data,'mine',col('sales').where('by','==',U.uid));

@@ -172,6 +172,12 @@ service cloud.firestore {
    allow read: if mine();
    allow update: if mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
      && step(resource.data.status,request.resource.data.status);
+   // grahak sirf apne UPI order me UTR likh sakta hai; utrs/{n} se dobara wahi UTR nahi chalta
+   allow update: if request.auth!=null && resource.data.uid==request.auth.uid && resource.data.pay=='upi'
+     && resource.data.status in ['accepted','sent'] && !('utr' in resource.data)
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utr'])
+     && request.resource.data.utr.matches('^[0-9]{12}$')
+     && getAfter(/databases/$(db)/documents/utrs/$(request.resource.data.utr)).data.order==x;
    allow create: if request.auth!=null && x==request.auth.uid+'_'+d().shop+'_'+d().model
      && d().keys().hasOnly(['uid','shop','shopName','model','phone','price','fee','extra','extraName','km','addr','lat','lng','name','mobile','status','at','pay','by'])
      && d().uid==request.auth.uid && d().status=='new' && app().get('delOn',false)==true
@@ -183,6 +189,15 @@ service cloud.firestore {
      && (d().pay=='cod' || app().get('upi','')!='')
      && d().name==lead().name && d().mobile==lead().mobile && d().at==request.time;
    allow delete: if request.auth!=null && resource.data.uid==request.auth.uid && resource.data.status in ['new','done','rejected'];
+  }
+  // delivery ke baad dukan ka hisaab: admin likhta hai, dukan malik sirf dekhta hai
+  match /payouts/{p} {
+   allow read: if request.auth!=null && owner(resource.data.shop);
+  }
+  match /utrs/{n} {
+   allow create: if request.auth!=null && n.matches('^[0-9]{12}$') && request.resource.data.keys().hasOnly(['order'])
+     && getAfter(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.uid==request.auth.uid
+     && getAfter(/databases/$(db)/documents/orders/$(request.resource.data.order)).data.utr==n;
   }
   match /models/{m} {
    allow read: if known();

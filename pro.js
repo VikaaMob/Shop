@@ -63,7 +63,7 @@ function enhanceShop(){
   if(!$('procss')){const st=document.createElement('style');st.id='procss';st.textContent='.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}.tabs button{white-space:nowrap;background:var(--card);color:var(--ink);border-color:var(--line)}.tabs button.on{background:var(--brand);color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two>*{min-width:0}#box>summary{display:none}';document.head.append(st)}
   const tabs=[['home','🏠 Home'],...(own?[['order','🛵 Orders']]:[]),['stock','📦 Stock'],...(own?[['add','➕ Add phone']]:[]),['msg','🔔 Chat'],['sales','🧾 Sales'],...(own?[['old','♻️ Used'],['offer','🎁 Offer'],['plan','💳 Plan'],['set','⚙️ Settings']]:[])];
   const sec=Object.fromEntries(tabs.map(([k])=>{const e=document.createElement('section');e.dataset.sec=k;return [k,e]}));
-  const byId={orders:'order',top:'home',alerts:'home',plan:'plan',chats:'msg',chatbox:'msg',exch:'msg',fq:'stock',fb:'stock',fr:'stock',fs:'stock',sell:'stock',list:'stock',box:'add',fx:'sales',sales:'sales'};
+  const byId={orders:'order',pays:'sales',top:'home',alerts:'home',plan:'plan',chats:'msg',chatbox:'msg',exch:'msg',fq:'stock',fb:'stock',fr:'stock',fs:'stock',sell:'stock',list:'stock',box:'add',fx:'sales',sales:'sales'};
   let cur='';
   for(const el of [...app.children].slice([...app.children].indexOf($('top')))){
     if(el.id==='bill')continue;
