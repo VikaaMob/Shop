@@ -110,11 +110,17 @@ service cloud.firestore {
   }
   match /public/{s}/offers/{x} {
    allow read: if get(/databases/$(db)/documents/directory/$(s)).data.active==true || sup() || owner(s);
-   allow create: if owner(s) && request.resource.data.keys().hasOnly(['title','detail','till','at'])
+   allow create: if sup() && request.resource.data.keys().hasOnly(['title','detail','till','at'])
      && request.resource.data.title is string && request.resource.data.title.size()>0 && request.resource.data.title.size()<=80
      && request.resource.data.detail is string && request.resource.data.detail.size()<=300
      && request.resource.data.till is string && request.resource.data.till.size()<=10;
-   allow delete: if owner(s);
+   allow delete: if sup();
+  }
+  match /public/{s}/list/{x} {
+   allow read: if get(/databases/$(db)/documents/directory/$(s)).data.active==true || sup() || owner(s);
+   allow create, update: if sup() || (owner(s) && shop(s).get('hidePrice',false)==false);
+   allow delete: if sup() || owner(s);
+   allow update: if sales(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out']);
   }
   match /users/{id} {
    allow read: if request.auth!=null && (request.auth.uid==id || sup() || owner(resource.data.shopId));

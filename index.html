@@ -118,7 +118,34 @@ function form(u,old){
 }
 const list=(map,id,name,done)=>map[id]||(map[id]=db.collection('public').doc(id).collection(name).get().then(q=>{const a=q.docs.map(d=>({...d.data(),id:d.id}));done?.(a);return a}).catch(e=>{delete map[id];throw e}));
 let got_={};
-const phones=id=>list(cache,id,'phones',a=>got_[id]=a);
+async function shopList(id){
+  const key='ph_'+id;
+  try{const c=JSON.parse(localStorage.getItem(key));if(c&&Date.now()-c.t<9e5)return c.a}catch(e){}
+  const ref=db.collection('public').doc(id),d=await ref.collection('list').doc('all').get().catch(()=>null);
+  // jis dukan ki list abhi nahi bani, uske phone purane tareeke se
+  const a=d?.exists?Object.entries(d.data().p||{}).map(([i,p])=>({...p,id:i,inStock:p.inStock&&!d.data().out?.[i]}))
+    :(await ref.collection('phones').get()).docs.map(x=>({...x.data(),id:x.id}));
+  try{localStorage.setItem(key,JSON.stringify({t:Date.now(),a}))}catch(e){}
+  return a;
+}
+const phones=id=>cache[id]||(cache[id]=shopList(id).then(a=>got_[id]=a).catch(e=>{delete cache[id];throw e}));
+// sirf paas ki dukan: 25 km ke andar; ek bhi na ho to sabse paas ki 10
+const myPlace=()=>{
+  try{const c=JSON.parse(localStorage.getItem('vt-place'));if(c&&Date.now()-c.t<36e5)return Promise.resolve(c)}catch(e){}
+  return new Promise(ok=>{
+    if(!navigator.geolocation)return ok(null);
+    setTimeout(ok,6000,null);
+    navigator.geolocation.getCurrentPosition(p=>{const c={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};try{localStorage.setItem('vt-place',JSON.stringify(c))}catch(e){}ok(c)},()=>ok(null),{timeout:5000,maximumAge:6e5});
+  });
+};
+function nearby(all,me_){
+  if(!me_)return all;
+  const linked=new URLSearchParams(location.search).get('shop');
+  const d=all.map(s=>({s,km:s.lat==null?0:dist(s.lat,s.lng,me_.lat,me_.lng)})).sort((a,b)=>a.km-b.km);
+  let near=d.filter(x=>x.km<=25);
+  if(!near.some(x=>x.s.lat!=null))near=d.slice(0,10);
+  return [...new Set([...near.map(x=>x.s),...all.filter(s=>s.id===linked)])];
+}
 let kind='new',seq=0,oc={};
 const olds=id=>list(oc,id,'old');
 const inCity=s=>!$('city').value||String(s.city||'').trim().toLowerCase()===$('city').value;
@@ -309,8 +336,8 @@ function exchange(){
 }
 async function home(){
   app.className='';app.innerHTML='<div class="grid" id="list" style="margin-top:10px">'+'<div class="sk"></div>'.repeat(4)+'</div>';
-  const [r,cf]=await Promise.all([db.collection('directory').where('active','==',true).get(),db.doc('config/app').get().catch(()=>null)]);
-  shops=r.docs.map(d=>({id:d.id,...d.data()})).filter(live);cache={};oc={};got_={};kind='new';
+  const [r,cf,place]=await Promise.all([db.collection('directory').where('active','==',true).get(),db.doc('config/app').get().catch(()=>null),myPlace()]);
+  shops=r.docs.map(d=>({id:d.id,...d.data()})).filter(live);shops=nearby(shops,place);cache={};oc={};got_={};kind='new';
   pc=cf?.data()||{};
   app.innerHTML=`<div class="search" id="sbar"><input id="q" type="search" placeholder="🔍 Search phone, brand or shop" aria-label="Search"></div>
   <div class="seg nav"><button id="tp" class="on">🏠 Home</button><button id="tf">🎁 Offers</button><button id="to">📦 My orders</button></div><div id="extra"></div><div id="main">

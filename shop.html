@@ -18,7 +18,7 @@
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
-<script src="pro.js?v=17"></script>
+<script src="pro.js?v=18"></script>
 <script>
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
@@ -98,7 +98,7 @@ function shopShell(){
   ${own?`<h3>♻️ Used phones</h3><div class="c"><p id="oi"></p><div id="obuy"><input id="on1" type="number" min="1" max="50" placeholder="How many phones to add"><input id="od1" type="number" min="1" max="30" placeholder="For how many days">${btn('buyOld','','Pay from wallet')}</div><div id="oform" hidden><input id="un1" maxlength="80" placeholder="Brand and model"><input id="us" maxlength="30" placeholder="RAM / Storage, e.g. 6/128"><input id="uc" maxlength="100" placeholder="Condition, box/bill, warranty"><input id="up1" type="number" min="1" placeholder="Price ₹"><label>Photo<input id="uf" type="file" accept="image/*"></label>${btn('addOld','','Add used phone')}</div></div><div id="olds" class="grid"></div>`:''}
   ${own?`<h3>🛵 Delivery</h3><div class="c"><p id="delNo">Take the Business plan for delivery.</p><div id="delForm" hidden><p class="m">If your own delivery is off, VikaaTech delivers the orders.</p><select id="dOn"><option value="">My delivery off</option><option value="1">My delivery on</option></select><input id="dKm" type="number" min="1" max="100" list="kms" placeholder="Up to how many km"><datalist id="kms"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="10"></datalist><input id="dFee" type="number" min="0" placeholder="Delivery charge ₹ (0 = free)">${btn('saveDel','','Save')}</div></div><h3>🎁 Offers</h3><div class="c"><input id="ot" maxlength="80" placeholder="Offer, e.g. Free cover"><textarea id="od" maxlength="300" placeholder="Full details"></textarea><label>Last day (optional)<input id="ox" type="date"></label>${btn('addOffer','','Add offer')}</div><div id="offers"></div>`:''}
   ${own?`<h3>City</h3><div class="c"><input id="cy" maxlength="40" placeholder="Your shop city">${btn('saveCity','','Save city')}</div><h3>Shop location</h3><div class="c"><p>Stand inside your shop and tap this button.</p>${btn('loc','','📍 Save location')}</div><h3>Shop photo</h3><div class="c"><input type="file" accept="image/*" id="shopPhoto"></div><h3>My shop QR</h3><div class="c">${btn('qr',me.shopId,'Make QR')}<div id="qr"></div></div><h3>Salesman</h3><div class="c">${inp('un','Name')}${inp('ue','Email','email')}${inp('up','Password (6+)','password')}<button data-a="addUser">Create login</button></div><div id="team"></div>`:''}`;
-  watch(data,'chats',col('chats'));delete sent.dir;
+  watch(data,'chats',col('chats'));delete sent.dir;delete sent.list;
   filled=false;watch(data,'settings',col('settings'));
     filledDel=false;watch(data,'offers',offers());watch(data,'old',olds());data.push(db.doc('directory/'+me.shopId).onSnapshot(d=>{D.dir=d.data()||{};draw()}));
   ['fq','fb','fr','fs','fx'].forEach(i=>$(i).oninput=draw);
@@ -242,16 +242,22 @@ async function charge(){
 
 const pub=()=>db.collection('public').doc(me.shopId).collection('phones');
 const sent={};
+const listDoc=id=>db.doc('public/'+id+'/list/all');
 // malik ka app grahak wali list ko stock ke barabar rakhta hai
 function sync(){
   if(me.role!=='owner'||!D.pub||!D.stock||!D.models)return;
   const put=(id,want,job)=>{if(sent[id]===want)return;sent[id]=want;job().then(()=>delete sent[id],e=>console.warn('public',e.message))};
+  const all={};
   D.stock.forEach(x=>{
     const m=model(x.id);if(!m)return;
     const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,inStock:x.qty>0,company:x.company||'',battery:x.battery||'',charging:x.charging||'',processor:x.processor||''},old=D.pub.find(p=>p.id===x.id);
+    all[x.id]=o;
     if(!old||Object.keys(o).some(k=>old[k]!==o[k]))put(x.id,JSON.stringify(o),()=>pub().doc(x.id).set(o));
   });
   D.pub.filter(p=>!D.stock.some(x=>x.id===p.id&&model(x.id))).forEach(p=>put(p.id,'del',()=>pub().doc(p.id).delete()));
+  // poori dukan ki list ek hi document me: grahak ka 1 read
+  const json=JSON.stringify(all);
+  if(sent.list!==json){sent.list=json;listDoc(me.shopId).set({p:all}).catch(e=>console.warn('list',e.message))}
 }
 
 const act={
@@ -373,7 +379,8 @@ const act={
       const ref=col('stock').doc(id),cnt=col('meta').doc('counter');
       const d=(await t.get(ref)).data(),c=(await t.get(cnt)).data();
       const last=d&&d.qty===1&&(await t.get(pub().doc(id))).exists;
-      if(last)t.update(pub().doc(id),{inStock:false});if(!d||d.qty<1)throw Error('Out of stock');
+      const ls=last&&(await t.get(listDoc(me.shopId))).exists;
+      if(last)t.update(pub().doc(id),{inStock:false});if(ls)t.update(listDoc(me.shopId),{['out.'+id]:true});if(!d||d.qty<1)throw Error('Out of stock');
       no=(c?c.n:0)+1;t.set(cnt,{n:no});
       t.update(ref,{qty:d.qty-1});t.set(col('sales').doc(),{...x,no,list:d.price,at:FV.serverTimestamp()});
     });
