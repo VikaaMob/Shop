@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=35">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -18,7 +18,7 @@
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
-<script src="pro.js?v=21"></script>
+<script src="pro.js?v=20"></script>
 <script>
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
@@ -99,9 +99,7 @@ async function shopShell(){
   ${own?`<h3>♻️ Used phones</h3><div class="c"><p id="oi"></p><div id="obuy"><input id="on1" type="number" min="1" max="50" placeholder="How many phones to add"><input id="od1" type="number" min="1" max="30" placeholder="For how many days">${btn('buyOld','','Pay from wallet')}</div><div id="oform" hidden><input id="un1" maxlength="80" placeholder="Brand and model"><input id="us" maxlength="30" placeholder="RAM / Storage, e.g. 6/128"><input id="uc" maxlength="100" placeholder="Condition, box/bill, warranty"><input id="up1" type="number" min="1" placeholder="Price ₹"><label>Photo<input id="uf" type="file" accept="image/*"></label>${btn('addOld','','Add used phone')}</div></div><div id="olds" class="grid"></div>`:''}
   ${own?`<h3>🛵 Delivery</h3><div class="c"><p id="delNo">Take the Business plan for delivery.</p><div id="delForm" hidden><p class="m">If your own delivery is off, VikaaTech delivers the orders.</p><select id="dOn"><option value="">My delivery off</option><option value="1">My delivery on</option></select><input id="dKm" type="number" min="1" max="100" list="kms" placeholder="Up to how many km"><datalist id="kms"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="10"></datalist><input id="dFee" type="number" min="0" placeholder="Delivery charge ₹ (0 = free)">${btn('saveDel','','Save')}</div></div><h3>🎁 Offers</h3><div class="c"><input id="ot" maxlength="80" placeholder="Offer, e.g. Free cover"><textarea id="od" maxlength="300" placeholder="Full details"></textarea><label>Last day (optional)<input id="ox" type="date"></label>${btn('addOffer','','Add offer')}</div><div id="offers"></div>`:''}
   ${own?`<h3>City</h3><div class="c"><input id="cy" maxlength="40" placeholder="Your shop city">${btn('saveCity','','Save city')}</div><h3>Shop location</h3><div class="c"><p>Stand inside your shop and tap this button.</p>${btn('loc','','📍 Save location')}</div><h3>Shop photo</h3><div class="c"><input type="file" accept="image/*" id="shopPhoto"></div><h3>My shop QR</h3><div class="c">${btn('qr',me.shopId,'Make QR')}<div id="qr"></div></div><h3>Salesman</h3><div class="c">${inp('un','Name')}${inp('ue','Email','email')}${inp('up','Password (6+)','password')}<button data-a="addUser">Create login</button></div><div id="team"></div>`:''}`;
-  watch(data,'chats',col('chats'));
-  if(me.role==='owner'){data.push(db.collection('shopOffers').where('active','==',true).onSnapshot(q=>{const offers=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.target||x.target==='all'||x.target===S?.plan);let el=document.getElementById('shopAdminOffers');if(!el){el=document.createElement('div');el.id='shopAdminOffers';el.className='c';$('top')?.after(el)}el.innerHTML=offers.length?'<h3>🎁 VIKAA TEAM offers</h3>'+offers.map(x=>`<p><b>${esc(x.title)}</b><br>${esc(x.description||'')}${x.expiresAt?' · Valid till '+esc(x.expiresAt):''}</p>`).join(''):''},e=>console.warn('offers',e.message)));}
-  delete sent.dir;delete sent.list;
+  watch(data,'chats',col('chats'));delete sent.dir;delete sent.list;
   filled=false;watch(data,'settings',col('settings'));
     filledDel=false;watch(data,'offers',offers());watch(data,'old',olds());data.push(db.doc('directory/'+me.shopId).onSnapshot(d=>{D.dir=d.data()||{};draw()}));
   ['fq','fmin','fb','fr','fs','fx'].forEach(i=>$(i).oninput=draw);
@@ -143,6 +141,8 @@ const setOrder=(id,status)=>db.doc('orders/'+id).update({status,updatedAt:FV.ser
 
 const DAY=864e5,ms=t=>t?t.toMillis():0;
 const planOn=()=>ms(S.planTill)>Date.now()?S.plan:'';
+const freeSeats=()=>Math.max(trial()?1:0,PLANS[planOn()]?.free||0);
+const freeSeat=id=>S.team.indexOf(id)>=0&&S.team.indexOf(id)<freeSeats();
 let chatStop=null,chatId='';
 function openChat(id){
   if(chatStop)chatStop();chatId=id;$('chatbox').hidden=false;$('chatmsgs').textContent='Loading…';
@@ -170,17 +170,17 @@ function draw(){
   const due=own?D.due||[]:(D.mine||[]).filter(x=>x.due>0);
   const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0),cost=Object.fromEntries((D.costs||[]).map(c=>[c.id,c.cost]));
   const gain=a=>purchaseCostEnabled?sum(a,x=>cost[x.modelId]&&x.price-cost[x.modelId]):0;
-  const n=S.team.length,cpd=n*10,by={};
+  const n=S.team.length,cpd=Math.max(0,n-freeSeats())*10,by={};
   sales.forEach(x=>{by[x.seller]=(by[x.seller]||0)+1});
   const tile=(l,v,m='')=>`<div class="tile"><small>${l}</small><b>${v}</b><small>${m}</small></div>`;
   const p=planOn(),left=Math.ceil(((p?ms(S.planTill):ms(S.trialTill))-Date.now())/DAY);
-  $('top').innerHTML=(!own?`<div class="sales-desk-hero"><div><small>VIKAA DUKAN · SALES DESK</small><h2>Welcome, ${esc(me.name||'Salesman')}</h2><p>Live inventory · quick customer search · today's sales</p></div><span class="sales-live">● LIVE STOCK</span></div>`:'')+(own?`<div class="wallet"><small>👛 Wallet balance</small><strong>${rs(S.wallet)}</strong>
+  $('top').innerHTML=(own?`<div class="wallet"><small>👛 Wallet balance</small><strong>${rs(S.wallet)}</strong>
   <div>${p?PLANS[p].n+' plan':trial()?'Free trial':'No active plan'}${left>0?' · '+left+' days left':''}</div>
   <div class="row"><a class="pill" href="https://wa.me/${ADMIN_WA}">Recharge</a><button data-a="goPlan">Manage plan</button></div>
   ${S.wallet<cpd*3?'<div>⚠️ Wallet balance is low</div>':''}</div>`:'')+`<div class="tiles">
   ${tile("Today's sales",rs(sum(day,x=>x.price)),day.length+' phones')}${tile('This month',rs(sum(sales,x=>x.price)),sales.length+' phones')}
   ${tile('Credit due',rs(sum(due,x=>x.due)))}${own&&purchaseCostEnabled?tile('Profit this month',rs(gain(sales)),'Today '+rs(gain(day))):''}</div>
-  ${own?`<div class="c">${n} salesman logins · estimated active-day charges: ${rs(cpd)} (₹10 per salesman on days they log in)<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small></div>`:''}`;
+  ${own?`<div class="c">${n} logins, ${freeSeats()} free. Extra: ${rs(cpd)} per day (only on days a salesman opens the app)<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small></div>`:''}`;
   const low=(D.stock||[]).filter(x=>x.qty<=2&&model(x.id)),book=D.book||[];
   $('alerts').innerHTML=(low.length?`<div class="c"><b>⚠️ Low stock</b><br>${low.map(x=>esc(label(model(x.id)))+': '+(x.qty>0?esc(x.qty)+' left':'ended')).join('<br>')}</div>`:'')
     +(book.length?`<h3>Reservation requests (${book.length})</h3>`+book.map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.name)} · ${x.at?x.at.toDate().toLocaleString('en-IN'):''}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent('Hello '+x.name+', '+x.phone+': your request was received by '+S.name+'.')}">WhatsApp</a><br>${btn('delBook',x.id,'Done, remove')}</div>`).join(''):'');
@@ -196,8 +196,8 @@ function draw(){
   }
   const q=val('fq').toLowerCase(),lo=+val('fmin'),b=+val('fb'),r=+val('fr'),s=+val('fs');
   const filteredStock=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&`${x.m.name} ${x.m.company||''}`.toLowerCase().includes(q)&&(!lo||x.price>=lo)&&(!b||x.price<=b)&&(!r||Number(x.m.ram)===r)&&(!s||Number(x.m.rom)===s)).sort((a,c)=>a.price-c.price);
-  if($('stockCount')){const units=filteredStock.reduce((n,x)=>n+(Number(x.qty)||0),0),groups={};filteredStock.forEach(x=>{const k=`${Number(x.m.ram)||0}GB RAM / ${Number(x.m.rom)||0}GB`;groups[k]=(groups[k]||0)+(Number(x.qty)||0)});$('stockCount').innerHTML=`<div class="stock-summary-line"><b>${filteredStock.length} models</b><b>${units} phones available</b></div><div class="stock-group-pills">`+Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span>${esc(k)} <b>${n}</b></span>`).join('')+'</div>'; }
-  $('list').innerHTML=filteredStock.map(x=>`<div class="c stock-item">${x.m.ph?phBox(x.id,x.m.ph):''}<div class="stock-item-main"><b>${esc(label(x.m))}</b><small>${Number(x.m.ram)||'-'}GB RAM · ${Number(x.m.rom)||'-'}GB Storage</small></div><h3>${rs(x.price)} <small>· ${x.qty} available</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'not yet set by admin'}
+  if($('stockCount')){const units=filteredStock.reduce((n,x)=>n+(Number(x.qty)||0),0),groups={};filteredStock.forEach(x=>{const k=`${Number(x.m.ram)||0}GB RAM / ${Number(x.m.rom)||0}GB`;groups[k]=(groups[k]||0)+(Number(x.qty)||0)});$('stockCount').innerHTML=`<b>${filteredStock.length} models · ${units} total phones available</b><br>`+Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(k)}: <b>${n} phones</b>`).join(' · '); }
+  $('list').innerHTML=filteredStock.map(x=>`<div class="c">${x.m.ph?phBox(x.id,x.m.ph):''}<b>${esc(label(x.m))}</b><h3>${rs(x.price)} <small>· Stock ${x.qty}</small></h3>Online: ${x.m.online?rs(x.m.online)+' ('+new Date(x.m.onlineAt).toLocaleDateString('en-IN')+')':'not yet set by admin'}
   ${own?(purchaseCostEnabled?`<br>Purchase cost: ${cost[x.id]?rs(cost[x.id]):'not entered'} · Price to customers: ${x.show&&!S.hidePrice?'visible':'hidden'}`:`<br>Price to customers: ${x.show&&!S.hidePrice?'visible':'hidden'}`):''}<br>${x.qty>0?btn('sell',x.id,'Sell'):'Out of stock '}${own?btn('edit',x.id,'Edit')+btn('del',x.id,'Remove'):''}</div>`).join('')||'<p>No phones.</p>';
   const find=val('fx').toLowerCase();
   const rows=[...new Map((find?[...due,...sales]:[...due,...day]).map(x=>[x.id,x])).values()].filter(x=>!find||`${x.cust} ${x.phone} ${x.imei}`.toLowerCase().includes(find));
@@ -397,7 +397,7 @@ app.oninput=e=>{if(e.target.dataset.r)typed[e.target.dataset.r]=e.target.value};
 const stopAll=()=>{clear(data);clear(subs);D={};typed={};S=null;bill=''};
 
 auth.onAuthStateChanged(u=>run(async()=>{
-  stopAll();U=u;await syncRemotePlans(db);
+  stopAll();U=u;
   if(!u){app.innerHTML=`<h2>Shop login (owner / salesman)</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button><div class="c"><h3>Register a new shop</h3><p>Registration <s>₹${OLD_FEE}</s> now <strong>₹${JOIN_FEE}</strong>, fully returned to your wallet</p><p><a href="register.html">Want to add a new shop? Send a request here</a></p></div>`;return}
   me=(await db.doc('users/'+u.uid).get()).data();
   const blocked=msg=>{app.innerHTML=`<p>${msg}</p><button data-a="logout">Logout</button>`};
@@ -411,7 +411,7 @@ auth.onAuthStateChanged(u=>run(async()=>{
     if(!S||(!S.active))return close('This shop is disabled.');
     if(me.role==='sales'){
       if(!S.team.includes(U.uid))return close('Your login is disabled.');
-      if(paid!==today()){
+      if(!freeSeat(U.uid)&&paid!==today()){
         if(busy)return;busy=true;
         try{await charge();paid=today()}
         catch(e){return close(e.message==='LOW'?'Wallet has no balance. Tell the owner.':'Could not deduct the login charge: '+esc(e.message))}
