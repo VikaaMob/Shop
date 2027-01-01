@@ -14,8 +14,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qr.js"></script>
 <script src="config.js"></script>
 <script>
 // alag naam wala app: grahak ka Google login dukan ke staff login se nahi takrayega
@@ -177,7 +175,7 @@ async function home(){
   <div class="flt"><input id="lo" type="number" min="0" placeholder="Rate ₹ se"><input id="hi" type="number" min="0" placeholder="Rate ₹ tak">
   ${['ram','rom'].map(k=>`<select id="${k}"><option value="">${k==='ram'?'Sab RAM':'Sab storage'}</option>${(k==='ram'?[2,3,4,6,8,12,16]:[32,64,128,256,512,1024]).map(v=>`<option value="${v}">${v} GB</option>`).join('')}</select>`).join('')}
   <select id="sort"><option value="">Sort karo</option><option value="lo">Sasta pehle</option><option value="hi">Mehnga pehle</option></select><button id="clr">Filter hatao</button></div><p class="m" id="count"></p>
-  <div id="info"></div><div id="ex"></div><div id="list" class="grid"></div><p><button id="mq">Is page ka QR banao</button></p><div id="qr"></div></div>`;
+  <div id="info"></div><div id="ex"></div><div id="list" class="grid"></div><p><button id="share">📤 Share karo</button></p></div>`;
   const fill=()=>{$('shop').innerHTML='<option value="all">Sab dukanein</option>'+shops.filter(inCity).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')};
   try{const c=localStorage.getItem('city');if(c&&[...$('city').options].some(o=>o.value===c))$('city').value=c}catch(e){}
   fill();['q','lo','hi','ram','rom','sort'].forEach(i=>$(i).oninput=run);
@@ -189,7 +187,13 @@ async function home(){
   $('list').onclick=e=>{const t=e.target.closest('[data-m]');if(t)return book(t);const o=e.target.closest('[data-o]');if(o)return order(o);const c=e.target.closest('[data-c]');if(c)chat(c.dataset.s,c.dataset.c)};
   const want=new URLSearchParams(location.search).get('shop');
   if(shops.some(s=>s.id===want)){$('city').value='';fill();$('shop').value=want}
-  $('mq').onclick=()=>{try{showQR($('qr'),location.href.split('#')[0],'grahak-qr')}catch(e){alert('QR nahi bana: '+e.message)}};
+  $('share').onclick=async()=>{
+    const pick=$('shop').value,url=new URL(location.pathname,location.href).href+(pick!=='all'?'?shop='+encodeURIComponent(pick):'');
+    try{
+      if(navigator.share)await navigator.share({title:'VikaaTech Mobile Dukan',text:'Apne paas ki mobile dukan dekho',url});
+      else{await navigator.clipboard.writeText(url);alert('Link copy ho gaya')}
+    }catch(e){if(e.name!=='AbortError')prompt('Ye link copy karo',url)}
+  };
   $('tp').onclick=()=>tab();$('tf').onclick=()=>tab(showOffers);$('to').onclick=()=>tab(showOrders);
   $('extra').onclick=e=>{const t=e.target.closest('[data-c]');const c=e.target.closest('[data-q]');if(c)return chat(c.dataset.s,c.dataset.q);if(t)cancelOrder(t.dataset.s,t.dataset.c).catch(x=>alert('Nahi hua: '+x.message))};
   $('o').onclick=()=>auth.signOut();$('ed').onclick=()=>form(auth.currentUser,me);run();exchange();
