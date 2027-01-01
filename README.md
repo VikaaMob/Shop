@@ -43,3 +43,37 @@ Ad ya to jode hue phone ka ho, ya usme https link ho. Bina dono wale purane ad g
 - Firestore rules: authenticated customer event creation is allowed with a strict field allowlist; only Super Admin can read/update/delete analytics events.
 
 Analytics are engagement indicators, not proof of a completed sale. Existing historical actions are not backfilled; tracking begins after V22 is deployed and the updated Firestore rules are published.
+
+
+## V23 – VIKAA Super Admin controls
+- Admin Settings now includes platform feature switches, editable plan names/monthly prices/free salesman seats/descriptions, and shop-owner promotional offers.
+- Plan catalogue is stored in `config/app.planCatalog` and synced into shop/registration pages on load. Firestore purchase flow reads the configured plan price with legacy fallback.
+- Shop owners can see active VIKAA TEAM offers targeted to all shops or a specific plan.
+- Admin can publish, turn off, and delete offers.
+- `shopOffers` is readable by authenticated shop accounts only when active and targeted to their plan; writes are super-admin only.
+- Feature switch values are stored in `config/app.features`. Pages can consume these flags for enforcement; existing purchase-cost toggle remains separately wired. Do not assume every switch hides/disables every UI until that page's feature gate is connected.
+
+## V24 update — premium customer and salesman experience
+- Removed the unrequested “free salesman seats” item from plan configuration and all plan descriptions/editors.
+- Salesman login charging remains separate from the shop subscription: ₹10 per salesman login day, deducted once per salesman per local day from the shop wallet. Firestore rules now require the daily charge record for every salesman login; no plan includes free seats.
+- Salesman dashboard now has a dedicated welcome/live-stock header, prominent model and unit totals, RAM/storage stock group pills, and improved inventory cards while retaining search, min/max budget, RAM and storage filters.
+- Customer storefront now has a more polished shopping hero, local shop discovery heading, clearer budget filters, result count and premium product-card styling.
+- Bumped CSS and dashboard script cache versions.
+
+## Important deployment note
+Publish the V24 `firestore.rules` with the updated files. Existing planCatalog entries may still contain legacy `freeSeats` fields in Firestore; V24 ignores them. Existing sales login charge records and wallet data are retained. Verify the live Firebase rules and login flow in the project before production use.
+
+
+## V25 — Admin login diagnosis and recovery
+- Admin login now distinguishes a missing Super Admin profile from a wrong role and Firestore permission/network errors.
+- If Firebase Authentication accepts the login but `users/{uid}` is missing, the page displays the signed-in UID and the exact Firestore profile fields required.
+- To authorize the VIKAA TEAM account, create `users/{AUTH_UID}` manually in Firebase Console with `role` string `super`, `name` string `VIKAA TEAM`, and `active` boolean `true`. Never expose a public self-service admin bootstrap.
+- If the document exists with role `owner` or `sales`, use the correct admin Firebase account; do not promote an arbitrary account.
+- Keep the existing Firestore rules. The Super Admin role is checked by rules using the `users/{uid}` profile.
+
+
+## V26 — restore existing VIKAA TEAM admin login
+- Preserves the existing Firebase Authentication admin account by allowlisting its exact UID in `admin.html` and `firestore.rules`.
+- Fixes the case where Firebase Authentication succeeds but the legacy `users/{uid}` profile document is absent.
+- No new admin account or changed UID is required. Deploy the V26 `firestore.rules` in Firebase Console before uploading the site files.
+- The allowlisted account must still authenticate through Firebase Email/Password. Do not share its credentials.

@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <meta name="description" content="New and used mobile phones from shops near you.">
-<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=35">
+<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=36">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
@@ -347,15 +347,15 @@ async function home(){
   app.innerHTML=`<div class="search" id="sbar"><input id="q" type="search" placeholder="🔍 Search phone, brand or shop" aria-label="Search"></div>
   <div class="seg nav"><button id="tp" class="on">🏠 Home</button><button id="tf">🎁 Offers</button><button id="to">📦 My orders</button></div><div id="extra"></div><div id="main">
   <div class="cats" id="cats">${['All','Samsung','Redmi','Realme','Vivo','Oppo','OnePlus','Apple','Motorola','Poco'].map((b,i)=>`<button data-b="${b}"${i?'':' class="on"'}>${b}</button>`).join('')}</div>
-  <div class="hero"><h2>Your local mobile market, on your phone</h2><p>Compare prices from shops near you, then ask or reserve.</p>
+  <div class="hero customer-hero"><div class="hero-kicker">VIKAA DUKAN · LOCAL MOBILE MARKET</div><h2>Find your next phone at the right price.</h2><p>Compare nearby shops, check stock and contact the seller directly.</p><div class="hero-points"><span>✓ Local shop prices</span><span>✓ Live availability</span><span>✓ Easy reserve</span></div>
   <div class="row"><button onclick="document.getElementById('ko').click()">♻️ Used phones</button><a class="pill" href="shop.html">🏪 Shop owner login</a></div></div>
   <div id="adslot"></div>
-  <h3>Shops near you</h3><div class="shops" id="shops"></div>
+  <div class="section-heading"><div><small>DISCOVER LOCAL STORES</small><h3>Shops near you</h3></div><span>Compare & choose</span></div><div class="shops" id="shops"></div>
   <div class="bar"><select id="city" aria-label="City"><option value="">All cities</option>${[...new Map(shops.filter(s=>s.city).map(s=>[s.city.trim().toLowerCase(),s.city.trim()]))].map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select><select id="shop" aria-label="Shop"></select></div>
   <div class="seg"><button id="kn" class="on">✨ New phones</button><button id="ko">♻️ Used phones</button></div>
-  <div class="budget-box"><b>Find by budget</b><div class="budget-chips"><button type="button" data-budget="0-10000">Under ₹10,000</button><button type="button" data-budget="10000-12000">₹10,000–₹12,000</button><button type="button" data-budget="12000-15000">₹12,000–₹15,000</button><button type="button" data-budget="15000-20000">₹15,000–₹20,000</button></div></div><details><summary>⚙️ More filters and sort</summary><div class="flt"><input id="lo" type="number" min="0" placeholder="Min price ₹"><input id="hi" type="number" min="0" placeholder="Max price ₹">
+  <div class="budget-box"><div class="budget-heading"><b>Find a phone in your budget</b><small>Tap a range to filter instantly</small></div><div class="budget-chips"><button type="button" data-budget="0-10000">Under ₹10,000</button><button type="button" data-budget="10000-12000">₹10,000–₹12,000</button><button type="button" data-budget="12000-15000">₹12,000–₹15,000</button><button type="button" data-budget="15000-20000">₹15,000–₹20,000</button></div></div><details><summary>⚙️ More filters and sort</summary><div class="flt"><input id="lo" type="number" min="0" placeholder="Min price ₹"><input id="hi" type="number" min="0" placeholder="Max price ₹">
   ${['ram','rom'].map(k=>`<select id="${k}"><option value="">${k==='ram'?'Any RAM':'Any storage'}</option>${(k==='ram'?[2,3,4,6,8,12,16]:[32,64,128,256,512,1024]).map(v=>`<option value="${v}">${v} GB</option>`).join('')}</select>`).join('')}
-  <select id="sort"><option value="">Sort by</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select><button id="clr">Clear filters</button></div></details><p class="m" id="count"></p>
+  <select id="sort"><option value="">Sort by</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select><button id="clr">Clear filters</button></div></details><div class="results-heading"><h3>Available phones</h3><p class="m" id="count"></p></div>
   <div id="info"></div><div id="list" class="grid"></div><div id="ex"></div><p><button id="share">📤 Share</button></p>
   <div class="who"><span>Hello, <b>${esc(me.name)}</b></span><span><button id="ed">Edit details</button> <button id="o">Logout</button></span></div></div>`;
   $('adslot').append(adsEl);

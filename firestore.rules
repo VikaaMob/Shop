@@ -3,15 +3,14 @@ service cloud.firestore {
  match /databases/{db}/documents {
   function u(){ return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
   function known(){ return request.auth!=null && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
-  function sup(){ return known() && u().role=='super'; }
+  // Existing VIKAA TEAM admin account is explicitly allowlisted by Firebase Auth UID.
+  function sup(){ return request.auth!=null && (request.auth.uid=='Ivtw72xzkkb8Bas8WiHrBAYBPAy1' || (known() && u().role=='super')); }
   function shop(s){ return get(/databases/$(db)/documents/shops/$(s)).data; }
   function day(){ let t=request.time+duration.value(330,'m'); return string(t.year()*10000+t.month()*100+t.day()); }
   function charge(s){ return /databases/$(db)/documents/shops/$(s)/charges/$(request.auth.uid+'_'+day()); }
   function rate(n){ return 10; }
   function paid(s,list){ return shop(s).get('planTill',request.time)>request.time && shop(s).plan in list; }
   function live(s,list){ return shop(s).get('trialTill',request.time)>request.time || paid(s,list); }
-  function seats(s){ return paid(s,['business']) ? 3 : (paid(s,['premium']) ? 2 : (trial(s) || paid(s,['basic']) ? 1 : 0)); }
-  function freeSeat(s){ let t=shop(s).team; return (seats(s)>=1 && t.size()>=1 && t[0]==request.auth.uid) || (seats(s)>=2 && t.size()>=2 && t[1]==request.auth.uid) || (seats(s)>=3 && t.size()>=3 && t[2]==request.auth.uid); }
   function buyOld(s){
     let n=request.resource.data.oldSlots;
     let d=request.resource.data.oldDays;
@@ -28,13 +27,13 @@ service cloud.firestore {
     let b=resource.data.get('plan','')==p && resource.data.get('planTill',a)>a ? resource.data.planTill : a;
     return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','plan','planTill'])
       && p in ['basic','premium','business']
-      && request.resource.data.wallet==resource.data.wallet-(p=='basic' ? 450 : (p=='premium' ? 850 : 1450)) && request.resource.data.wallet>=0
+      && request.resource.data.wallet==resource.data.wallet-get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}).get(p,{}).get('price',p=='basic'?450:(p=='premium'?850:1450)) && request.resource.data.wallet>=0
       && request.resource.data.planTill>b+duration.value(29,'d') && request.resource.data.planTill<=b+duration.value(31,'d');
   }
   function trial(s){ return shop(s).trialTill>request.time; }
   function member(s){ return known() && u().shopId==s && shop(s).active==true; }
   function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team; }
-  function inShop(s){ return member(s) && (u().role=='owner' || (sales(s) && (freeSeat(s) || exists(charge(s))))); }
+  function inShop(s){ return member(s) && (u().role=='owner' || (sales(s) && exists(charge(s)))); }
   function teamOk(s){
     let a=resource.data.team; let b=request.resource.data.team;
     return (b.size()==a.size()-1 && a.hasAll(b))
@@ -46,6 +45,10 @@ service cloud.firestore {
   // super admin: har cheez par poora control
   match /{document=**} { allow read, write: if sup(); }
   match /config/app { allow read: if true; }
+  match /shopOffers/{offerId} {
+   allow read: if request.auth!=null && (sup() || (resource.data.active==true && (resource.data.get('target','all')=='all' || resource.data.get('target','all')==shop(u().shopId).get('plan',''))));
+   allow create, update, delete: if sup();
+  }
   match /shopEvents/{eventId} {
    allow create: if request.auth!=null && request.resource.data.keys().hasOnly(['shopId','event','uid','at','page','modelId','query','minPrice','maxPrice','ram','rom'])
      && request.resource.data.uid==request.auth.uid
@@ -225,12 +228,12 @@ service cloud.firestore {
      || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team']) && teamOk(s))
      || buy(s)
      || buyOld(s)
-     || (sales(s) && !freeSeat(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet'])
+     || (sales(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet'])
        && !exists(charge(s)) && existsAfter(charge(s))
        && request.resource.data.wallet==resource.data.wallet-rate(resource.data.team.size()) && request.resource.data.wallet>=0);
    match /charges/{x} {
     allow get: if sup() || owner(s) || (sales(s) && x==request.auth.uid+'_'+day());
-    allow create: if sales(s) && !freeSeat(s) && x==request.auth.uid+'_'+day()
+    allow create: if sales(s) && x==request.auth.uid+'_'+day()
       && request.resource.data.amt==rate(shop(s).team.size())
       && getAfter(/databases/$(db)/documents/shops/$(s)).data.wallet==shop(s).wallet-rate(shop(s).team.size());
    }
