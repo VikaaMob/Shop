@@ -8,15 +8,24 @@ function rowError(r){return !r.name?'model missing':!(r.ram>0&&r.rom>0)?'RAM/sto
 const made={};
 let editId='';
 async function saveMobile(r){
-  const id=String(r.id||'');
-  const master=(D.models||[]).find(m=>m.id===id);
+  const id=String(r.id||''),master=(D.models||[]).find(m=>m.id===id);
   if(!master||!(Number(master.online)>0)||master.active===false)throw Error('Choose a valid active mobile from VIKAA TEAM master list');
   if(!(Number(r.price)>0))throw Error('Enter your shop price');
   if(!Number.isInteger(Number(r.qty))||Number(r.qty)<0)throw Error('Enter stock quantity (0 or more)');
-  const b=db.batch(),stockRef=col('stock').doc(id),costRef=col('costs').doc(id);
-  b.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,updatedAt:FV.serverTimestamp()},{merge:true});
-  if(typeof purchaseCostEnabled==='undefined'||purchaseCostEnabled){if(Number(r.cost)>0)b.set(costRef,{cost:Number(r.cost),updatedAt:FV.serverTimestamp()},{merge:true});else b.delete(costRef)}
-  await b.commit();
+  const shopRef=db.doc('shops/'+me.shopId),stockRef=col('stock').doc(id),costRef=col('costs').doc(id);
+  await db.runTransaction(async tx=>{
+    const [shopSnap,stockSnap]=await Promise.all([tx.get(shopRef),tx.get(stockRef)]);
+    if(!shopSnap.exists)throw Error('Shop account not found');
+    const shop=shopSnap.data()||{},isNew=!stockSnap.exists;
+    const planKey=({basic:'starter',premium:'growth'}[shop.plan]||shop.plan||''),plan=PLANS[planKey]||{},active=shop.planTill&&shop.planTill.toMillis()>Date.now();
+    if(isNew&&active&&Number(plan.mobiles)>0&&(D.stock||[]).length>=Number(plan.mobiles))throw Error('Your '+plan.n+' plan allows up to '+plan.mobiles+' mobile listings. Remove a listing or upgrade your plan.');
+    const free=!!(isNew&&active&&Number(shop.uploadUsed||0)<Number(plan.freeUploads||0));
+    const fee=isNew&&!free?NEW_MOBILE_RATE:0;
+    if(fee&&Number(shop.wallet||0)<fee)throw Error('Wallet balance is low. ₹'+fee+' is required to add a new mobile.');
+    if(isNew){const patch={uploadUsed:Number(shop.uploadUsed||0)+1};if(fee)patch.wallet=Number(shop.wallet||0)-fee;tx.update(shopRef,patch);}
+    tx.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,updatedAt:FV.serverTimestamp()},{merge:true});
+  });
+  if(typeof purchaseCostEnabled==='undefined'||purchaseCostEnabled){if(Number(r.cost)>0)await costRef.set({cost:Number(r.cost),updatedAt:FV.serverTimestamp()},{merge:true});else await costRef.delete().catch(()=>{});}
 }
 
 function toRows(table){
@@ -58,7 +67,7 @@ function drawCat(){
   if(!$('cat'))return;
   const words=val('cq').toLowerCase().split(/\s+/).filter(Boolean);
   const list=(D.models||[]).filter(m=>Number(m.online)>0&&m.active!==false&&words.every(w=>label(m).toLowerCase().includes(w))).sort((a,b)=>a.name.localeCompare(b.name));
-  $('cat').innerHTML=list.slice(0,60).map(m=>`<div class="master-phone">${phBox(m.id,m.ph)}<div class="master-phone-info"><b>${esc(label(m))}</b><small>VIKAA online reference: ${rs(m.online)}</small></div>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Update shop price':'Add to my shop')}</div>`).join('')+(list.length>60?'<p class="m">Search to narrow the list.</p>':list.length?'':'<p class="m">No matching mobile found in VIKAA TEAM master list.</p>');
+  $('cat').innerHTML=list.slice(0,60).map(m=>`<div class="master-phone">${phBox(m.id,m.ph)}<div class="master-phone-info"><b>${esc(label(m))}</b><small>VIKAA online reference: ${rs(m.online)}</small></div>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Update shop price':'Add to my shop · ₹5')}</div>`).join('')+(list.length>60?'<p class="m">Search to narrow the list.</p>':list.length?'':'<p class="m">No matching mobile found in VIKAA TEAM master list.</p>');
 }
 
 function enhanceShop(){
@@ -112,4 +121,4 @@ function enhanceShop(){
 }
 
 // VIKAA remote plan catalogue: Super Admin can change plan names, prices and included seats.
-async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160)}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}
+async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160);['mobiles','seats','freeUploads'].forEach(f=>{if(Number.isFinite(Number(x[f])))PLANS[key][f]=Math.max(0,Math.floor(Number(x[f])))})}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}

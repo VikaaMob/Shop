@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js?v=30"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=33"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Add your shop</title><link rel="stylesheet" href="style.css?v=34">
 </head><body>
 <h2>📱 Add your shop</h2>
@@ -35,7 +35,7 @@
 const fb=firebase.initializeApp(cfg,'reg'),auth=fb.auth(),db=fb.firestore();
 const $=i=>document.getElementById(i),v=i=>$(i).value.trim();
 $('fee').textContent='₹'+JOIN_FEE;$('old').textContent='₹'+OLD_FEE;
-$('plans').innerHTML='<small>Monthly plans: '+Object.values(PLANS).map(p=>`<br><b>${p.n} ₹${p.p}</b> - ${p.d}`).join('')+'<br>First month: all features and 1 salesman free<br>Extra salesman: ₹10 per login day</small>';
+$('plans').innerHTML='<small>Monthly plans: '+Object.values(PLANS).map(p=>`<br><b>${p.n} ₹${p.p}</b> - ${p.d}`).join('')+'<br>All plans are monthly (30 days). Registration offer ₹450 is credited fully to your shop wallet. Mobile listing and used-phone fees are deducted once from wallet. Salesman seats are included as per plan; no daily login fee.</small>';
 $('go').disabled=true;
 let free=false;
 db.doc('config/app').get().then(d=>{const c=d.data()||{};if(c.upi)UPI_ID=c.upi}).catch(()=>{}).then(()=>{

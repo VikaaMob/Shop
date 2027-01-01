@@ -77,3 +77,20 @@ Publish the V24 `firestore.rules` with the updated files. Existing planCatalog e
 - Fixes the case where Firebase Authentication succeeds but the legacy `users/{uid}` profile document is absent.
 - No new admin account or changed UID is required. Deploy the V26 `firestore.rules` in Firebase Console before uploading the site files.
 - The allowlisted account must still authenticate through Firebase Email/Password. Do not share its credentials.
+
+
+## V27 Wallet + Monthly Plan update
+- Monthly plan duration: 30 days.
+- Website ₹299: 20 listing capacity, 0 salesman seats.
+- Starter ₹450: 30 listing capacity, 2 salesman seats, 30 free uploads.
+- Growth ₹850: 60 listing capacity, 5 salesman seats, 30 free upload credits.
+- Business ₹1,450: 100 listing capacity, 8 salesman seats, 60 free upload credits.
+- Registration offer ₹450 is credited to the approved shop wallet.
+- First-time new mobile listing deducts ₹5 once; editing the same listing is free.
+- Used mobile package purchase is ₹10 per slot once; legacy slots remain for 10 years.
+- Removed ₹10 per-salesman-per-login-day charging. Salesman seats are included in the active plan.
+- Admin can change plan price, mobile limit, seats and free upload credits from Plan Settings.
+- Amazon/Flipkart automated live price refresh requires an authorized price feed/API; no unsupported scraping is claimed in this build.
+
+- Growth/Business free upload credits are tracked per shop in `uploadUsed` and reset on paid plan renewal.
+- Salesman access is limited by the active plan seat count; the former daily ₹10 login debit has been removed.

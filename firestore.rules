@@ -8,38 +8,37 @@ service cloud.firestore {
   function shop(s){ return get(/databases/$(db)/documents/shops/$(s)).data; }
   function day(){ let t=request.time+duration.value(330,'m'); return string(t.year()*10000+t.month()*100+t.day()); }
   function charge(s){ return /databases/$(db)/documents/shops/$(s)/charges/$(request.auth.uid+'_'+day()); }
-  function rate(n){ return 10; }
+  function seats(s){ let p=shop(s).get('plan',''); let c=get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}); return c.get(p,{}).get('seats',p=='starter'?2:(p=='growth'?5:(p=='business'?8:(p=='basic'?2:(p=='premium'?5:0))))); }
   function paid(s,list){ return shop(s).get('planTill',request.time)>request.time && shop(s).plan in list; }
   function live(s,list){ return shop(s).get('trialTill',request.time)>request.time || paid(s,list); }
   function buyOld(s){
-    let n=request.resource.data.oldSlots;
-    let d=request.resource.data.oldDays;
+    let n=request.resource.data.oldSlots-resource.data.get('oldSlots',0);
     return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','oldSlots','oldDays','oldTill'])
-      && resource.data.get('oldTill',request.time)<=request.time
-      && n is int && n>=1 && n<=50 && d is int && d>=1 && d<=30
-      && request.resource.data.wallet==resource.data.wallet-n*d*2 && request.resource.data.wallet>=0
-      && request.resource.data.oldTill>request.time+duration.value(d*24-12,'h')
-      && request.resource.data.oldTill<=request.time+duration.value(d*24+12,'h');
+      && n is int && n>=1 && n<=50
+      && request.resource.data.oldDays==3650
+      && request.resource.data.wallet==resource.data.wallet-n*10 && request.resource.data.wallet>=0
+      && request.resource.data.oldTill>request.time+duration.value(9*365,'d');
   }
   function buy(s){
     let p=request.resource.data.plan;
     let a=resource.data.trialTill>request.time ? resource.data.trialTill : request.time;
     let b=resource.data.get('plan','')==p && resource.data.get('planTill',a)>a ? resource.data.planTill : a;
-    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','plan','planTill'])
-      && p in ['basic','premium','business']
-      && request.resource.data.wallet==resource.data.wallet-get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}).get(p,{}).get('price',p=='basic'?450:(p=='premium'?850:1450)) && request.resource.data.wallet>=0
+    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','plan','planTill','uploadUsed'])
+      && p in ['website','starter','growth','business','basic','premium']
+      && request.resource.data.wallet==resource.data.wallet-get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}).get(p,{}).get('price',p=='website'?299:(p=='starter'?450:(p=='growth'?850:(p=='basic'?450:(p=='premium'?850:1450))))) && request.resource.data.wallet>=0
+      && request.resource.data.uploadUsed==0
       && request.resource.data.planTill>b+duration.value(29,'d') && request.resource.data.planTill<=b+duration.value(31,'d');
   }
   function trial(s){ return shop(s).trialTill>request.time; }
   function member(s){ return known() && u().shopId==s && shop(s).active==true; }
-  function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team; }
-  function inShop(s){ return member(s) && (u().role=='owner' || (sales(s) && exists(charge(s)))); }
+  function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team && shop(s).get('planTill',request.time)>request.time; }
+  function inShop(s){ return member(s) && (u().role=='owner' || sales(s)); }
   function teamOk(s){
     let a=resource.data.team; let b=request.resource.data.team;
-    return (b.size()==a.size()-1 && a.hasAll(b))
-      || (b.size()==a.size()+1 && b.hasAll(a) && b.size()<=10
+    return b.size()<=seats(s) && ((b.size()==a.size()-1 && a.hasAll(b))
+      || (b.size()==a.size()+1 && b.hasAll(a)
         && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.shopId==s
-        && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.role=='sales');
+        && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.role=='sales'));
   }
   function owner(s){ return inShop(s) && u().role=='owner'; }
   // super admin: har cheez par poora control
@@ -228,14 +227,13 @@ service cloud.firestore {
      || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team']) && teamOk(s))
      || buy(s)
      || buyOld(s)
-     || (sales(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet'])
-       && !exists(charge(s)) && existsAfter(charge(s))
-       && request.resource.data.wallet==resource.data.wallet-rate(resource.data.team.size()) && request.resource.data.wallet>=0);
+     || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','uploadUsed'])
+       && request.resource.data.wallet is number && request.resource.data.wallet>=0
+       && request.resource.data.wallet<=resource.data.wallet
+       && request.resource.data.uploadUsed==resource.data.get('uploadUsed',0)+1);
    match /charges/{x} {
     allow get: if sup() || owner(s) || (sales(s) && x==request.auth.uid+'_'+day());
-    allow create: if sales(s) && x==request.auth.uid+'_'+day()
-      && request.resource.data.amt==rate(shop(s).team.size())
-      && getAfter(/databases/$(db)/documents/shops/$(s)).data.wallet==shop(s).wallet-rate(shop(s).team.size());
+    allow create: if false;
    }
    match /topups/{x} { allow read: if sup() || owner(s); allow create: if sup(); }
    match /stock/{m} {
