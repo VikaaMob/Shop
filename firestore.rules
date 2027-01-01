@@ -1,0 +1,125 @@
+rules_version='2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  function u(){ return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+  function known(){ return request.auth!=null && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
+  function sup(){ return known() && u().role=='super'; }
+  function shop(s){ return get(/databases/$(db)/documents/shops/$(s)).data; }
+  function day(){ let t=request.time+duration.value(330,'m'); return string(t.year()*10000+t.month()*100+t.day()); }
+  function charge(s){ return /databases/$(db)/documents/shops/$(s)/charges/$(request.auth.uid+'_'+day()); }
+  function rate(n){ return n<=2 ? 10 : (n<=4 ? 9 : (n<=8 ? 8 : 7)); }
+  function trial(s){ return shop(s).trialTill>request.time; }
+  function member(s){ return known() && u().shopId==s && shop(s).active==true; }
+  function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team; }
+  function inShop(s){ return member(s) && (u().role=='owner' || (sales(s) && (trial(s) || exists(charge(s))))); }
+  function teamOk(s){
+    let a=resource.data.team; let b=request.resource.data.team;
+    return (b.size()==a.size()-1 && a.hasAll(b))
+      || (b.size()==a.size()+1 && b.hasAll(a) && b.size()<=(trial(s)?2:10)
+        && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.shopId==s
+        && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.role=='sales');
+  }
+  function owner(s){ return inShop(s) && u().role=='owner'; }
+  // super admin: har cheez par poora control
+  match /{document=**} { allow read, write: if sup(); }
+  match /leads/{id} {
+   allow read: if request.auth!=null && (request.auth.uid==id || sup());
+   allow create, update: if request.auth!=null && request.auth.uid==id
+     && request.auth.token.firebase.sign_in_provider=='google.com'
+     && request.resource.data.keys().hasOnly(['name','mobile','email','at'])
+     && request.resource.data.email==request.auth.token.email
+     && request.resource.data.name is string && request.resource.data.name.size()>0 && request.resource.data.name.size()<=60
+     && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+     && request.resource.data.at==request.time;
+   allow delete: if sup();
+  }
+  match /directory/{s} {
+   allow read: if resource.data.active==true || sup() || owner(s);
+   allow create, delete: if sup();
+   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng']));
+  }
+  match /public/{s}/phones/{m} {
+   allow read: if get(/databases/$(db)/documents/directory/$(s)).data.active==true || sup() || owner(s);
+   allow create, update: if sup() || (owner(s) && (request.resource.data.price==null || shop(s).get('hidePrice',false)==false));
+   allow delete: if sup() || owner(s);
+   allow update: if sales(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inStock'])
+     && request.resource.data.inStock==false && getAfter(/databases/$(db)/documents/shops/$(s)/stock/$(m)).data.qty==0;
+  }
+  match /users/{id} {
+   allow read: if request.auth!=null && (request.auth.uid==id || sup() || owner(resource.data.shopId));
+   allow create: if sup() || (owner(request.resource.data.shopId) && request.resource.data.role=='sales'
+     && request.resource.data.active==true && id in getAfter(/databases/$(db)/documents/shops/$(request.resource.data.shopId)).data.team);
+   allow update: if sup();
+  }
+  match /models/{m} {
+   allow read: if known();
+   allow create: if sup() || (known() && u().role=='owner' && inShop(u().shopId)
+     && request.resource.data.online==0 && request.resource.data.reqBy==shop(u().shopId).name
+     && request.resource.data.keys().hasOnly(['name','ram','rom','online','onlineAt','reqBy']));
+   allow update, delete: if sup();
+  }
+  match /shops/{s} {
+   allow read: if sup() || (known() && u().shopId==s);
+   allow create, delete: if sup();
+   allow update: if sup()
+     || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team']) && teamOk(s))
+     || (sales(s) && !trial(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet'])
+       && !exists(charge(s)) && existsAfter(charge(s))
+       && request.resource.data.wallet==resource.data.wallet-rate(resource.data.team.size()) && request.resource.data.wallet>=0);
+   match /charges/{x} {
+    allow get: if sup() || owner(s) || (sales(s) && x==request.auth.uid+'_'+day());
+    allow create: if sales(s) && !trial(s) && x==request.auth.uid+'_'+day()
+      && request.resource.data.amt==rate(shop(s).team.size())
+      && getAfter(/databases/$(db)/documents/shops/$(s)).data.wallet==shop(s).wallet-rate(shop(s).team.size());
+   }
+   match /topups/{x} { allow read: if sup() || owner(s); allow create: if sup(); }
+   match /stock/{m} {
+    allow read: if inShop(s);
+    allow create, delete: if owner(s);
+    allow update: if owner(s) || (inShop(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty'])
+      && request.resource.data.qty==resource.data.qty-1 && request.resource.data.qty>=0);
+   }
+   match /settings/{d} { allow read: if inShop(s); allow write: if owner(s); }
+   match /meta/counter {
+    allow read: if inShop(s);
+    allow create: if inShop(s) && request.resource.data.n==1;
+    allow update: if inShop(s) && request.resource.data.n==resource.data.n+1;
+   }
+   match /bookings/{x} {
+    allow read, delete: if inShop(s);
+    allow create: if request.auth!=null && x==request.auth.uid+'_'+request.resource.data.model
+      && shop(s).active==true && exists(/databases/$(db)/documents/public/$(s)/phones/$(request.resource.data.model))
+      && request.resource.data.keys().hasOnly(['uid','model','phone','name','mobile','at'])
+      && request.resource.data.uid==request.auth.uid
+      && request.resource.data.phone is string && request.resource.data.phone.size()<=100
+      && request.resource.data.name==get(/databases/$(db)/documents/leads/$(request.auth.uid)).data.name
+      && request.resource.data.mobile==get(/databases/$(db)/documents/leads/$(request.auth.uid)).data.mobile
+      && request.resource.data.at==request.time;
+   }
+   match /exchange/{x} {
+    allow get: if request.auth!=null && request.auth.uid==x;
+    allow read: if inShop(s);
+    allow delete: if (request.auth!=null && request.auth.uid==x) || inShop(s);
+    allow create: if request.auth!=null && request.auth.uid==x && shop(s).active==true
+      && request.resource.data.keys().hasOnly(['phone','storage','age','cond','box','note','name','mobile','at'])
+      && request.resource.data.phone is string && request.resource.data.phone.size()<=80
+      && request.resource.data.storage is string && request.resource.data.storage.size()<=30
+      && request.resource.data.age is string && request.resource.data.age.size()<=30
+      && request.resource.data.cond is string && request.resource.data.cond.size()<=30
+      && request.resource.data.box is string && request.resource.data.box.size()<=30
+      && request.resource.data.note is string && request.resource.data.note.size()<=200
+      && request.resource.data.name==get(/databases/$(db)/documents/leads/$(request.auth.uid)).data.name
+      && request.resource.data.mobile==get(/databases/$(db)/documents/leads/$(request.auth.uid)).data.mobile
+      && request.resource.data.at==request.time;
+    allow update: if owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['min','max','repliedAt'])
+      && request.resource.data.min>0 && request.resource.data.max>=request.resource.data.min;
+   }
+   match /costs/{m} { allow read, write: if owner(s); }
+   match /sales/{x} {
+    allow create: if inShop(s) && request.resource.data.by==request.auth.uid && request.resource.data.price>0 && request.resource.data.at==request.time;
+    allow read: if owner(s) || (inShop(s) && resource.data.by==request.auth.uid);
+    allow update, delete: if owner(s);
+   }
+  }
+ }
+}

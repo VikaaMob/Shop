@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="hi-Latn"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile kahan milega</title><link rel="stylesheet" href="style.css">
+</head><body>
+<h2>📱 Apna mobile dhoondo</h2>
+<div id="app" class="c box">Load ho raha hai…</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="qr.js"></script>
+<script src="config.js"></script>
+<script>
+// alag naam wala app: grahak ka Google login dukan ke staff login se nahi takrayega
+const fb=firebase.initializeApp(cfg,'grahak'),auth=fb.auth(),db=fb.firestore();
+const app=document.getElementById('app'),$=i=>document.getElementById(i);
+const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+let shops=[],cache={},me;
+const box=html=>{app.className='c box';app.innerHTML=html};
+const fail=e=>box(`<p class="err">Load nahi hua: ${esc(e.message)}</p><button onclick="location.reload()">Dobara try karo</button>`);
+
+function loginScreen(){
+  box(`<h3>Google se login karo</h3><p class="m">Ek baar login, agli baar apne aap khulega.</p><button id="g">Google se aage badho</button><p class="err" id="er" role="alert"></p>`);
+  $('g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{
+    $('er').textContent=e.code==='auth/popup-closed-by-user'?'Login band ho gaya, dobara dabao.':'Login nahi hua. Link Chrome me kholo. ('+e.code+')';
+  });
+}
+function form(u,old){
+  box(`<h3>Apni details bharo</h3><p class="m">${esc(u.email)}</p>
+  <input id="n" maxlength="60" placeholder="Aapka naam" value="${esc(old?.name||u.displayName||'')}">
+  <input id="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="Mobile number (10 ank)" value="${esc(old?.mobile||'')}">
+  <p><small>Aapka naam, Gmail aur mobile number app ke admin ko dikhega.</small></p>
+  <button id="s">Save karke phone dekho</button><p class="err" id="er" role="alert"></p><button id="o">Dusra Gmail use karo</button>`);
+  $('o').onclick=()=>auth.signOut();
+  $('s').onclick=async()=>{
+    const name=$('n').value.trim(),mobile=$('ph').value.trim();
+    if(!name)return $('er').textContent='Naam likho.';
+    if(!/^[6-9]\d{9}$/.test(mobile))return $('er').textContent='Sahi 10 ank ka mobile number likho.';
+    $('s').disabled=true;
+    try{
+      me={name,mobile,email:u.email,at:firebase.firestore.FieldValue.serverTimestamp()};
+      await db.collection('leads').doc(u.uid).set(me);await home();
+    }catch(e){$('er').textContent='Save nahi hua: '+e.message;$('s').disabled=false}
+  };
+}
+const phones=async id=>cache[id]||(cache[id]=(await db.collection('public').doc(id).collection('phones').get()).docs.map(d=>({...d.data(),id:d.id})));
+async function draw(){
+  const pick=$('shop').value,q=$('q').value.toLowerCase(),b=+$('b').value;
+  if(!pick){$('list').innerHTML='<p class="m">Upar se dukan chuno.</p>';return}
+  const rows=[];
+  for(const s of shops.filter(s=>pick==='all'||s.id===pick))(await phones(s.id)).forEach(p=>rows.push({...p,s}));
+  if(!$('shop')||pick!==$('shop').value||q!==$('q').value.toLowerCase()||b!==+$('b').value)return;
+  $('list').innerHTML=rows.filter(p=>p.inStock&&p.name.toLowerCase().includes(q)&&(!b||(p.price&&p.price<=b))).map(p=>`<div class="c"><b>${esc(p.name)}</b> <small>${esc(p.ram)}/${esc(p.rom)} GB</small>
+  <h3>${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Rate dukan se poochho'}</h3>${esc(p.s.name)}<br><small>${esc(p.s.addr)}</small>
+  ${p.s.phone?`<br><a href="tel:+${esc(p.s.phone)}">Call karo</a> &nbsp; <a target="_blank" rel="noopener" href="https://wa.me/${esc(p.s.phone)}?text=${encodeURIComponent(p.name+' '+p.ram+'/'+p.rom+' available hai?')}">WhatsApp karo</a>`:''}${p.s.lat!=null?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(p.s.lat)},${Number(p.s.lng)}">📍 Raasta dikhao</a>`:''}<br><button data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(p.name+' '+p.ram+'/'+p.rom+' GB')}">Mere liye rakho</button></div>`).join('')||'<p class="m">Koi phone nahi mila.</p>';
+}
+const run=()=>draw().catch(e=>$('list').textContent='List load nahi hui: '+e.message);
+async function book(t){
+  const {s,m,n}=t.dataset;
+  if(!confirm(n+' ke liye request bhejein? Aapka naam aur mobile is dukan ko dikhega.'))return;
+  t.disabled=true;
+  try{
+    await db.collection('shops').doc(s).collection('bookings').doc(auth.currentUser.uid+'_'+m).set({uid:auth.currentUser.uid,model:m,phone:n,name:me.name,mobile:me.mobile,at:firebase.firestore.FieldValue.serverTimestamp()});
+    t.textContent='Request bhej di';
+  }catch(e){t.disabled=false;alert(e.code==='permission-denied'?'Request nahi gayi. Shayad pehle hi bhej chuke ho. Dukan ko call karo.':'Request nahi gayi: '+e.message)}
+}
+let stopEx=null;
+const WARN='<p class="c"><b>Zaroori:</b> ye sirf andaza rate hai, thoda upar-niche ho sakta hai. Sahi rate dukan par phone dekhne ke baad hi tay hoga.</p>';
+const pickOne=(id,label,list)=>`<select id="${id}"><option value="">${label}</option>${list.map(v=>`<option>${v}</option>`).join('')}</select>`;
+function exchange(){
+  if(stopEx){stopEx();stopEx=null}
+  const s=$('shop').value,el=$('ex');
+  if(!s||s==='all'){el.innerHTML='<p class="m">Purane phone ka rate poochhne ke liye ek dukan chuno.</p>';return}
+  el.innerHTML='';
+  const ref=db.collection('shops').doc(s).collection('exchange').doc(auth.currentUser.uid);
+  stopEx=ref.onSnapshot(d=>{
+    const x=d.exists?d.data():null;
+    if(x){
+      el.innerHTML=`<div class="c"><h3>Aapka purana phone: ${esc(x.phone)}</h3>${x.min?`Andaza rate: <b>₹${Number(x.min).toLocaleString('en-IN')} se ₹${Number(x.max).toLocaleString('en-IN')}</b>`:'Dukan ke jawab ka intezaar hai.'}${WARN}<button id="xd">Hata kar naya poochho</button></div>`;
+      $('xd').onclick=()=>ref.delete().catch(e=>alert('Hata nahi paya: '+e.message));return;
+    }
+    el.innerHTML=`<details class="c"><summary><b>Purane phone ka rate poochho</b></summary>${WARN}
+    <input id="xp" maxlength="80" placeholder="Brand aur model, jaise Redmi Note 11"><input id="xs" maxlength="30" placeholder="RAM / Storage, jaise 6/128">
+    ${pickOne('xa','Kitna purana hai?',['6 mahine se kam','6 se 12 mahine','1 se 2 saal','2 saal se zyada'])}
+    ${pickOne('xc','Haalat kaisi hai?',['Bilkul sahi','Halke scratch','Screen ya body tooti','Kuch kharabi hai'])}
+    ${pickOne('xb','Box aur bill?',['Dono hain','Sirf box','Sirf bill','Kuch nahi'])}
+    <textarea id="xn" maxlength="200" placeholder="Aur koi dikkat (battery, camera...)"></textarea>
+    <p><small>Ye details, aapka naam aur mobile is dukan ko dikhenge.</small></p><button id="xg">Rate poochho</button></details>`;
+    $('xg').onclick=async()=>{
+      const v=i=>$(i).value.trim();
+      if(!v('xp')||!v('xs')||!v('xa')||!v('xc')||!v('xb'))return alert('Saari details bharo');
+      $('xg').disabled=true;
+      try{await ref.set({phone:v('xp'),storage:v('xs'),age:v('xa'),cond:v('xc'),box:v('xb'),note:v('xn'),name:me.name,mobile:me.mobile,at:firebase.firestore.FieldValue.serverTimestamp()})}
+      catch(e){alert('Nahi gaya: '+e.message);if($('xg'))$('xg').disabled=false}
+    };
+  },e=>el.textContent='Load nahi hua: '+e.message);
+}
+async function home(){
+  const r=await db.collection('directory').where('active','==',true).get();
+  shops=r.docs.map(d=>({id:d.id,...d.data()}));cache={};
+  app.className='';
+  app.innerHTML=`<div class="top"><span>Namaste, <b>${esc(me.name)}</b></span><span><button id="ed">Details badlo</button> <button id="o">Logout</button></span></div>
+  <select id="shop"><option value="">Dukan chuno</option><option value="all">Sab dukanein</option>${shops.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>
+  <input id="q" placeholder="Phone ka naam"><input id="b" type="number" min="0" placeholder="Budget tak ₹">
+  <div id="ex"></div><div id="list" class="grid"></div><p><button id="mq">Is page ka QR banao</button></p><div id="qr"></div>`;
+  ['shop','q','b'].forEach(i=>$(i).oninput=run);
+  $('shop').oninput=()=>{run();exchange()};
+  $('list').onclick=e=>{const t=e.target.closest('[data-m]');if(t)book(t)};
+  const want=new URLSearchParams(location.search).get('shop');
+  if(shops.some(s=>s.id===want))$('shop').value=want;
+  $('mq').onclick=()=>{try{showQR($('qr'),location.href.split('#')[0],'grahak-qr')}catch(e){alert('QR nahi bana: '+e.message)}};
+  $('o').onclick=()=>auth.signOut();$('ed').onclick=()=>form(auth.currentUser,me);run();exchange();
+}
+auth.onAuthStateChanged(async u=>{
+  if(!u){if(stopEx){stopEx();stopEx=null}return loginScreen()}
+  try{
+    const d=await db.collection('leads').doc(u.uid).get();
+    if(!d.exists)return form(u);
+    me=d.data();await home();
+  }catch(e){fail(e)}
+});
+</script></body></html>
