@@ -7,7 +7,12 @@
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
 #print table{width:100%;border-collapse:collapse}#print td{padding:3px 0;vertical-align:top}#print td+td{text-align:right}#print h2{margin:0}}
-</style><style id="page"></style></head><body><div id="app">Load ho raha hai…</div><div id="print"></div>
+</style><style id="page"></style><style>
+.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}.tabs button{white-space:nowrap;background:var(--card);color:var(--ink);border-color:var(--line)}.tabs button.on{background:var(--brand);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats .c{margin:0;text-align:center;padding:10px}.stats b{display:block;font-size:1.4rem}
+summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.row button{margin:0;padding:8px 12px;font-size:.9rem}#joins:empty::after{content:"Koi nayi request nahi."}
+</style></head><body><div id="app">Load ho raha hai…</div><div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -43,13 +48,34 @@ async function newLogin(email,pass){
   const c=await sec.auth().createUserWithEmailAndPassword(email,pass);await sec.auth().signOut();return c.user.uid;
 }
 
+let tabNow='shops';const openCards=new Set();
+function showTab(k){tabNow=k;document.querySelectorAll('[data-sec]').forEach(e=>e.hidden=e.dataset.sec!==k);document.querySelectorAll('.tabs [data-i]').forEach(e=>e.className=e.dataset.i===k?'on':'')}
 function superShell(){
-  app.innerHTML=head()+`<h3>⚙️ Payment setting</h3><div class="c">${inp('cu','UPI ID, jaise 98xxxxxx@ybl')}${inp('cw','Admin WhatsApp (91 ke saath)','tel')}<button data-a="saveCfg">Save karo</button><p><small>UPI khali ho to nayi dukan bina payment ke request bhej sakti hai.</small></p></div><div id="joins"></div><h3>Grahak page QR</h3><div class="c">${btn('qr','','Grahak page QR')}${btn('qr','shop.html','Dukan login QR')}${btn('qr','admin.html','Super admin QR')}${btn('qr','register.html','Nayi dukan form QR')}<p><small>Har dukan ka grahak QR neeche us dukan ke "QR" button se banega.</small></p><div id="qr"></div></div><h3>Online rate (sab dukanon me turant)</h3><div class="c">${inp('mn','Naya phone naam')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mo','Online rate','number')}<button data-a="addModel">Phone jodo</button></div>
-  <div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>
-  <h3>Grahak (Gmail login wale)</h3>${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div><h3>➕ Dukan seedha jodo</h3><div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 ank)','tel')}${inp('sc','City')}${inp('sd','Pata')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Dukan jodo (30 din free)</button></div><h3>Dukanein</h3>${inp('sq','🔍 Naam, city ya mobile se dhoondo')}<select id="sf"><option value="">Sab dukanein</option><option value="on">Chalu</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">Plan nahi</option></select><p class="m" id="sn2"></p><div id="shops" class="grid"></div>`;
-  db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Setting load nahi hui, firestore.rules Publish karo: '+e.message));
+  const sec=(k,h)=>`<section data-sec="${k}">${h}</section>`;
+  app.innerHTML=head()+`<div class="stats" id="stats"></div><div class="tabs">${[['shops','🏪 Dukanein'],['req','🆕 Request'],['add','➕ Dukan jodo'],['rate','📱 Rate'],['leads','👥 Grahak'],['set','⚙️ Setting']].map(([k,l])=>btn('tab',k,l)).join('')}</div>`
+  +sec('shops',`${inp('sq','🔍 Naam, city ya mobile')}<select id="sf"><option value="">Sab dukanein</option><option value="on">Chalu</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">Plan nahi</option></select><p class="m" id="sn2"></p><div id="shops"></div>`)
+  +sec('req','<div id="joins"></div>')
+  +sec('add',`<div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 ank)','tel')}${inp('sc','City')}${inp('sd','Pata')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Dukan jodo (30 din free)</button></div>`)
+  +sec('rate',`<div class="c">${inp('mn','Naya phone naam')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mo','Online rate','number')}<button data-a="addModel">Phone jodo</button></div><div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>`)
+  +sec('leads',`${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div>`)
+  +sec('set',`<div class="c"><b>Payment setting</b>${inp('cu','UPI ID, jaise name@bank')}${inp('cw','Admin WhatsApp (91 ke saath)','tel')}<button data-a="saveCfg">Save karo</button></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Grahak page')}${btn('qr','shop.html','Dukan login')}${btn('qr','register.html','Nayi dukan form')}</div><div id="qr"></div></div>`);
+  showTab(tabNow);
+  db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Setting load nahi hui: '+e.message));
   watch(data,'dirs',db.collection('directory'));
   watch(subs,'models',db.collection('models'));watch(subs,'shops',db.collection('shops'));watch(subs,'joins',db.collection('joinRequests'));watch(subs,'leads',db.collection('leads'));$('lq').oninput=draw;$('sq').oninput=draw;$('sf').oninput=draw;
+}
+function shopCard(s,d,kind){
+  const date=t=>t&&t.toMillis()>Date.now()?t.toDate().toLocaleDateString('en-IN')+' tak':'khatam';
+  const label=kind==='trial'?'Free trial':kind==='none'?'Plan nahi':PLANS[kind].n,b=(a,v,l)=>btn(a,s.id+'|'+v,l);
+  const f=(id,v,ph)=>`<input id="${id}_${esc(s.id)}" value="${esc(v||'')}" placeholder="${ph}">`;
+  return `<details class="c" data-card="${esc(s.id)}" ${openCards.has(s.id)?'open':''}><summary><b>${esc(s.name)}</b> <span class="badge">${label}</span> ${s.active?'':'<span class="badge">BLOCK</span>'}<br><small>${esc(d.city||'City nahi')} · Wallet ${rs(s.wallet)}</small></summary>
+  <p>Plan: <b>${label}</b>${kind!=='trial'&&kind!=='none'?' ('+date(s.planTill)+')':''}<br>Free trial: ${date(s.trialTill)}<br>Salesman: ${s.team.length}<br>Mobile: ${esc(d.phone||'-')}<br>Pata: ${esc(d.addr||'-')}</p>
+  <div class="row">${btn('open',s.id,'📊 Dashboard kholo')}</div>
+  <b>Plan do (30 din)</b><div class="row">${Object.entries(PLANS).map(([k,p])=>b('givePlan',k,p.n+' ₹'+p.p)).join('')}</div>
+  <b>Free din do</b><div class="row">${[7,15,30].map(n=>b('giveDays',n,'+'+n+' din')).join('')}</div>
+  <b>Wallet me paisa</b><div class="row">${[450,850,1450].map(n=>b('addMoney',n,'+₹'+n)).join('')}${btn('money',s.id,'Dusri rakam')}</div>
+  <b>Details</b>${f('ic',d.city,'City')}${f('im',d.phone,'Mobile 91 ke saath')}${f('ia',d.addr,'Pata')}<div class="row">${btn('saveInfo',s.id,'Details save karo')}</div>
+  <b>Control</b><div class="row">${btn('delAllow',s.id,d.delAllowed?'Delivery band karo':'Delivery allow karo')}${btn('hide',s.id,s.hidePrice?'Rate dikhao':'Rate chhupao')}${btn('editShop',s.id,'Naam badlo')}${btn('pass',s.id,'Password reset')}${btn('qr2',s.id,'QR')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}</div></details>`;
 }
 
 function shopShell(){
@@ -123,9 +149,13 @@ function draw(){
     if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<h3>⏳ Rate baaki (${wait.length})</h3>`+wait.map(m=>`<div class="c"><b>${esc(label(m))}</b><br><small>${esc(m.reqBy||'Aapne joda')}</small><input type="number" placeholder="Online rate likho" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Galat entry hatao')}</div>`).join('')+'<h3>Baaki rate</h3>'+(D.models||[]).filter(m=>m.online).map(m=>`<div class="c">${esc(label(m))} <small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same hai ✓')}${btn('editModel',m.id,'Naam badlo')}${btn('delModel',m.id,'Hatao')}</div>`).join('');
     const sq=val('sq').toLowerCase(),sf=val('sf'),info=id=>(D.dirs||[]).find(x=>x.id===id)||{};
     const kind=s=>s.planTill?.toMillis()>Date.now()?s.plan:s.trialTill.toMillis()>Date.now()?'trial':'none';
-    const found=(D.shops||[]).filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
-    $('sn2').textContent=found.length+' dukan';
-    $('shops').innerHTML=found.map(s=>`<div class="c"><b>${esc(s.name)}</b> ${s.active?'':'(BLOCK)'}<br>Wallet <b>${rs(s.wallet)}</b> · ${s.team.length} login · ${s.trialTill.toMillis()>Date.now()?'Free trial':s.planTill?.toMillis()>Date.now()?PLANS[s.plan].n:'Plan nahi'}<br><small>${esc(info(s.id).city||'')} ${esc(info(s.id).phone||'')}</small><br>${btn('open',s.id,'Dashboard kholo')}${btn('editInfo',s.id,'City/mobile/pata')}${btn('setPlan',s.id,'Plan do')}${btn('editShop',s.id,'Naam badlo')}${btn('days',s.id,'Free din do')}${btn('pass',s.id,'Password reset')}${btn('qr',s.id,'QR')}${btn('money',s.id,'Paisa jodo')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}${btn('delAllow',s.id,(D.dirs||[]).find(x=>x.id===s.id)?.delAllowed?'Delivery band karo':'Delivery allow karo')}${btn('hide',s.id,s.hidePrice?'Grahak rate chalu karo':'Grahak se rate chhupao')}</div>`).join('');
+    const all=D.shops||[],found=all.filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
+    $('stats').innerHTML=[['Dukanein',all.length],['Paid plan',all.filter(s=>!['trial','none'].includes(kind(s))).length],['Free trial',all.filter(s=>kind(s)==='trial').length],['Request',(D.joins||[]).length],['Grahak',(D.leads||[]).length],['Total wallet',rs(all.reduce((a,s)=>a+(s.wallet||0),0))]].map(([l,v])=>`<div class="c"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('sn2').textContent=found.length+' dukan (kholne ke liye naam dabao)';
+    if(!(document.activeElement?.tagName==='INPUT'&&document.activeElement.closest('#shops'))){
+      $('shops').innerHTML=found.map(s=>shopCard(s,info(s.id),kind(s))).join('')||'<p>Koi dukan nahi.</p>';
+      document.querySelectorAll('[data-card]').forEach(e=>e.ontoggle=()=>openCards[e.open?'add':'delete'](e.dataset.card));
+    }
     const J=D.joins||[],used=x=>J.filter(j=>j.utr===x.utr).length>1||(D.shops||[]).some(s=>s.utr===x.utr);
     $('joins').innerHTML=J.length?`<h3>🆕 Nayi dukan ki request (${J.length})</h3>`+J.map(x=>`<div class="c"><b>${esc(x.shopName)}</b><br>${esc(x.owner)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.email)}<br>${esc(x.addr)}${x.lat!=null?` <a target="_blank" href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}">📍 Location dekho</a>`:''}${x.photo?`<img src="${esc(x.photo)}" alt="Dukan" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">`:''}<br>UTR: <b>${esc(x.utr)}</b>${used(x)?' <span class="err">⚠️ Ye UTR dobara aaya hai</span>':''}<br>${btn('approve',x.id,'Payment mila, dukan chalu karo')}${btn('reject',x.id,'Reject')}</div>`).join(''):'';
     const f=val('lq').toLowerCase(),L=(D.leads||[]).filter(x=>`${x.name} ${x.mobile} ${x.email}`.toLowerCase().includes(f));
@@ -271,6 +301,27 @@ const act={
     b.update(db.doc('shops/'+me.shopId),{wallet:S.wallet-p.p,plan:k,planTill});
     b.update(db.doc('directory/'+me.shopId),{plan:k,planTill,trialTill:S.trialTill});
     await b.commit();
+  },
+  tab:k=>showTab(k),
+  qr2:id=>{showTab('set');return act.qr(id)},
+  givePlan:async v=>{
+    const [id,k]=v.split('|');if(!confirm(PLANS[k].n+' plan 30 din ke liye dein? Dukan ke wallet se paisa nahi katega.'))return;
+    const cur=D.shops.find(x=>x.id===id),from=cur.plan===k?Math.max(Date.now(),cur.planTill?.toMillis()||0):Date.now();
+    const planTill=new Date(from+30*864e5),b=db.batch();
+    b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();alert('Plan lag gaya');
+  },
+  giveDays:async v=>{
+    const [id,n]=v.split('|');if(!confirm(n+' din free jodein?'))return;
+    const cur=D.shops.find(x=>x.id===id),trialTill=new Date(Math.max(Date.now(),cur.trialTill.toMillis())+n*864e5),b=db.batch();
+    b.update(db.doc('shops/'+id),{trialTill});b.update(db.doc('directory/'+id),{trialTill});await b.commit();
+  },
+  addMoney:async v=>{
+    const [id,n]=v.split('|'),amt=+n;if(!confirm('₹'+amt+' wallet me jodein?'))return;
+    const b=db.batch(),ref=db.doc('shops/'+id);
+    b.update(ref,{wallet:FV.increment(amt)});b.set(ref.collection('topups').doc(),{amt,at:FV.serverTimestamp()});await b.commit();
+  },
+  saveInfo:async id=>{
+    await db.doc('directory/'+id).update({city:val('ic_'+id),phone:val('im_'+id).replace(/\D/g,''),addr:val('ia_'+id)});alert('Save ho gaya');
   },
   csv:()=>{
     const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
