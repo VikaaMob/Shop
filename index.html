@@ -4,11 +4,11 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <meta name="description" content="New and used mobile phones from shops near you.">
-<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=31">
+<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=32">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
-.logo{font-size:1.25rem;font-weight:800;letter-spacing:-.02em}.logo{display:flex;align-items:center;gap:8px}.logo span{color:var(--sun)}
+.logo{display:flex;align-items:center;gap:8px;font-size:1.25rem;font-weight:800;letter-spacing:-.02em}.logo span{color:var(--sun)}
 .note{background:#fff0e3;color:#7a3600;font-size:.8rem;text-align:center;margin:0 -10px;padding:5px 10px}
 .search{position:sticky;top:0;z-index:3;background:var(--brand);margin:0 -10px;padding:6px 12px 10px}
 #q{margin:0;border:2px solid var(--sun);padding:11px 14px}
@@ -22,9 +22,9 @@ body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .shops{padding-bottom:4px}
 .shop{flex:0 0 136px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;background:#fff;border:1px solid var(--line);padding:6px;margin:0;font-weight:400;line-height:1.3}
 .shop.on{border:2px solid var(--sun);padding:5px}
-.shop .av{height:76px;border-radius:6px;background:#e9ecf3;display:grid;place-items:center;font-size:1.8rem;font-weight:800;color:var(--brand);overflow:hidden}.shop .av img{width:100%;height:100%;object-fit:cover}
+.shop .av{height:64px;border-radius:6px;background:#e9ecf3;display:grid;place-items:center;font-size:1.8rem;font-weight:800;color:var(--brand);overflow:hidden}.shop .av img{width:100%;height:100%;object-fit:cover}
 .shop b,.shop small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shop b{font-size:.85rem}.shop small{font-size:.75rem}
-.bar,.flt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bar>*,.flt>*{margin:0;min-width:0}
+.bar,.flt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bar{grid-template-columns:1fr;margin-top:6px}.bar>*,.flt>*{margin:0;min-width:0}
 .seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;background:#fff;border-color:var(--line)}.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 details>summary{cursor:pointer;padding:8px 0;font-weight:600}
 #list{grid-template-columns:repeat(auto-fill,minmax(min(46%,210px),1fr));gap:8px}
@@ -40,32 +40,28 @@ details>summary{cursor:pointer;padding:8px 0;font-weight:600}
 .p .act{margin-top:auto;padding-top:6px}
 .p .links{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.8rem}
 .tag{align-self:flex-start;background:#e7f5ee;color:var(--ok);border-radius:4px;padding:0 7px;font-size:.68rem;font-weight:800}.tag.old{background:#fdeede;color:#9a4b00}
-.same{background:linear-gradient(100deg,var(--sun),var(--sun2));color:#17130a;border-radius:10px;padding:12px 14px;margin:10px 0 0}.same b{display:block;font-size:1.25rem}.same small{display:block;color:#17130a}.sd{margin-top:2px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;gap:0;background:#fff;border-top:1px solid var(--line);padding:2px 8px calc(2px + env(safe-area-inset-bottom,0px));justify-content:center}
-.nav button{border:0;background:none;max-width:200px;margin:0;color:var(--mute);border-top:3px solid transparent;border-radius:0}.nav button.on{color:var(--brand);border-top-color:var(--sun)}
+.nav button{border:0;background:none;max-width:200px;margin:0;color:var(--mute);border-top:3px solid transparent;border-radius:0}.nav button.on{background:#fff;color:var(--brand);border-top-color:var(--sun)}
 .who{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}.who button{background:#fff;border-color:var(--line);font-size:.8rem;min-height:34px;padding:4px 12px;margin:0}
 .sk{height:260px;border-radius:10px;background:#fff;animation:sk 1s ease-in-out infinite alternate}@keyframes sk{to{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
 dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;padding:16px}dialog::backdrop{background:#0008}dialog button{width:100%}
 .go{background:var(--sun)}
-.nav button.on{background:#fff;color:var(--brand)}
-#shop{display:none}.bar{grid-template-columns:1fr;margin-top:6px}
-.same{padding:8px 14px}.same b{font-size:1.05rem}
-.shop .av{height:64px}
-.hdr button{font-size:.8rem;min-height:34px;padding:4px 12px;margin:0;border-radius:99px}
+#shop{display:none}.hdr button{font-size:.8rem;min-height:34px;padding:4px 12px;margin:0;border-radius:99px}
 .p{transition:box-shadow .15s}.shop{border-radius:14px}
 @media(min-width:800px){.bar{max-width:420px}}
 .flag{font-style:normal;font-weight:700;background:#e0245e;color:#fff;border:0;border-radius:4px;padding:1px 7px;font-size:.72rem}
 .p button.flag{align-self:flex-start;width:auto;min-height:0;border-radius:4px;padding:2px 8px;margin:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.welcome{background:var(--brand);color:#fff;border-radius:18px;padding:22px 20px;max-width:440px;margin:16px auto 0}.welcome h1{font-size:1.7rem;line-height:1.2;margin:0 0 8px}.welcome p{margin:0;color:#dbe6ff}.welcome+.box{margin-top:10px}
 </style></head><body>
-<header class="hdr"><div class="logo"><img src="logo.svg?v=16" alt="" width="34" height="34">Vikaa<span>Tech</span> Store</div><div data-install></div></header>
+<header class="hdr"><div class="logo"><img src="logo.svg?v=16" alt="" width="34" height="34"><b>Vikaa<span>Tech</span> Store</b></div><div data-install></div></header>
 <div id="ads"></div>
 <div id="app" class="c box">Loading…</div>
 <p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="qr.js?v=15"></script>
+<script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
 <script>
@@ -97,6 +93,7 @@ const fail=e=>box(`<p class="err">Could not load: ${esc(e.message)}</p><button o
 
 function loginScreen(){
   box(`<h3>Log in with Google</h3><p class="m">Log in once. It opens automatically next time.</p><button id="g">Continue with Google</button><p class="err" id="er" role="alert"></p>`);
+  $('er').closest('.box').insertAdjacentHTML('beforebegin','<div class="welcome"><h1>Your local mobile market, on your phone</h1><p>Compare prices from shops near you, then ask or reserve.</p></div>');
   $('g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{
     $('er').textContent=e.code==='auth/popup-closed-by-user'?'Login window was closed. Tap again.':'Login failed. Open the link in Chrome. ('+e.code+')';
   });
@@ -139,7 +136,7 @@ async function draw(){
   const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.company||""} ${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' phones found';
-  $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (purana)':p.ram+'/'+p.rom+' GB'),dl=isOld?null:deliv(p.s),del=!!dl;return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:phBox(p.id)}
+  $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (used)':p.ram+'/'+p.rom+' GB'),dl=isOld?null:deliv(p.s),del=!!dl;return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:phBox(p.id)}
   <span class="tag${isOld?' old':''}">${isOld?'USED':'NEW'}</span>${p.s.off?`<button class="flag" data-of="1">🎁 Offer: ${esc(p.s.off)}</button>`:''}<b class="nm">${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>
   <span class="pr">${p.price?'₹'+Number(p.price).toLocaleString('en-IN'):'Ask for price'}</span>${rating(p.s)}<small>🏪 <b>${esc(p.s.name)}</b>${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small>
   <div class="act"><div class="links">${maps(p.s)}${contact(p.s,n+' is it available?')}</div>

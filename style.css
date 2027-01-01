@@ -3,9 +3,9 @@
 html{-webkit-text-size-adjust:100%}
 body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);max-width:1200px;margin:auto;padding:12px}
 h2,h3{line-height:1.25;margin:16px 0 8px}
-h2{background:var(--brand);color:#fff;padding:14px 16px;border-radius:10px;border-bottom:3px solid var(--sun);font-size:1.25rem}
+h2{background:linear-gradient(115deg,var(--brand),#1550c4);color:#fff;padding:14px 16px;border-radius:10px;border-bottom:3px solid var(--sun);font-size:1.25rem}
 h3{font-size:1.08rem}
-input,select,textarea,button{font:inherit;font-size:16px;padding:10px 13px;margin:4px 0;border-radius:8px;border:1px solid #c9ced8;background:var(--card);color:var(--ink);max-width:100%}
+input,select,textarea,button{font:inherit;font-size:16px;padding:10px 13px;margin:4px 0;border-radius:10px;border:1px solid #c9ced8;background:var(--card);color:var(--ink);max-width:100%}
 input,select,textarea{width:100%}
 input[type=radio],input[type=checkbox]{width:auto}
 button{background:var(--sun);border-color:#ee7412;color:#17130a;font-weight:600;cursor:pointer;min-height:42px}
@@ -13,7 +13,7 @@ button:hover{filter:brightness(1.04)}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
 a{color:var(--link);font-weight:600}
-.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0;overflow-wrap:anywhere}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px #0b2f7a0d;padding:14px;margin:10px 0;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.grid .c{margin:0}
 .box{max-width:440px;margin:24px auto;box-shadow:0 2px 12px #0000000f}.box>button{width:100%}
 small,.m{color:var(--mute)}
@@ -25,10 +25,6 @@ small,.m{color:var(--mute)}
 section #list,section #sales{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;align-items:start}
 section #list>.c,section #sales>.c{margin:0}
 @media print{body>p,[data-install]{display:none!important}h2{background:none;color:#000;border:0;padding:0}}
-/* v15 theme */
-h2{background:linear-gradient(115deg,var(--brand),#1550c4)}
-.c{border-radius:14px;box-shadow:0 1px 3px #0b2f7a0d}
-input,select,textarea,button{border-radius:10px}
 button{transition:transform .1s}button:active:not(:disabled){transform:scale(.97)}
 img{max-width:100%}
 #list>.c{content-visibility:auto;contain-intrinsic-size:auto 340px}

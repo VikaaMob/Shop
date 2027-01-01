@@ -28,7 +28,7 @@ const phGet=(id,v)=>phc[id+'|'+v]||(phc[id+'|'+v]=db.doc('modelPhotos/'+id).get(
 const phSeen=new IntersectionObserver(list=>list.forEach(async x=>{
   if(!x.isIntersecting)return;const el=x.target;phSeen.unobserve(el);
   const src=await phGet(el.dataset.ph,el.dataset.v);if(!src)return;
-  const img=new Image();img.src=src;img.alt='Phone ki photo';img.decoding='async';el.replaceChildren(img);
+  const img=new Image();img.src=src;img.alt='Phone photo';img.decoding='async';el.replaceChildren(img);
 }),{rootMargin:'200px'});
 new MutationObserver(()=>document.querySelectorAll('[data-ph]:not([data-on])').forEach(el=>{el.dataset.on=1;phSeen.observe(el)})).observe(document.body,{childList:true,subtree:true});
 async function savePhoto(id,file){

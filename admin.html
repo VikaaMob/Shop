@@ -3,7 +3,7 @@
 <meta charset="utf-8"><script src="lang.js?v=30"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -18,7 +18,7 @@ summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qr.js?v=15"></script>
+<script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="pro.js?v=17"></script>
 <script>
@@ -126,7 +126,7 @@ function addPay(x,up){
 function drawOrders(){
   if(!$('olist'))return;
   const o=[...(D.ords||[])].sort((a,b)=>(b.at?.toMillis()||0)-(a.at?.toMillis()||0)),fresh=o.filter(x=>x.status==='new').length;
-  const tb=document.querySelector('.tabs [data-i="ord"]');if(tb)tb.textContent='🛵 Orders'+(fresh?' ('+fresh+' naye)':'');
+  const tb=document.querySelector('.tabs [data-i="ord"]');if(tb)tb.textContent='🛵 Orders'+(fresh?' ('+fresh+' new)':'');
   const map=(a,b,l)=>a!=null?`<a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${Number(a)},${Number(b)}">${l}</a>`:'';
   $('olist').innerHTML=o.map(x=>{const s=(D.dirs||[]).find(d=>d.id===x.shop)||{},next={new:['accepted','Accept'],accepted:['sent','Mark dispatched'],sent:['done','Delivered']}[x.status];
     return `<div class="c"><b>${esc(x.phone)}</b> · ${OS[x.status]||''}<br>Phone: ${x.price?rs(x.price):'ask price'}<br>Delivery: ${!x.fee&&x.km>40?'<b>set the charge</b>':rs(x.fee)}${x.extra?`<br>${esc(x.extraName||'Extra charge')}: ${rs(x.extra)}`:''}${x.price&&(x.fee||x.km<=40)?`<br><b>Total: ${rs(x.price+x.fee+x.extra)}</b>`:''}<br>Payment: ${x.pay==='upi'?(x.paid?'UPI ✅ received':x.utr?'UPI, UTR <b>'+esc(x.utr)+'</b> (check in bank app)<br>'+btn('payOk',x.id,'Payment received')+btn('payNo',x.id,'UTR wrong'):'UPI, not paid yet'):'Cash on delivery'}<hr>Customer: ${esc(x.name)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.addr)} (${Number(x.km).toFixed(1)} km)<br>${map(x.lat,x.lng,'📍 Directions to customer')}<hr>Delivery by: <b>${x.by==='shop'?'By shop':'VikaaTech'}</b><br>Shop: ${esc(x.shopName)}${s.phone?` · <a href="tel:+${esc(s.phone)}">Call</a>`:''}<br>${map(s.lat,s.lng,'📍 Directions to shop')}<br>${['new','accepted'].includes(x.status)?btn('ordFee',x.id,'Change charge'):''}${x.status==='done'&&x.by!=='shop'&&!x.payAdded?btn('mkPay',x.id,'Add shop payment')+' ':''}${next?btn('ordSet',x.id+'|'+next[0],next[1])+btn('ordSet',x.id+'|rejected','Decline'):btn('ordRemove',x.id,'Remove')}</div>`}).join('')||'<p>No orders.</p>';
@@ -184,7 +184,7 @@ const olds=()=>db.collection('public').doc(me.shopId).collection('old');
 const offers=()=>db.collection('public').doc(me.shopId).collection('offers');
 function drawDel(){
   const o=D.orders||[],when=x=>x.at?x.at.toMillis():0;
-  const tb=document.querySelector('.tabs [data-i="order"]'),fresh=o.filter(x=>x.status==='new').length;if(tb)tb.textContent='🛵 Orders'+(fresh?' ('+fresh+' naye)':'');
+  const tb=document.querySelector('.tabs [data-i="order"]'),fresh=o.filter(x=>x.status==='new').length;if(tb)tb.textContent='🛵 Orders'+(fresh?' ('+fresh+' new)':'');
   $('orders').innerHTML=o.length?`<h3>🛵 Delivery orders (${o.length})</h3>`+[...o].sort((a,b)=>when(b)-when(a)).map(x=>`<div class="c"><b>${esc(x.phone)}</b> · ${OS[x.status]||''}<br>${x.price?rs(x.price):'Price to be told'} + delivery ${rs(x.fee)}${x.price?' = <b>'+rs(x.price+x.fee)+'</b>':''}<br>Payment: <b>${x.pay==='upi'?'UPI (money goes to VikaaTech, confirm with admin)':'Cash on delivery'}</b><br>Name: ${esc(x.name)}<br>Mobile: <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>Address: ${esc(x.addr)}<br>Location: ${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)} (${Number(x.km).toFixed(1)} km)<br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${Number(x.lat)},${Number(x.lng)}">📍 Directions</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent(S.name+': '+x.phone+' order - '+OS[x.status])}">WhatsApp</a><br>${x.status==='new'?btn('ordAccept',x.id,'Accept')+btn('ordReject',x.id,'Decline'):''}${x.status==='accepted'?btn('ordSent',x.id,'Mark dispatched')+btn('ordReject',x.id,'Cancel'):''}${x.status==='sent'?btn('ordDone',x.id,'Delivered')+btn('ordReject',x.id,'Returned'):''}</div>`).join(''):me.role==='owner'?'<p class="m">No orders yet.</p>':'';
   if(me.role!=='owner'||!D.dir)return;
   const d=D.dir;
