@@ -18,6 +18,7 @@
 const ADMIN_PAGE=true;
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
+db.doc('config/app').get().then(d=>{const c=d.data()||{};if(c.wa)ADMIN_WA=c.wa;if(c.upi)UPI_ID=c.upi}).catch(()=>{});
 const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const rs=v=>'₹'+Number(v||0).toLocaleString('en-IN');
 const run=async f=>{try{await f()}catch(e){alert(e.message)}};
@@ -43,11 +44,12 @@ async function newLogin(email,pass){
 }
 
 function superShell(){
-  app.innerHTML=head()+`<div id="joins"></div><h3>Grahak page QR</h3><div class="c">${btn('qr','','Grahak page QR')}${btn('qr','shop.html','Dukan login QR')}${btn('qr','admin.html','Super admin QR')}${btn('qr','register.html','Nayi dukan form QR')}<p><small>Har dukan ka grahak QR neeche us dukan ke "QR" button se banega.</small></p><div id="qr"></div></div><h3>Online rate (sab dukanon me turant)</h3><div class="c">${inp('mn','Naya phone naam')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mo','Online rate','number')}<button data-a="addModel">Phone jodo</button></div>
+  app.innerHTML=head()+`<h3>⚙️ Payment setting</h3><div class="c">${inp('cu','UPI ID, jaise 98xxxxxx@ybl')}${inp('cw','Admin WhatsApp (91 ke saath)','tel')}<button data-a="saveCfg">Save karo</button><p><small>UPI khali ho to nayi dukan bina payment ke request bhej sakti hai.</small></p></div><div id="joins"></div><h3>Grahak page QR</h3><div class="c">${btn('qr','','Grahak page QR')}${btn('qr','shop.html','Dukan login QR')}${btn('qr','admin.html','Super admin QR')}${btn('qr','register.html','Nayi dukan form QR')}<p><small>Har dukan ka grahak QR neeche us dukan ke "QR" button se banega.</small></p><div id="qr"></div></div><h3>Online rate (sab dukanon me turant)</h3><div class="c">${inp('mn','Naya phone naam')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mo','Online rate','number')}<button data-a="addModel">Phone jodo</button></div>
   <div id="rates"></div><button data-a="saveRates">Badle hue rate save karo</button>
-  <h3>Grahak (Gmail login wale)</h3>${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div><h3>Dukanein</h3><div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}<button data-a="addShop">Dukan jodo (30 din free)</button></div><div id="shops"></div>`;
+  <h3>Grahak (Gmail login wale)</h3>${inp('lq','Naam, mobile ya Gmail se dhoondo')}<button data-a="csv">Excel (CSV) download</button><div id="leads" class="grid"></div><h3>➕ Dukan seedha jodo</h3><div class="c">${inp('sn','Dukan naam')}${inp('on','Malik naam')}${inp('se','Malik email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 ank)','tel')}${inp('sc','City')}${inp('sd','Pata')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Dukan jodo (30 din free)</button></div><h3>Dukanein</h3>${inp('sq','🔍 Naam, city ya mobile se dhoondo')}<select id="sf"><option value="">Sab dukanein</option><option value="on">Chalu</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">Plan nahi</option></select><p class="m" id="sn2"></p><div id="shops" class="grid"></div>`;
+  db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Setting load nahi hui, firestore.rules Publish karo: '+e.message));
   watch(data,'dirs',db.collection('directory'));
-  watch(subs,'models',db.collection('models'));watch(subs,'shops',db.collection('shops'));watch(subs,'joins',db.collection('joinRequests'));watch(subs,'leads',db.collection('leads'));$('lq').oninput=draw;
+  watch(subs,'models',db.collection('models'));watch(subs,'shops',db.collection('shops'));watch(subs,'joins',db.collection('joinRequests'));watch(subs,'leads',db.collection('leads'));$('lq').oninput=draw;$('sq').oninput=draw;$('sf').oninput=draw;
 }
 
 function shopShell(){
@@ -119,7 +121,11 @@ function draw(){
     if(!$('rates'))return;
     const wait=(D.models||[]).filter(m=>!m.online);
     if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<h3>⏳ Rate baaki (${wait.length})</h3>`+wait.map(m=>`<div class="c"><b>${esc(label(m))}</b><br><small>${esc(m.reqBy||'Aapne joda')}</small><input type="number" placeholder="Online rate likho" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Galat entry hatao')}</div>`).join('')+'<h3>Baaki rate</h3>'+(D.models||[]).filter(m=>m.online).map(m=>`<div class="c">${esc(label(m))} <small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same hai ✓')}${btn('editModel',m.id,'Naam badlo')}${btn('delModel',m.id,'Hatao')}</div>`).join('');
-    $('shops').innerHTML=(D.shops||[]).map(s=>`<div class="c"><b>${esc(s.name)}</b> ${s.active?'':'(BLOCK)'}<br>Wallet <b>${rs(s.wallet)}</b> · ${s.team.length} login · ${s.trialTill.toMillis()>Date.now()?'Free trial':s.planTill?.toMillis()>Date.now()?PLANS[s.plan].n:'Plan nahi'}<br>${btn('open',s.id,'Dashboard kholo')}${btn('editShop',s.id,'Naam badlo')}${btn('days',s.id,'Free din do')}${btn('pass',s.id,'Password reset')}${btn('qr',s.id,'QR')}${btn('money',s.id,'Paisa jodo')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}${btn('delAllow',s.id,(D.dirs||[]).find(x=>x.id===s.id)?.delAllowed?'Delivery band karo':'Delivery allow karo')}${btn('hide',s.id,s.hidePrice?'Grahak rate chalu karo':'Grahak se rate chhupao')}</div>`).join('');
+    const sq=val('sq').toLowerCase(),sf=val('sf'),info=id=>(D.dirs||[]).find(x=>x.id===id)||{};
+    const kind=s=>s.planTill?.toMillis()>Date.now()?s.plan:s.trialTill.toMillis()>Date.now()?'trial':'none';
+    const found=(D.shops||[]).filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
+    $('sn2').textContent=found.length+' dukan';
+    $('shops').innerHTML=found.map(s=>`<div class="c"><b>${esc(s.name)}</b> ${s.active?'':'(BLOCK)'}<br>Wallet <b>${rs(s.wallet)}</b> · ${s.team.length} login · ${s.trialTill.toMillis()>Date.now()?'Free trial':s.planTill?.toMillis()>Date.now()?PLANS[s.plan].n:'Plan nahi'}<br><small>${esc(info(s.id).city||'')} ${esc(info(s.id).phone||'')}</small><br>${btn('open',s.id,'Dashboard kholo')}${btn('editInfo',s.id,'City/mobile/pata')}${btn('setPlan',s.id,'Plan do')}${btn('editShop',s.id,'Naam badlo')}${btn('days',s.id,'Free din do')}${btn('pass',s.id,'Password reset')}${btn('qr',s.id,'QR')}${btn('money',s.id,'Paisa jodo')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}${btn('delAllow',s.id,(D.dirs||[]).find(x=>x.id===s.id)?.delAllowed?'Delivery band karo':'Delivery allow karo')}${btn('hide',s.id,s.hidePrice?'Grahak rate chalu karo':'Grahak se rate chhupao')}</div>`).join('');
     const J=D.joins||[],used=x=>J.filter(j=>j.utr===x.utr).length>1||(D.shops||[]).some(s=>s.utr===x.utr);
     $('joins').innerHTML=J.length?`<h3>🆕 Nayi dukan ki request (${J.length})</h3>`+J.map(x=>`<div class="c"><b>${esc(x.shopName)}</b><br>${esc(x.owner)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.email)}<br>${esc(x.addr)}${x.lat!=null?` <a target="_blank" href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}">📍 Location dekho</a>`:''}${x.photo?`<img src="${esc(x.photo)}" alt="Dukan" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">`:''}<br>UTR: <b>${esc(x.utr)}</b>${used(x)?' <span class="err">⚠️ Ye UTR dobara aaya hai</span>':''}<br>${btn('approve',x.id,'Payment mila, dukan chalu karo')}${btn('reject',x.id,'Reject')}</div>`).join(''):'';
     const f=val('lq').toLowerCase(),L=(D.leads||[]).filter(x=>`${x.name} ${x.mobile} ${x.email}`.toLowerCase().includes(f));
@@ -296,12 +302,32 @@ const act={
   same:id=>db.doc('models/'+id).update({onlineAt:Date.now()}),
   addShop:async()=>{
     if(!val('sn')||!val('on'))throw Error('Naam bharo');
-    const id=await newLogin(val('se'),val('sp')),b=db.batch();
+    const m=val('sm');if(m&&!/^[6-9]\d{9}$/.test(m))throw Error('Mobile 10 ank ka likho');
+    const id=await newLogin(val('se'),val('sp')),b=db.batch(),wallet=Math.max(0,+val('sw')||0);
     const trialTill=new Date(Date.now()+30*864e5);
-    b.set(db.doc('shops/'+id),{name:val('sn'),active:true,wallet:0,team:[],trialTill});
+    b.set(db.doc('shops/'+id),{name:val('sn'),active:true,wallet,team:[],trialTill});
     b.set(db.doc('users/'+id),{email:val('se'),role:'owner',shopId:id,name:val('on'),active:true});
-    b.set(db.doc('directory/'+id),{name:val('sn'),addr:'',phone:'',active:true,trialTill});
-    await b.commit();['sn','on','se','sp'].forEach(i=>$(i).value='');
+    b.set(db.doc('directory/'+id),{name:val('sn'),addr:val('sd'),city:val('sc'),phone:m?'91'+m:'',active:true,trialTill});
+    await b.commit();['sn','on','se','sp','sm','sc','sd','sw'].forEach(i=>$(i).value='');alert('Dukan jud gayi. Isi email aur password se dukan login karo.');
+  },
+  saveCfg:async()=>{
+    const upi=val('cu'),wa=val('cw').replace(/\D/g,'');
+    if(upi&&!/^[\w.\-]+@[\w.\-]+$/.test(upi))throw Error('UPI ID sahi likho, jaise name@bank');
+    await db.doc('config/app').set({upi,wa});UPI_ID=upi;if(wa)ADMIN_WA=wa;alert('Save ho gaya');
+  },
+  setPlan:async id=>{
+    const k=(prompt('Plan likho: basic, premium ya business','basic')||'').trim().toLowerCase();if(!k)return;
+    if(!PLANS[k])throw Error('basic, premium ya business hi likho');
+    const n=+prompt('Kitne din?','30');if(!(n>0))return;
+    const planTill=new Date(Date.now()+n*864e5),b=db.batch();
+    b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();
+  },
+  editInfo:async id=>{
+    const d=(D.dirs||[]).find(x=>x.id===id)||{};
+    const city=prompt('City',d.city||'');if(city===null)return;
+    const phone=prompt('Mobile (91 ke saath)',d.phone||'');if(phone===null)return;
+    const addr=prompt('Pata',d.addr||'');if(addr===null)return;
+    await db.doc('directory/'+id).update({city:city.trim(),phone:phone.replace(/\D/g,''),addr:addr.trim()});
   },
   money:async id=>{
     const amt=+prompt('Kitne ₹ jodne hain? (galti sudhaarne ke liye minus)');if(!amt)return;
@@ -358,12 +384,14 @@ const act={
   delEx:id=>{if(confirm('Ye sawaal hata dein?'))return col('exchange').doc(id).delete()},
   approve:id=>{
     const x=D.joins.find(j=>j.id===id);
-    if(!confirm('Kya bank/UPI app me ₹'+JOIN_FEE+' (UTR '+x.utr+') aa gaye hain?'))return;
+    const free=/^0{12}$/.test(x.utr);
+    const ans=prompt(free?'Is request me payment nahi hai. Wallet me kitne ₹ dene hain?':'Bank me UTR '+x.utr+' ka paisa check karo. Wallet me kitne ₹ dene hain?',free?0:JOIN_FEE);
+    if(ans===null)return;const amt=Math.max(0,+ans||0);
     const b=db.batch(),trialTill=new Date(Date.now()+30*864e5);
-    b.set(db.doc('shops/'+id),{name:x.shopName,active:true,wallet:JOIN_FEE,team:[],trialTill,fee:JOIN_FEE,utr:x.utr});
+    b.set(db.doc('shops/'+id),{name:x.shopName,active:true,wallet:amt,team:[],trialTill,fee:free?0:JOIN_FEE,utr:x.utr});
     b.set(db.doc('users/'+id),{email:x.email,role:'owner',shopId:id,name:x.owner,active:true});
     b.set(db.doc('directory/'+id),{name:x.shopName,addr:x.addr,city:x.city||'',phone:'91'+x.mobile,active:true,trialTill,...(x.photo?{photo:x.photo}:{}),...(x.lat!=null?{lat:x.lat,lng:x.lng}:{})});
-    b.set(db.doc('shops/'+id).collection('topups').doc(),{amt:JOIN_FEE,at:FV.serverTimestamp()});
+    b.set(db.doc('shops/'+id).collection('topups').doc(),{amt,at:FV.serverTimestamp()});
     b.delete(db.doc('joinRequests/'+id));return b.commit();
   },
   reject:id=>{if(confirm('Request hata dein? Payment aaya ho to pehle paisa wapas karo.'))return db.doc('joinRequests/'+id).delete()},

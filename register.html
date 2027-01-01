@@ -13,7 +13,7 @@
   <input id="city" maxlength="40" placeholder="City / shahar">
   <input id="ad" maxlength="200" placeholder="Dukan ka pata (ya neeche se location lo)">
   <button id="lc" type="button">📍 Dukan ki location lo</button> <small id="ls">Dukan ke andar ho tabhi dabao.</small>
-  <p>Dukan ki photo<input id="ph" type="file" accept="image/*"></p><img id="pv" alt="Dukan ki photo" hidden style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">
+  <p>Dukan ki photo (optional)<input id="ph" type="file" accept="image/*"></p><img id="pv" alt="Dukan ki photo" hidden style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">
   <h3>2. Login banao</h3>
   <input id="em" type="email" placeholder="Email" autocomplete="username">
   <input id="pw" type="password" placeholder="Password (6 ya zyada)" autocomplete="new-password">
@@ -34,11 +34,16 @@ const fb=firebase.initializeApp(cfg,'reg'),auth=fb.auth(),db=fb.firestore();
 const $=i=>document.getElementById(i),v=i=>$(i).value.trim();
 $('fee').textContent='₹'+JOIN_FEE;$('old').textContent='₹'+OLD_FEE;
 $('plans').innerHTML='<small>Monthly plan: '+Object.values(PLANS).map(p=>`<br><b>${p.n} ₹${p.p}</b> - ${p.d}`).join('')+'<br>Pehla mahina: sab suvidha aur 1 salesman free<br>Extra salesman: ₹10 per login din</small>';
+$('go').disabled=true;
+let free=false;
+db.doc('config/app').get().then(d=>{const c=d.data()||{};if(c.upi)UPI_ID=c.upi}).catch(()=>{}).then(()=>{
+$('go').disabled=false;
 if(UPI_ID){
   const url='upi://pay?pa='+encodeURIComponent(UPI_ID)+'&pn=Mobile%20Dukan&am='+JOIN_FEE+'&cu=INR';
   $('pay').innerHTML=`<p><a id="ul">UPI app se ₹${JOIN_FEE} bhejo</a></p><div id="qr"></div>`;$('ul').href=url;
   try{showQR($('qr'),url,'payment-qr')}catch(e){$('qr').textContent='UPI ID: '+UPI_ID}
-}else{$('pay').textContent='Payment abhi chalu nahi hai. Admin se sampark karo.';$('go').disabled=true}
+}else{free=true;$('ut').hidden=true;$('pay').textContent='Abhi payment nahi dena hai. Seedha request bhejo.'}
+});
 let geo=null,photo='';
 $('lc').onclick=()=>{
   if(!navigator.geolocation)return $('ls').textContent='Location nahi milti, pata likho.';
@@ -55,16 +60,15 @@ $('go').onclick=async()=>{
   if(!v('sn')||!v('on'))return say('Dukan ka naam aur malik ka naam bharo.');
   if(!v('city'))return say('City likho.');
   if(!v('ad')&&!geo)return say('Pata likho ya location lo.');
-  if(!photo)return say('Dukan ki photo lagao.');
   if(!/^[6-9]\d{9}$/.test(v('mo')))return say('Sahi 10 ank ka mobile number likho.');
   if(!v('em')||$('pw').value.length<6)return say('Email aur 6 ya zyada akshar ka password bharo.');
-  if(!/^\d{12}$/.test(v('ut')))return say('Payment ke baad 12 ank ka UTR number likho.');
+  if(!free&&!/^\d{12}$/.test(v('ut')))return say('Payment ke baad 12 ank ka UTR number likho.');
   $('go').disabled=true;
   try{
     let c;
     try{c=await auth.createUserWithEmailAndPassword(v('em'),$('pw').value)}
     catch(e){if(e.code!=='auth/email-already-in-use')throw e;c=await auth.signInWithEmailAndPassword(v('em'),$('pw').value)}
-    await db.collection('joinRequests').doc(c.user.uid).set({shopName:v('sn'),owner:v('on'),mobile:v('mo'),addr:v('ad'),city:v('city'),email:c.user.email,utr:v('ut'),photo,...geo,at:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection('joinRequests').doc(c.user.uid).set({shopName:v('sn'),owner:v('on'),mobile:v('mo'),addr:v('ad'),city:v('city'),email:c.user.email,utr:free?'000000000000':v('ut'),...(photo?{photo}:{}),...geo,at:firebase.firestore.FieldValue.serverTimestamp()});
     await auth.signOut();
     $('app').innerHTML='<h3>Request mil gayi</h3><p>Admin payment check karke dukan chalu karega. Uske baad isi email aur password se <a href="shop.html">dukan login</a> karo.</p>';
   }catch(e){say('Request nahi gayi: '+e.message);$('go').disabled=false}

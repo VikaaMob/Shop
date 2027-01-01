@@ -45,13 +45,14 @@ service cloud.firestore {
   function owner(s){ return inShop(s) && u().role=='owner'; }
   // super admin: har cheez par poora control
   match /{document=**} { allow read, write: if sup(); }
+  match /config/app { allow read: if true; }
   match /joinRequests/{id} {
    allow read: if request.auth!=null && request.auth.uid==id;
    allow create, update: if request.auth!=null && request.auth.uid==id && !known()
      && request.auth.token.firebase.sign_in_provider=='password'
      && request.resource.data.keys().hasOnly(['shopName','owner','mobile','addr','email','utr','at','photo','lat','lng','city'])
      && request.resource.data.get('city','') is string && request.resource.data.get('city','').size()<=40
-     && request.resource.data.photo is string && request.resource.data.photo.size()<=300000 && request.resource.data.photo.matches('^data:image/jpeg;base64,.*')
+     && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size()<=300000 && request.resource.data.photo.matches('^data:image/jpeg;base64,.*')))
      && request.resource.data.get('lat',0) is number && request.resource.data.get('lng',0) is number
      && request.resource.data.email==request.auth.token.email
      && request.resource.data.shopName is string && request.resource.data.shopName.size()>0 && request.resource.data.shopName.size()<=60
