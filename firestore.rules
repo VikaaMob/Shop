@@ -45,7 +45,7 @@ service cloud.firestore {
   match /{document=**} { allow read, write: if sup(); }
   match /config/app { allow read: if true; }
   match /shopOffers/{offerId} {
-   allow read: if request.auth!=null && (sup() || (resource.data.active==true && (resource.data.get('target','all')=='all' || resource.data.get('target','all')==shop(u().shopId).get('plan',''))));
+   allow read: if request.auth!=null && (sup() || (resource.data.active==true && (resource.data.target=='all' || resource.data.target==shop(u().shopId).get('plan',''))));
    allow create, update, delete: if sup();
   }
   match /shopEvents/{eventId} {
