@@ -28,3 +28,27 @@ Ad ya to jode hue phone ka ho, ya usme https link ho. Bina dono wale purane ad g
 - Shop listings continue to publish through the existing public shop sync. Shop owners cannot edit master mobile names, photos or online reference prices.
 - Admin's existing shop management controls (create, edit/rename, block/unblock, plan controls and delete) are retained.
 - Existing Firestore project and collections are retained; deploy the updated `firestore.rules` with Firebase CLI before publishing this version.
+
+
+## V21 update — customer shopping + live salesman stock
+- Customer home now has quick budget chips (under ₹10,000, ₹10,000–₹12,000, ₹12,000–₹15,000, ₹15,000–₹20,000) alongside detailed min/max, RAM, storage and sort filters.
+- Shop and salesman dashboard has live shared shop inventory with model search, min/max budget, RAM and storage filters, model count and total matching units. Sales remain recorded against the signed-in salesman's UID.
+- Super Admin > Settings can globally enable/disable shop purchase-cost entry and visibility. When disabled, the shop owner UI hides purchase-cost/profit and Firestore rules deny owner reads/writes to cost records. Existing records are retained.
+- Deploy the updated `firestore.rules` to Firebase before publishing the updated site. Upload all changed files, including `admin.html`, `index.html`, `shop.html`, `pro.js`, `style.css`, `sw.js`, and `README.md`.
+
+## V22 additions
+- Super Admin: Shop activity dashboard with shop-wise views, call clicks, WhatsApp clicks, reserve/delivery clicks, searches, date filters, and CSV export.
+- Customer page: records privacy-conscious engagement events without storing customer phone/email in analytics events.
+- Shop owner and sales staff: stock summary now shows matching model count, total available units, and RAM/ROM-wise quantity breakdown; RAM/ROM filters compare numeric values reliably.
+- Firestore rules: authenticated customer event creation is allowed with a strict field allowlist; only Super Admin can read/update/delete analytics events.
+
+Analytics are engagement indicators, not proof of a completed sale. Existing historical actions are not backfilled; tracking begins after V22 is deployed and the updated Firestore rules are published.
+
+
+## V23 – VIKAA Super Admin controls
+- Admin Settings now includes platform feature switches, editable plan names/monthly prices/free salesman seats/descriptions, and shop-owner promotional offers.
+- Plan catalogue is stored in `config/app.planCatalog` and synced into shop/registration pages on load. Firestore purchase flow reads the configured plan price with legacy fallback.
+- Shop owners can see active VIKAA TEAM offers targeted to all shops or a specific plan.
+- Admin can publish, turn off, and delete offers.
+- `shopOffers` is readable by authenticated shop accounts only when active and targeted to their plan; writes are super-admin only.
+- Feature switch values are stored in `config/app.features`. Pages can consume these flags for enforcement; existing purchase-cost toggle remains separately wired. Do not assume every switch hides/disables every UI until that page's feature gate is connected.

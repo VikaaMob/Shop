@@ -15,8 +15,7 @@ async function saveMobile(r){
   if(!Number.isInteger(Number(r.qty))||Number(r.qty)<0)throw Error('Enter stock quantity (0 or more)');
   const b=db.batch(),stockRef=col('stock').doc(id),costRef=col('costs').doc(id);
   b.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,updatedAt:FV.serverTimestamp()},{merge:true});
-  if(Number(r.cost)>0)b.set(costRef,{cost:Number(r.cost),updatedAt:FV.serverTimestamp()},{merge:true});
-  else b.delete(costRef);
+  if(typeof purchaseCostEnabled==='undefined'||purchaseCostEnabled){if(Number(r.cost)>0)b.set(costRef,{cost:Number(r.cost),updatedAt:FV.serverTimestamp()},{merge:true});else b.delete(costRef)}
   await b.commit();
 }
 
@@ -87,7 +86,7 @@ function enhanceShop(){
   box.innerHTML=`<summary>Add mobile to my shop</summary><div class="add-mobile-head"><span class="add-mobile-icon">＋</span><div><h3>Choose from VIKAA mobile catalogue</h3><p class="m">VIKAA TEAM manages mobile names, photos and online reference prices. You only add your shop price and stock.</p></div></div>
   ${inp('cq','🔍 Search brand or mobile model')}<div id="cat" class="master-phone-grid"></div>
   <div class="shop-price-panel"><h3 id="fh">Your shop listing</h3><div id="picked" class="picked-master"><span class="m">Select a mobile from the catalogue above.</span></div><input id="m" type="hidden">
-  <div class="price-fields">${inp('pr','Your shop price ₹','number')}${inp('co','Purchase cost (private) ₹','number')}${inp('q','Available stock quantity','number')}</div>
+  <div class="price-fields">${inp('pr','Your shop price ₹','number')}${purchaseCostEnabled?inp('co','Purchase cost (private) ₹','number'):''}${inp('q','Available stock quantity','number')}</div>
   <select id="show"><option value="1">Show my shop price to customers</option><option value="">Hide my shop price</option></select>
   ${btn('saveStock','','Save mobile to my shop')}</div>`;
   $('cq').oninput=drawCat;drawCat();
@@ -98,17 +97,20 @@ function enhanceShop(){
       $('m').value=id;
       $('picked').innerHTML=`${m.ph?phBox(m.id,m.ph):''}<div><b>${esc(label(m))}</b><small>VIKAA online reference price: ${rs(m.online)}</small></div>`;
       const x=(D.stock||[]).find(s=>s.id===id);
-      $('pr').value=x?.price??'';$('q').value=x?.qty??1;$('show').value=x?.show===false?'':'1';$('co').value=(D.costs||[]).find(c=>c.id===id)?.cost||'';
+      $('pr').value=x?.price??'';$('q').value=x?.qty??1;$('show').value=x?.show===false?'':'1';if(purchaseCostEnabled&&$('co'))$('co').value=(D.costs||[]).find(c=>c.id===id)?.cost||'';
       $('fh').scrollIntoView({behavior:'smooth',block:'start'});$('pr').focus({preventScroll:true});
     },
     saveStock:async()=>{
       const id=val('m');if(!id)throw Error('First select a mobile from the VIKAA catalogue');
-      const r={id,price:+val('pr'),cost:+val('co'),qty:val('q')===''?NaN:+val('q'),show:val('show')==='1'};
+      const r={id,price:+val('pr'),cost:purchaseCostEnabled?+val('co'):0,qty:val('q')===''?NaN:+val('q'),show:val('show')==='1'};
       if(!(r.price>0))throw Error('Enter your shop price');
       if(!Number.isInteger(r.qty)||r.qty<0)throw Error('Enter a valid stock quantity');
       await saveMobile(r);editId='';alert('Mobile added to your shop. It will appear on your shop page.');
-      $('cq').value='';$('m').value='';$('picked').innerHTML='<span class="m">Select another mobile from the catalogue.</span>';['pr','co'].forEach(i=>$(i).value='');$('q').value='1';drawCat();
+      $('cq').value='';$('m').value='';$('picked').innerHTML='<span class="m">Select another mobile from the catalogue.</span>';['pr','co'].forEach(i=>{if($(i))$(i).value=''});$('q').value='1';drawCat();
     },
     edit:id=>{act.pick(id);proShow('add');scrollTo({top:0,behavior:'smooth'})}
   });
 }
+
+// VIKAA remote plan catalogue: Super Admin can change plan names, prices and included seats.
+async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].free=Math.max(0,Math.min(10,Number(x.freeSeats??PLANS[key].free)));PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160)}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}

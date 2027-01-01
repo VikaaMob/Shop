@@ -28,7 +28,7 @@ service cloud.firestore {
     let b=resource.data.get('plan','')==p && resource.data.get('planTill',a)>a ? resource.data.planTill : a;
     return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','plan','planTill'])
       && p in ['basic','premium','business']
-      && request.resource.data.wallet==resource.data.wallet-(p=='basic' ? 450 : (p=='premium' ? 850 : 1450)) && request.resource.data.wallet>=0
+      && request.resource.data.wallet==resource.data.wallet-get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}).get(p,{}).get('price',p=='basic'?450:(p=='premium'?850:1450)) && request.resource.data.wallet>=0
       && request.resource.data.planTill>b+duration.value(29,'d') && request.resource.data.planTill<=b+duration.value(31,'d');
   }
   function trial(s){ return shop(s).trialTill>request.time; }
@@ -46,6 +46,18 @@ service cloud.firestore {
   // super admin: har cheez par poora control
   match /{document=**} { allow read, write: if sup(); }
   match /config/app { allow read: if true; }
+  match /shopOffers/{offerId} {
+   allow read: if request.auth!=null && (sup() || (resource.data.active==true && (resource.data.get('target','all')=='all' || resource.data.get('target','all')==shop(u().shopId).get('plan',''))));
+   allow create, update, delete: if sup();
+  }
+  match /shopEvents/{eventId} {
+   allow create: if request.auth!=null && request.resource.data.keys().hasOnly(['shopId','event','uid','at','page','modelId','query','minPrice','maxPrice','ram','rom'])
+     && request.resource.data.uid==request.auth.uid
+     && request.resource.data.shopId is string && request.resource.data.shopId.size()<=128
+     && request.resource.data.event in ['shop_view','call','whatsapp','reserve_click','delivery_click','search']
+     && request.resource.data.at==request.time;
+   allow read, update, delete: if sup();
+  }
   match /joinRequests/{id} {
    allow read: if request.auth!=null && request.auth.uid==id;
    allow create, update: if request.auth!=null && request.auth.uid==id && !known()
@@ -285,7 +297,7 @@ service cloud.firestore {
     allow update: if owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['min','max','repliedAt'])
       && request.resource.data.min>0 && request.resource.data.max>=request.resource.data.min;
    }
-   match /costs/{m} { allow read, write: if owner(s); }
+   match /costs/{m} { allow read, write: if owner(s) && get(/databases/$(db)/documents/config/app).data.get('purchaseCostEnabled',true)==true; }
    match /sales/{x} {
     allow create: if inShop(s) && request.resource.data.by==request.auth.uid && request.resource.data.price>0 && request.resource.data.at==request.time;
     allow read: if owner(s) || (inShop(s) && resource.data.by==request.auth.uid);

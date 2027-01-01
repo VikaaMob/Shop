@@ -1,5 +1,5 @@
 // app install aur tez loading. Apni files hamesha pehle internet se, taaki naya update turant dikhe
-const C='vt-v13';
+const C='vt-v14';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{

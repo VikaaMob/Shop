@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <meta name="description" content="New and used mobile phones from shops near you.">
-<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=34">
+<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=35">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
@@ -68,6 +68,7 @@ dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;pad
 // alag naam wala app: grahak ka Google login dukan ke staff login se nahi takrayega
 const fb=firebase.initializeApp(cfg,'grahak'),auth=fb.auth(),db=fb.firestore();
 const app=document.getElementById('app'),$=i=>document.getElementById(i);
+document.addEventListener('click',e=>{const a=e.target.closest('[data-track][data-shop]');if(a)shopEvent(a.dataset.shop,a.dataset.track,{page:'customer'});const r=e.target.closest('[data-m][data-s]');if(r)shopEvent(r.dataset.s,'reserve_click',{modelId:r.dataset.m});const o=e.target.closest('[data-o][data-s]');if(o)shopEvent(o.dataset.s,'delivery_click',{modelId:o.dataset.o});});
 const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 let shops=[],cache={},me,pc={};
 const adsEl=$('ads');
@@ -150,7 +151,10 @@ let kind='new',seq=0,oc={};
 const olds=id=>list(oc,id,'old');
 const inCity=s=>!$('city').value||String(s.city||'').trim().toLowerCase()===$('city').value;
 const maps=s=>s.lat!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}">📍 Directions</a> `:'';
-const contact=(s,text)=>s.phone&&(old(s)||canChat(s))?`<a href="tel:+${esc(s.phone)}">Call</a> <a target="_blank" rel="noopener" href="https://wa.me/${esc(s.phone)}?text=${encodeURIComponent(text)}">WhatsApp</a>`:'';
+const contact=(s,text)=>s.phone&&(old(s)||canChat(s))?`<a href="tel:+${esc(s.phone)}" data-track="call" data-shop="${esc(s.id)}">Call</a> <a target="_blank" rel="noopener" href="https://wa.me/${esc(s.phone)}?text=${encodeURIComponent(text)}" data-track="whatsapp" data-shop="${esc(s.id)}">WhatsApp</a>`:'';
+// Privacy-conscious shop engagement events: no customer phone/email is stored.
+function shopEvent(shopId,event,extra={}){if(!shopId||!auth.currentUser)return;const clean={shopId:String(shopId).slice(0,128),event:String(event).slice(0,32),uid:auth.currentUser.uid,at:firebase.firestore.FieldValue.serverTimestamp(),...extra};db.collection('shopEvents').add(clean).catch(e=>console.warn('analytics event',e.code||e.message));}
+
 const talk=(s,n)=>canChat(s)?`<button data-s="${esc(s.id)}" data-c="${esc(n+': your best price?')}">💬 Ask price</button>`:'';
 async function draw(){
   const mine=++seq,pick=$('shop').value,q=$('q').value.trim().toLowerCase(),lo=+$('lo').value,hi=+$('hi').value,ram=+$('ram').value,rom=+$('rom').value,sort=$('sort').value,isOld=kind==='old';
@@ -160,6 +164,7 @@ async function draw(){
     :(await phones(s.id)).filter(p=>p.inStock).map(p=>({...p,s}))));
   if(mine!==seq)return;
   note(q.replace(/\s+/g,' ').slice(0,40),got.flat());
+  const sig=[q,pick,lo,hi,ram,rom].join('|');if((q.length>=2||lo||hi||ram||rom)&&window.__vtLastSearch!==sig){window.__vtLastSearch=sig;[...new Set(rows.map(p=>p.s.id))].slice(0,25).forEach(shopId=>shopEvent(shopId,'search',{query:q.slice(0,50),minPrice:lo||0,maxPrice:hi||0,ram:ram||0,rom:rom||0}));}
   const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.company||""} ${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' phones found';
@@ -348,7 +353,7 @@ async function home(){
   <h3>Shops near you</h3><div class="shops" id="shops"></div>
   <div class="bar"><select id="city" aria-label="City"><option value="">All cities</option>${[...new Map(shops.filter(s=>s.city).map(s=>[s.city.trim().toLowerCase(),s.city.trim()]))].map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select><select id="shop" aria-label="Shop"></select></div>
   <div class="seg"><button id="kn" class="on">✨ New phones</button><button id="ko">♻️ Used phones</button></div>
-  <details><summary>⚙️ Filter and sort</summary><div class="flt"><input id="lo" type="number" min="0" placeholder="Min price ₹"><input id="hi" type="number" min="0" placeholder="Max price ₹">
+  <div class="budget-box"><b>Find by budget</b><div class="budget-chips"><button type="button" data-budget="0-10000">Under ₹10,000</button><button type="button" data-budget="10000-12000">₹10,000–₹12,000</button><button type="button" data-budget="12000-15000">₹12,000–₹15,000</button><button type="button" data-budget="15000-20000">₹15,000–₹20,000</button></div></div><details><summary>⚙️ More filters and sort</summary><div class="flt"><input id="lo" type="number" min="0" placeholder="Min price ₹"><input id="hi" type="number" min="0" placeholder="Max price ₹">
   ${['ram','rom'].map(k=>`<select id="${k}"><option value="">${k==='ram'?'Any RAM':'Any storage'}</option>${(k==='ram'?[2,3,4,6,8,12,16]:[32,64,128,256,512,1024]).map(v=>`<option value="${v}">${v} GB</option>`).join('')}</select>`).join('')}
   <select id="sort"><option value="">Sort by</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select><button id="clr">Clear filters</button></div></details><p class="m" id="count"></p>
   <div id="info"></div><div id="list" class="grid"></div><div id="ex"></div><p><button id="share">📤 Share</button></p>
@@ -362,8 +367,9 @@ async function home(){
   const seg=k=>{kind=k;$('kn').className=k==='new'?'on':'';$('ko').className=k==='old'?'on':'';run()};
   $('kn').onclick=()=>seg('new');$('ko').onclick=()=>seg('old');
   $('clr').onclick=()=>{['q','lo','hi','ram','rom','sort'].forEach(i=>$(i).value='');mark();run()};
+  app.addEventListener('click',e=>{const b=e.target.closest('[data-budget]');if(!b)return;const [lo,hi]=b.dataset.budget.split('-').map(Number);$('lo').value=lo||'';$('hi').value=hi||'';run();$('count').scrollIntoView({behavior:'smooth',block:'nearest'})});
   $('shop').oninput=()=>{shopStrip();run();exchange()};
-  $('shops').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const x=$('shops').scrollLeft;$('shop').value=b.dataset.pick;$('shop').oninput();$('shops').scrollLeft=x};
+  $('shops').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const x=$('shops').scrollLeft;$('shop').value=b.dataset.pick;if(b.dataset.pick!=='all')shopEvent(b.dataset.pick,'shop_view',{page:'customer'});$('shop').oninput();$('shops').scrollLeft=x};
   $('list').onclick=e=>{if(e.target.closest('[data-of]'))return tab(showOffers,'tf');const rs=e.target.closest('[data-rs]');if(rs)return alert(shops.find(s=>s.id===rs.dataset.rs).rv.slice(-15).map(x=>'⭐'.repeat(x.stars)+' '+x.name+': '+x.text).join('\n'));const t=e.target.closest('[data-m]');if(t)return book(t);const o=e.target.closest('[data-o]');if(o)return order(o);const c=e.target.closest('[data-c]');if(c)chat(c.dataset.s,c.dataset.c)};
   const want=new URLSearchParams(location.search).get('shop');
   if(shops.some(s=>s.id===want)){$('city').value='';fill();$('shop').value=want}
