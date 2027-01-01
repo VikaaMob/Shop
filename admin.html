@@ -333,7 +333,6 @@ const act={
   ordSent:id=>setOrder(id,'sent'),
   ordDone:id=>setOrder(id,'done'),
   ordReject:id=>{if(confirm('Cancel this order?'))return setOrder(id,'rejected')},
-  ordDel:id=>col('orders').doc(id).delete(),
   saveDel:async()=>{
     const delOn=!!val('dOn'),delKm=+val('dKm'),delFee=+val('dFee');
     if(delOn&&(!(delKm>0&&delKm<=100)||val('dFee')===''||delFee<0))throw Error('Enter the area (1 to 100 km) and delivery charge');
@@ -366,7 +365,6 @@ const act={
     await offers().add({title,detail,till,at:FV.serverTimestamp()});['ot','od','ox'].forEach(i=>$(i).value='');
   },
   delOffer:id=>{if(confirm('Remove this offer?'))return offers().doc(id).delete()},
-  delAllow:id=>db.doc('directory/'+id).update({delAllowed:!(D.dirs||[]).find(x=>x.id===id)?.delAllowed}),
   chat:id=>openChat(id),
   reply:async()=>{
     const text=val('ct').slice(0,500);if(!text)return;
@@ -580,13 +578,6 @@ const act={
     if(upi&&!/^[\w.\-]+@[\w.\-]+$/.test(upi))throw Error('Enter a valid UPI ID, e.g. name@bank');
     await db.doc('config/app').set({upi,wa},{merge:true});UPI_ID=upi;if(wa)ADMIN_WA=wa;alert('Saved');
   },
-  setPlan:async id=>{
-    const k=(prompt('Type a plan: basic, premium or business','basic')||'').trim().toLowerCase();if(!k)return;
-    if(!PLANS[k])throw Error('Type only basic, premium or business');
-    const n=+prompt('How many days?','30');if(!(n>0))return;
-    const planTill=new Date(Date.now()+n*864e5),b=db.batch();
-    b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();
-  },
   editInfo:async id=>{
     const d=(D.dirs||[]).find(x=>x.id===id)||{};
     const city=prompt('City',d.city||'');if(city===null)return;
@@ -626,10 +617,6 @@ const act={
   editShop:id=>{
     const name=(prompt('New shop name',D.shops.find(x=>x.id===id).name)||'').trim();if(!name)return;
     const b=db.batch();b.update(db.doc('shops/'+id),{name});b.update(db.doc('directory/'+id),{name});return b.commit();
-  },
-  days:id=>{
-    const n=+prompt('How many free days from today?','15');if(!(n>0))return;
-    const trialTill=new Date(Date.now()+n*864e5),b=db.batch();b.update(db.doc('shops/'+id),{trialTill});b.update(db.doc('directory/'+id),{trialTill});return b.commit();
   },
   pass:async id=>{
     const u=(await db.doc('users/'+id).get()).data(),email=prompt('Owner email',u?.email||'');

@@ -20,7 +20,6 @@
 <script src="maint.js?v=14"></script>
 <script src="pro.js?v=17"></script>
 <script>
-const ADMIN_PAGE=false;
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
 db.doc('config/app').get().then(d=>{const c=d.data()||{};if(c.wa)ADMIN_WA=c.wa;if(c.upi)UPI_ID=c.upi}).catch(()=>{});
@@ -41,7 +40,7 @@ const watch=(arr,key,q)=>arr.push(q.onSnapshot(s=>{D[key]=s.docs.map(d=>({id:d.i
 const model=id=>(D.models||[]).find(m=>m.id===id);
 const label=m=>m?`${m.name} ${m.ram}/${m.rom}`:'?';
 const col=n=>db.collection('shops').doc(me.shopId).collection(n);
-const head=()=>`${me.admin?'<button data-a="back">← Admin panel</button>':''}<h2>📱 ${esc(S?S.name:'Super Admin')}</h2>${esc(me.name)} <button data-a="myPass">🔑 Change password</button> <button data-a="logout">Logout</button>`;
+const head=()=>`<h2>📱 ${esc(S?S.name:'')}</h2>${esc(me.name)} <button data-a="myPass">🔑 Change password</button> <button data-a="logout">Logout</button>`;
 
 const PE={'auth/wrong-password':'The old password is wrong','auth/invalid-credential':'The old password is wrong','auth/invalid-login-credentials':'The old password is wrong',
   'auth/weak-password':'The new password is weak. Use 6 or more characters','auth/too-many-requests':'Too many tries. Try again later',
@@ -86,14 +85,6 @@ async function newLogin(email,pass){
   const c=await sec.auth().createUserWithEmailAndPassword(email,pass);await sec.auth().signOut();return c.user.uid;
 }
 
-function superShell(){
-  app.innerHTML=head()+`<h3>⚙️ Payment settings</h3><div class="c">${inp('cu','UPI ID, e.g. 98xxxxxx@ybl')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button><p><small>If UPI is empty, new shops can send a request without payment.</small></p></div><div id="joins"></div><h3>Customer page QR</h3><div class="c">${btn('qr','','Customer page QR')}${btn('qr','shop.html','Shop login QR')}${btn('qr','admin.html','Super admin QR')}${btn('qr','register.html','New shop form QR')}<p><small>The customer QR of each shop is made with that shop "QR" button below.</small></p><div id="qr"></div></div><h3>Online price (instant for all shops)</h3><div class="c">${inp('mn','New phone name')}${inp('mr','RAM GB','number')}${inp('ms','Storage GB','number')}${inp('mo','Online price','number')}<button data-a="addModel">Add phone</button></div>
-  <div id="rates"></div><button data-a="saveRates">Save changed prices</button>
-  <h3>Customers (Gmail login)</h3>${inp('lq','Search by name, mobile or Gmail')}<button data-a="csv">Download Excel (CSV)</button><div id="leads" class="grid"></div><h3>➕ Add shop directly</h3><div class="c">${inp('sn','Shop name')}${inp('on','Owner name')}${inp('se','Owner email','email')}${inp('sp','Password (6+)','password')}${inp('sm','Mobile (10 digits)','tel')}${inp('sc','City')}${inp('sd','Address')}${inp('sw','Wallet balance ₹ (optional)','number')}<button data-a="addShop">Add shop (30 days free)</button></div><h3>Shops</h3>${inp('sq','🔍 Search by name, city or mobile')}<select id="sf"><option value="">All shops</option><option value="on">Active</option><option value="block">Block</option><option value="trial">Free trial</option><option value="basic">Basic plan</option><option value="premium">Premium plan</option><option value="business">Business plan</option><option value="none">No plan</option></select><p class="m" id="sn2"></p><div id="shops" class="grid"></div>`;
-  db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||''}}).catch(e=>alert('Setting load nahi hui, firestore.rules Publish karo: '+e.message));
-  watch(data,'dirs',db.collection('directory'));
-  watch(subs,'models',db.collection('models'));watch(subs,'shops',db.collection('shops'));watch(subs,'joins',db.collection('joinRequests'));watch(subs,'leads',db.collection('leads'));$('lq').oninput=draw;$('sq').oninput=draw;$('sf').oninput=draw;
-}
 
 function shopShell(){
   const own=me.role==='owner';
@@ -167,21 +158,6 @@ function drawPlan(){
   if(Object.keys(o).length&&sent.dir!==String(Object.values(o))){sent.dir=String(Object.values(o));db.doc('directory/'+me.shopId).update(o).catch(e=>console.warn('plan sync',e.message))}
 }
 function draw(){
-  if(me.role==='super'){
-    if(!$('rates'))return;
-    const wait=(D.models||[]).filter(m=>!m.online);
-    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<h3>⏳ Price pending (${wait.length})</h3>`+wait.map(m=>`<div class="c"><b>${esc(label(m))}</b><br><small>${esc(m.reqBy||'Added by you')}</small><input type="number" placeholder="Enter online price" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Remove wrong entry')}</div>`).join('')+'<h3>Other prices</h3>'+(D.models||[]).filter(m=>m.online).map(m=>`<div class="c">${esc(label(m))} <small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same ✓')}${btn('editModel',m.id,'Rename')}${btn('delModel',m.id,'Remove')}</div>`).join('');
-    const sq=val('sq').toLowerCase(),sf=val('sf'),info=id=>(D.dirs||[]).find(x=>x.id===id)||{};
-    const kind=s=>s.planTill?.toMillis()>Date.now()?s.plan:s.trialTill.toMillis()>Date.now()?'trial':'none';
-    const found=(D.shops||[]).filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
-    $('sn2').textContent=found.length+' shops';
-    $('shops').innerHTML=found.map(s=>`<div class="c"><b>${esc(s.name)}</b> ${s.active?'':'(BLOCK)'}<br>Wallet <b>${rs(s.wallet)}</b> · ${s.team.length} login · ${s.trialTill.toMillis()>Date.now()?'Free trial':s.planTill?.toMillis()>Date.now()?PLANS[s.plan].n:'No plan'}<br><small>${esc(info(s.id).city||'')} ${esc(info(s.id).phone||'')}</small><br>${btn('open',s.id,'Open dashboard')}${btn('editInfo',s.id,'City/mobile/address')}${btn('setPlan',s.id,'Give plan')}${btn('editShop',s.id,'Rename')}${btn('days',s.id,'Give free days')}${btn('pass',s.id,'Reset password')}${btn('qr',s.id,'QR')}${btn('money',s.id,'Add money')}${btn('block',s.id,s.active?'Block':'Unblock')}${btn('delShop',s.id,'Delete')}${btn('delAllow',s.id,(D.dirs||[]).find(x=>x.id===s.id)?.delAllowed?'Turn delivery off':'Allow delivery')}${btn('hide',s.id,s.hidePrice?'Show price to customers':'Hide price from customers')}</div>`).join('');
-    const J=D.joins||[],used=x=>J.filter(j=>j.utr===x.utr).length>1||(D.shops||[]).some(s=>s.utr===x.utr);
-    $('joins').innerHTML=J.length?`<h3>🆕 New shop requests (${J.length})</h3>`+J.map(x=>`<div class="c"><b>${esc(x.shopName)}</b><br>${esc(x.owner)} · <a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a><br>${esc(x.email)}<br>${esc(x.addr)}${x.lat!=null?` <a target="_blank" href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}">📍 View location</a>`:''}${x.photo?`<img src="${esc(x.photo)}" alt="Shop" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;display:block">`:''}<br>UTR: <b>${esc(x.utr)}</b>${used(x)?' <span class="err">⚠️ This UTR was used before</span>':''}<br>${btn('approve',x.id,'Payment received, activate shop')}${btn('reject',x.id,'Reject')}</div>`).join(''):'';
-    const f=val('lq').toLowerCase(),L=(D.leads||[]).filter(x=>`${x.name} ${x.mobile} ${x.email}`.toLowerCase().includes(f));
-    $('leads').innerHTML=L.map(x=>`<div class="c"><b>${esc(x.name)}</b><br>${esc(x.email)}<br>${btn('editLead',x.id,'Change')}${btn('delLead',x.id,'Remove')}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}">WhatsApp</a></div>`).join('')||'<p>No customers.</p>';
-    return;
-  }
   if(!$('list'))return;
   const own=me.role==='owner',today=new Date().setHours(0,0,0,0),month=new Date(today).setDate(1);
   const sales=own?D.month||[]:(D.mine||[]).filter(x=>x.at.toDate()>=month),day=sales.filter(x=>x.at.toDate()>=today);
@@ -273,7 +249,6 @@ const act={
   ordSent:id=>setOrder(id,'sent'),
   ordDone:id=>setOrder(id,'done'),
   ordReject:id=>{if(confirm('Cancel this order?'))return setOrder(id,'rejected')},
-  ordDel:id=>col('orders').doc(id).delete(),
   saveDel:async()=>{
     const delOn=!!val('dOn'),delKm=+val('dKm'),delFee=+val('dFee');
     if(delOn&&(!(delKm>0&&delKm<=100)||val('dFee')===''||delFee<0))throw Error('Enter the area (1 to 100 km) and delivery charge');
@@ -306,7 +281,6 @@ const act={
     await offers().add({title,detail,till,at:FV.serverTimestamp()});['ot','od','ox'].forEach(i=>$(i).value='');
   },
   delOffer:id=>{if(confirm('Remove this offer?'))return offers().doc(id).delete()},
-  delAllow:id=>db.doc('directory/'+id).update({delAllowed:!(D.dirs||[]).find(x=>x.id===id)?.delAllowed}),
   chat:id=>openChat(id),
   reply:async()=>{
     const text=val('ct').slice(0,500);if(!text)return;
@@ -323,11 +297,6 @@ const act={
     b.update(db.doc('directory/'+me.shopId),{plan:k,planTill,trialTill:S.trialTill});
     await b.commit();
   },
-  csv:()=>{
-    const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
-    const t='\ufeffNaam,Gmail,Mobile\n'+(D.leads||[]).map(x=>[x.name,x.email,x.mobile].map(q).join(',')).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='grahak.csv';a.click();
-  },
   logout:()=>auth.signOut(),
   login:()=>auth.signInWithEmailAndPassword(val('e'),val('p')),
   reset:async()=>{if(!val('e'))throw Error('Enter your email above first, then tap this button');await sendReset(val('e'))},
@@ -335,13 +304,6 @@ const act={
   print:size=>printBill(size),
   saveSet:async()=>{const o={};[...Object.keys(F),'paper','copies'].forEach(k=>o[k]=val(k));await col('settings').doc('bill').set(o);
     const ph=o.bph.replace(/\D/g,'');const pub_={...(o.addr&&{addr:o.addr}),...(ph&&{phone:ph.length===10?'91'+ph:ph})};if(Object.keys(pub_).length)await db.doc('directory/'+me.shopId).update(pub_);alert('Saved')},
-  addModel:async()=>{
-    const m={name:val('mn'),ram:+val('mr'),rom:+val('ms'),online:+val('mo'),onlineAt:Date.now()};
-    if(!m.name||!m.ram||!m.rom)throw Error('Enter name, RAM and storage');
-    await db.collection('models').add(m);['mn','mr','ms','mo'].forEach(i=>$(i).value='');
-  },
-  saveRates:async()=>{const b=db.batch();for(const id in typed)b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now()});typed={};await b.commit();alert('Saved')},
-  delModel:id=>{if(confirm('Remove this phone from the list?'))return db.doc('models/'+id).delete()},
   reqModel:async()=>{
     const name=val('nn'),ram=+val('nr'),rom=+val('ns');
     if(!name||!ram||!rom)throw Error('Enter name, RAM and storage');
@@ -351,58 +313,6 @@ const act={
     $('m').value=id;['nn','nr','ns'].forEach(i=>$(i).value='');
     alert(m?'This phone is already in the list and is now selected':'Sent to admin. Now enter price and stock, then Save');
   },
-  same:id=>db.doc('models/'+id).update({onlineAt:Date.now()}),
-  addShop:async()=>{
-    if(!val('sn')||!val('on'))throw Error('Enter the name');
-    const m=val('sm');if(m&&!/^[6-9]\d{9}$/.test(m))throw Error('Enter a 10 digit mobile');
-    const id=await newLogin(val('se'),val('sp')),b=db.batch(),wallet=Math.max(0,+val('sw')||0);
-    const trialTill=new Date(Date.now()+30*864e5);
-    b.set(db.doc('shops/'+id),{name:val('sn'),active:true,wallet,team:[],trialTill});
-    b.set(db.doc('users/'+id),{email:val('se'),role:'owner',shopId:id,name:val('on'),active:true});
-    b.set(db.doc('directory/'+id),{name:val('sn'),addr:val('sd'),city:val('sc'),phone:m?'91'+m:'',active:true,trialTill});
-    await b.commit();['sn','on','se','sp','sm','sc','sd','sw'].forEach(i=>$(i).value='');alert('Shop added. Use this email and password for shop login.');
-  },
-  saveCfg:async()=>{
-    const upi=val('cu'),wa=val('cw').replace(/\D/g,'');
-    if(upi&&!/^[\w.\-]+@[\w.\-]+$/.test(upi))throw Error('Enter a valid UPI ID, e.g. name@bank');
-    await db.doc('config/app').set({upi,wa});UPI_ID=upi;if(wa)ADMIN_WA=wa;alert('Saved');
-  },
-  setPlan:async id=>{
-    const k=(prompt('Type a plan: basic, premium or business','basic')||'').trim().toLowerCase();if(!k)return;
-    if(!PLANS[k])throw Error('Type only basic, premium or business');
-    const n=+prompt('How many days?','30');if(!(n>0))return;
-    const planTill=new Date(Date.now()+n*864e5),b=db.batch();
-    b.update(db.doc('shops/'+id),{plan:k,planTill});b.update(db.doc('directory/'+id),{plan:k,planTill});await b.commit();
-  },
-  editInfo:async id=>{
-    const d=(D.dirs||[]).find(x=>x.id===id)||{};
-    const city=prompt('City',d.city||'');if(city===null)return;
-    const phone=prompt('Mobile (with 91)',d.phone||'');if(phone===null)return;
-    const addr=prompt('Address',d.addr||'');if(addr===null)return;
-    await db.doc('directory/'+id).update({city:city.trim(),phone:phone.replace(/\D/g,''),addr:addr.trim()});
-  },
-  money:async id=>{
-    const amt=+prompt('How much ₹ to add? (use minus to correct a mistake)');if(!amt)return;
-    const b=db.batch(),ref=db.doc('shops/'+id);
-    b.update(ref,{wallet:FV.increment(amt)});b.set(ref.collection('topups').doc(),{amt,at:FV.serverTimestamp()});await b.commit();
-  },
-  block:id=>{const active=!D.shops.find(x=>x.id===id).active,b=db.batch();b.update(db.doc('shops/'+id),{active});b.update(db.doc('directory/'+id),{active});return b.commit()},
-  hide:async id=>{
-    const hidePrice=!D.shops.find(x=>x.id===id).hidePrice,b=db.batch();b.update(db.doc('shops/'+id),{hidePrice});
-    if(hidePrice)(await db.collection('public').doc(id).collection('phones').get()).docs.forEach(d=>b.update(db.doc(`public/${id}/phones/${d.id}`),{price:null}));
-    await b.commit();
-  },
-  delShop:async id=>{
-    if(!confirm('Delete this shop with its stock, sales and staff forever?'))return;
-    const shop=db.doc('shops/'+id),refs=[];
-    for(const q of [...['stock','costs','sales','settings','meta','charges','topups','bookings','exchange','orders'].map(n=>shop.collection(n)),db.collection('public').doc(id).collection('phones'),db.collection('public').doc(id).collection('offers'),db.collection('public').doc(id).collection('old'),db.collection('users').where('shopId','==',id)])
-      (await q.get()).docs.forEach(d=>refs.push(d.ref));
-    for(const c of (await shop.collection('chats').get()).docs){(await c.ref.collection('msgs').get()).docs.forEach(d=>refs.push(d.ref));refs.push(c.ref)}
-    refs.push(db.doc('directory/'+id),shop);
-    for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
-  },
-  open:id=>{location.hash='shop='+id;location.reload()},
-  back:()=>{location.hash='';location.reload()},
   qr:id=>{
     const page=id.endsWith('.html');
     const path=page?id:'index.html'+(id?'?shop='+encodeURIComponent(id):'');
@@ -410,43 +320,12 @@ const act={
     showQR($('qr'),new URL(path,location.href).href,file);
     const t=document.createElement('p');t.textContent=new URL(path,location.href).href;$('qr').append(t);$('qr').scrollIntoView();
   },
-  editShop:id=>{
-    const name=(prompt('New shop name',D.shops.find(x=>x.id===id).name)||'').trim();if(!name)return;
-    const b=db.batch();b.update(db.doc('shops/'+id),{name});b.update(db.doc('directory/'+id),{name});return b.commit();
-  },
-  days:id=>{
-    const n=+prompt('How many free days from today?','15');if(!(n>0))return;
-    const trialTill=new Date(Date.now()+n*864e5),b=db.batch();b.update(db.doc('shops/'+id),{trialTill});b.update(db.doc('directory/'+id),{trialTill});return b.commit();
-  },
-  pass:async id=>{
-    const u=(await db.doc('users/'+id).get()).data(),email=prompt('Owner email',u?.email||'');
-    if(email)await sendReset(email.trim());
-  },
-  editModel:id=>{const name=(prompt('New phone name',model(id).name)||'').trim();if(name)return db.doc('models/'+id).update({name})},
-  editLead:id=>{
-    const x=D.leads.find(l=>l.id===id),name=(prompt('Name',x.name)||'').trim();if(!name)return;
-    const mobile=(prompt('Mobile (10 digits)',x.mobile)||'').trim();if(!/^[6-9]\d{9}$/.test(mobile))throw Error('Wrong mobile number');
-    return db.doc('leads/'+id).update({name,mobile});
-  },
   quote:id=>{
     const min=+prompt('Lowest estimated price ₹');if(!(min>0))return;
     const max=+prompt('Highest estimated price ₹',min);if(!(max>=min))throw Error('The highest price cannot be below the lowest');
     return col('exchange').doc(id).update({min,max,repliedAt:FV.serverTimestamp()});
   },
   delEx:id=>{if(confirm('Ye sawaal hata dein?'))return col('exchange').doc(id).delete()},
-  approve:id=>{
-    const x=D.joins.find(j=>j.id===id);
-    const free=/^0{12}$/.test(x.utr);
-    const ans=prompt(free?'This request has no payment. How much ₹ to add to wallet?':'Check the payment for UTR '+x.utr+' in your bank. How much ₹ to add to wallet?',free?0:JOIN_FEE);
-    if(ans===null)return;const amt=Math.max(0,+ans||0);
-    const b=db.batch(),trialTill=new Date(Date.now()+30*864e5);
-    b.set(db.doc('shops/'+id),{name:x.shopName,active:true,wallet:amt,team:[],trialTill,fee:free?0:JOIN_FEE,utr:x.utr});
-    b.set(db.doc('users/'+id),{email:x.email,role:'owner',shopId:id,name:x.owner,active:true});
-    b.set(db.doc('directory/'+id),{name:x.shopName,addr:x.addr,city:x.city||'',phone:'91'+x.mobile,active:true,trialTill,...(x.photo?{photo:x.photo}:{}),...(x.lat!=null?{lat:x.lat,lng:x.lng}:{})});
-    b.set(db.doc('shops/'+id).collection('topups').doc(),{amt,at:FV.serverTimestamp()});
-    b.delete(db.doc('joinRequests/'+id));return b.commit();
-  },
-  reject:id=>{if(confirm('Remove request? If money was paid, refund it first.'))return db.doc('joinRequests/'+id).delete()},
   loc:()=>new Promise((ok,no)=>{
     if(!navigator.geolocation)return no(Error('Location is not available on this phone or browser'));
     navigator.geolocation.getCurrentPosition(async p=>{
@@ -456,7 +335,6 @@ const act={
     },e=>no(Error(e.code===1?'Allow location permission, then tap again':'Location not found. Turn on GPS and try again')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   }),
   delBook:id=>{if(confirm('Remove this request?'))return col('bookings').doc(id).delete()},
-  delLead:id=>{if(confirm('Remove this customer details?'))return db.doc('leads/'+id).delete()},
   addUser:async()=>{
     if(!val('un'))throw Error('Enter the name');checkLimit();
     const id=await newLogin(val('ue'),val('up')),b=db.batch();
@@ -508,22 +386,17 @@ const stopAll=()=>{clear(data);clear(subs);D={};typed={};S=null;bill=''};
 
 auth.onAuthStateChanged(u=>run(async()=>{
   stopAll();U=u;
-  if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Shop login (owner / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'':`<div class="c"><h3>Register a new shop</h3><p>Registration <s>₹${OLD_FEE}</s> now <strong>₹${JOIN_FEE}</strong>, fully returned to your wallet</p><p><a href="register.html">Want to add a new shop? Send a request here</a></p></div>`}`;return}
+  if(!u){app.innerHTML=`<h2>Shop login (owner / salesman)</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button><div class="c"><h3>Register a new shop</h3><p>Registration <s>₹${OLD_FEE}</s> now <strong>₹${JOIN_FEE}</strong>, fully returned to your wallet</p><p><a href="register.html">Want to add a new shop? Send a request here</a></p></div>`;return}
   me=(await db.doc('users/'+u.uid).get()).data();
   const blocked=msg=>{app.innerHTML=`<p>${msg}</p><button data-a="logout">Logout</button>`};
   if(!me)return blocked('This page is for shop staff. If you requested a new shop, wait for admin approval. <a href="shops.html">Browse phones here</a>');
   if(!me.active)return blocked('Your login is disabled.');
-  if((me.role==='super')!==ADMIN_PAGE)return blocked(ADMIN_PAGE?'This page is only for the super admin. <a href="shop.html">Shop login</a>':'The super admin has a separate page. <a href="admin.html">Open admin panel</a>');
-  if(me.role==='super'){
-    const id=new URLSearchParams(location.hash.slice(1)).get('shop');
-    if(!id)return superShell();
-    me={role:'owner',shopId:id,name:me.name,admin:true};
-  }
+  if(me.role==='super')return blocked('The super admin has a separate page. <a href="admin.html">Open admin panel</a>');
   let open=false,busy=false,paid='';
   const close=msg=>{open=false;clear(data);D={};blocked(msg+` <a href="https://wa.me/${ADMIN_WA}">WhatsApp</a>`)};
   subs.push(db.doc('shops/'+me.shopId).onSnapshot(d=>run(async()=>{
     S=d.data();
-    if(!S||(!S.active&&!me.admin))return close('This shop is disabled.'+(me.admin?' <button data-a="back">Admin panel</button>':''));
+    if(!S||(!S.active))return close('This shop is disabled.');
     if(me.role==='sales'){
       if(!S.team.includes(U.uid))return close('Your login is disabled.');
       if(!freeSeat(U.uid)&&paid!==today()){
