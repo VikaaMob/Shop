@@ -108,3 +108,29 @@ body:has(#app) {background:linear-gradient(145deg,#f4f7fc 0%,#edf2fa 55%,#f8faff
 
 /* V21 customer shopping + live salesman stock tools */
 .budget-box,.stock-tools{background:linear-gradient(135deg,#fff,#f4f8ff);border:1px solid #dfe8f6;border-radius:16px;padding:12px;margin:10px 0}.budget-box>b,.stock-tools>div:first-child>b{display:block;color:#183d7a;margin-bottom:8px}.budget-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.budget-chips button{background:#fff;border:1px solid #d6e1f2;color:#1746a2;border-radius:999px;box-shadow:none;padding:8px 12px;font-size:.8rem;min-height:36px}.budget-chips button:focus,.budget-chips button:hover{background:#eaf2ff;border-color:#6c98db}.stock-tools small{display:block}.stock-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px}.stock-filters>*{min-width:0;margin:0}.switchline{display:flex;align-items:center;gap:10px;margin:12px 0}.switchline input{width:20px;min-height:20px}@media(max-width:650px){.stock-filters{grid-template-columns:1fr 1fr}.stock-filters input:first-child{grid-column:1/-1}.budget-chips button{flex:1 1 auto}}
+
+/* V24 — premium customer storefront and sales desk */
+.customer-hero{position:relative;overflow:hidden;padding:clamp(22px,4vw,34px);border-radius:22px;background:radial-gradient(circle at 88% 8%,#4d8de8 0,transparent 30%),linear-gradient(125deg,#0c2458,#174da5 62%,#236bd0);box-shadow:0 16px 36px #153d802c}
+.customer-hero:after{content:'📱';position:absolute;right:clamp(10px,5vw,54px);bottom:-22px;font-size:clamp(5rem,14vw,9rem);opacity:.14;transform:rotate(-14deg);pointer-events:none}
+.customer-hero .hero-kicker{font-size:.7rem;letter-spacing:.14em;font-weight:800;color:#bcd6ff;margin-bottom:8px}
+.customer-hero h2{position:relative;z-index:1;max-width:680px;font-size:clamp(1.55rem,4vw,2.35rem);line-height:1.12;background:none;border:0;padding:0;margin:0 0 10px;box-shadow:none}
+.customer-hero p{position:relative;z-index:1;max-width:560px;font-size:1rem;color:#e2edff;margin:0 0 12px}
+.customer-hero .hero-points{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
+.customer-hero .hero-points span{background:#ffffff18;border:1px solid #ffffff30;color:#fff;border-radius:999px;padding:5px 10px;font-size:.76rem;font-weight:650}
+.customer-hero .row{position:relative;z-index:1}.customer-hero .row button{background:#ffb331;color:#17213b}.customer-hero .row .pill{background:#fff;color:#1746a2}
+.section-heading,.results-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:20px 0 8px}.section-heading h3,.results-heading h3{margin:0}.section-heading small{font-size:.68rem;letter-spacing:.12em;font-weight:800;color:#5576a8}.section-heading>span{font-size:.75rem;color:#62728b}
+.budget-box{padding:15px;border-radius:18px;background:linear-gradient(130deg,#fff,#f0f6ff);box-shadow:0 8px 20px #1b4e9510}.budget-heading{display:grid;gap:2px}.budget-heading b{font-size:1rem;color:#163d80}.budget-heading small{font-size:.77rem}
+.budget-chips button{font-weight:750;min-height:40px}.budget-chips button:active{transform:scale(.97)}
+#list .p{border:1px solid #e3eaf5;border-radius:17px;background:linear-gradient(160deg,#fff,#fbfcff);box-shadow:0 7px 22px #193c760d;padding:10px;gap:5px}
+#list .p .ph{border-radius:13px;background:linear-gradient(145deg,#f3f7ff,#fff);border:1px solid #edf1f8;padding:7px}
+#list .p .pr{color:#143f91;font-size:1.22rem;letter-spacing:-.02em}
+#list .p .buy{background:linear-gradient(120deg,#1649a5,#2876dd);color:#fff;box-shadow:0 5px 13px #1c5ab42b}
+#list .p .alt{background:#f2f6fc;border-color:#dce5f2;color:#23446f}
+#list .p .act{display:grid;gap:5px}#list .p .links{gap:8px}
+.results-heading{align-items:center}.results-heading #count{margin:0;font-size:.8rem}
+@media(min-width:850px){.customer-hero{margin-top:12px}.customer-hero:after{right:8%;font-size:10rem}#list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+@media(max-width:650px){.customer-hero{margin:12px 0;padding:20px 16px}.customer-hero:after{right:0;bottom:-12px;font-size:6rem}.customer-hero h2{max-width:78%}.section-heading,.results-heading{margin-top:16px}.section-heading>span{display:none}#list .p{padding:8px}#list .p .ph{height:145px}.budget-chips button{flex:1 1 calc(50% - 8px)}}
+.sales-desk-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;margin:8px 0 14px;border-radius:20px;color:#fff;background:radial-gradient(circle at 90% 0,#3278d8,transparent 32%),linear-gradient(120deg,#102653,#174a9e);box-shadow:0 12px 28px #143c7c25}
+.sales-desk-hero small{color:#bcd4ff;font-size:.68rem;font-weight:800;letter-spacing:.13em}.sales-desk-hero h2{margin:4px 0 3px;padding:0;background:none;border:0;color:#fff;box-shadow:none;font-size:clamp(1.25rem,3vw,1.7rem)}.sales-desk-hero p{margin:0;color:#dce9ff;font-size:.84rem}.sales-live{white-space:nowrap;border:1px solid #ffffff40;background:#ffffff17;padding:7px 10px;border-radius:999px;font-size:.72rem;font-weight:800;color:#d8ffeb}
+.stock-summary-line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#173e83}.stock-group-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.stock-group-pills span{background:#edf4ff;border:1px solid #dbe8fb;color:#244d89;border-radius:999px;padding:5px 9px;font-size:.75rem}.stock-item{border-radius:16px!important;border:1px solid #e2eaf5!important;background:linear-gradient(150deg,#fff,#fbfcff)}.stock-item .ph{height:110px!important;background:#f5f8fe;border:1px solid #edf1f8}.stock-item-main{display:grid;gap:3px}.stock-item-main small{color:#55729e;font-weight:650}.stock-item h3{color:#1746a2;margin:7px 0}.stock-item h3 small{color:#16805b}
+@media(max-width:650px){.sales-desk-hero{align-items:flex-start;flex-direction:column;padding:15px}.stock-item .ph{height:90px!important}}

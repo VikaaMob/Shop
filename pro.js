@@ -80,7 +80,6 @@ function enhanceShop(){
   proShow(sec[proTab]?proTab:'home');
   // delivery form aur Order tab tabhi dikhte hain jab admin ne "Dukan khud" chalu kiya ho (drawDel)
   if(own){const card=$('delNo').closest('.c');card.hidden=true;card.previousElementSibling.hidden=true;nav.querySelector('[data-i="order"]').hidden=true}
-  PLANS.business.d='All features, 3 salesmen free';
   if(!own)return;
   const box=$('box');box.open=true;
   box.innerHTML=`<summary>Add mobile to my shop</summary><div class="add-mobile-head"><span class="add-mobile-icon">＋</span><div><h3>Choose from VIKAA mobile catalogue</h3><p class="m">VIKAA TEAM manages mobile names, photos and online reference prices. You only add your shop price and stock.</p></div></div>
@@ -113,4 +112,4 @@ function enhanceShop(){
 }
 
 // VIKAA remote plan catalogue: Super Admin can change plan names, prices and included seats.
-async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].free=Math.max(0,Math.min(10,Number(x.freeSeats??PLANS[key].free)));PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160)}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}
+async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160)}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}

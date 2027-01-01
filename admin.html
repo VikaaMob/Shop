@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js?v=30"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=31"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -21,7 +21,7 @@ summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
-<script src="pro.js?v=19"></script>
+<script src="pro.js?v=20"></script>
 <script>
 const ADMIN_PAGE=true;
 firebase.initializeApp(cfg);
@@ -105,14 +105,14 @@ function superShell(){
   +sec('con','<div id="conlist"></div>')
   +sec('list',`${btn('listing','','View / refresh listings')}<div id="lst"></div>`)
   +sec('ord',`<div class="c"><b>Delivery for all shops: <span id="allState">…</span></b><br>${btn('delAll','','Turn all delivery off / on')}</div><details class="c"><summary><b>Delivery by shop</b></summary><div id="dlist"></div></details><div class="c"><b>Home delivery on request: charges</b><select id="vOn"><option value="">Home delivery off</option><option value="1">Home delivery on</option></select>${[5,10,20,30,40].map(k=>`<label>Up to ${k} km ₹<input id="s${k}" type="number" min="0"></label>`).join('')}<p class="m">Above 40 km, set the charge on each request.</p>${inp('vName','Extra charge name, e.g. Packing')}<label>Extra charge ₹<input id="vExtra" type="number" min="0"></label>${btn('saveDelivery','','Save delivery settings')}<p class="m">Add the UPI ID in ⚙️ Settings. Order money goes there.</p></div><div id="payouts"></div><div id="olist"></div>`)
-  +sec('set',`<div class="c"><h3>🧩 Global feature controls</h3><p class="m">VIKAA TEAM controls platform-wide feature availability. Save applies settings centrally.</p><div id="featureControls"></div><button data-a="saveFeatures">Save feature switches</button><p id="featureMsg" class="m"></p></div><div class="c"><h3>💳 Plans & pricing</h3><p class="m">Change plan name, monthly price, free salesman seats and description. Changes sync to shop and registration pages.</p><div id="planEditor"></div><button data-a="savePlanCatalog">Save plans</button><p id="planMsg" class="m"></p></div><div class="c"><h3>🎁 Shop owner offers</h3><p class="m">Create a promotional offer for shops, such as discounted plan renewal or extra free days.</p><input id="offerTitle" placeholder="Offer title"><textarea id="offerDesc" placeholder="Offer details"></textarea><select id="offerPlan"><option value="all">All shops</option><option value="basic">Basic plan shops</option><option value="premium">Premium plan shops</option><option value="business">Business plan shops</option></select><input id="offerExpiry" type="date"><button data-a="publishShopOffer">Publish offer</button><div id="shopOfferList"></div></div><div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>Shop purchase-cost visibility</b><p class="m">OFF karne par shop owner ko purchase cost field aur cost/profit view nahi dikhega. Existing cost records delete nahi honge.</p><label class="switchline"><input id="pcost" type="checkbox"> Allow shop owners to enter and view purchase cost</label><button data-a="saveCostControl">Save purchase-cost setting</button><p id="pcostmsg" class="m"></p></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
+  +sec('set',`<div class="c"><h3>🧩 Global feature controls</h3><p class="m">VIKAA TEAM controls platform-wide feature availability. Save applies settings centrally.</p><div id="featureControls"></div><button data-a="saveFeatures">Save feature switches</button><p id="featureMsg" class="m"></p></div><div class="c"><h3>💳 Plans & pricing</h3><p class="m">Change plan name, monthly price and description. Salesman logins are charged separately by active login day.</p><div id="planEditor"></div><button data-a="savePlanCatalog">Save plans</button><p id="planMsg" class="m"></p></div><div class="c"><h3>🎁 Shop owner offers</h3><p class="m">Create a promotional offer for shops, such as discounted plan renewal or extra free days.</p><input id="offerTitle" placeholder="Offer title"><textarea id="offerDesc" placeholder="Offer details"></textarea><select id="offerPlan"><option value="all">All shops</option><option value="basic">Basic plan shops</option><option value="premium">Premium plan shops</option><option value="business">Business plan shops</option></select><input id="offerExpiry" type="date"><button data-a="publishShopOffer">Publish offer</button><div id="shopOfferList"></div></div><div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>Shop purchase-cost visibility</b><p class="m">OFF karne par shop owner ko purchase cost field aur cost/profit view nahi dikhega. Existing cost records delete nahi honge.</p><label class="switchline"><input id="pcost" type="checkbox"> Allow shop owners to enter and view purchase cost</label><button data-a="saveCostControl">Save purchase-cost setting</button><p id="pcostmsg" class="m"></p></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
   showTab(tabNow);
   db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||'';$('pcost').checked=c.purchaseCostEnabled!==false;$('pcostmsg').textContent=$('pcost').checked?'Purchase cost is enabled for shop owners.':'Purchase cost is hidden from shop owners.'}}).catch(e=>alert('Settings did not load: '+e.message));
   const featureDefs=[['customerSearch','Customer search'],['budgetFilter','Budget and RAM/Storage filters'],['shopContact','Call and WhatsApp contact'],['reservations','Reservations'],['sameDayDelivery','Same-day delivery'],['salesmanStock','Salesman live stock view'],['billing','Shop billing'],['purchaseCost','Purchase cost and profit']];
   const defaultFeatures={customerSearch:true,budgetFilter:true,shopContact:true,reservations:true,sameDayDelivery:true,salesmanStock:true,billing:true,purchaseCost:true};
   db.doc('config/app').get().then(d=>{const c=d.data()||{},f={...defaultFeatures,...(c.features||{})},pc=c.planCatalog||{};
     if($('featureControls'))$('featureControls').innerHTML=featureDefs.map(([k,l])=>`<label class="switchline"><input type="checkbox" data-feature="${k}" ${f[k]?'checked':''}> ${l}</label>`).join('');
-    if($('planEditor'))$('planEditor').innerHTML=Object.entries(PLANS).map(([k,v])=>{const x=pc[k]||{};return `<div class="c"><b>${esc(k.toUpperCase())}</b><input data-plan="${k}" data-field="name" value="${esc(x.name||v.n)}" placeholder="Plan name"><input type="number" min="0" data-plan="${k}" data-field="price" value="${Number(x.price??v.p)}" placeholder="Monthly price ₹"><input type="number" min="0" max="10" data-plan="${k}" data-field="freeSeats" value="${Number(x.freeSeats??v.free)}" placeholder="Free salesman seats"><textarea data-plan="${k}" data-field="description" placeholder="Plan description">${esc(x.description||v.d)}</textarea></div>`}).join('');
+    if($('planEditor'))$('planEditor').innerHTML=Object.entries(PLANS).map(([k,v])=>{const x=pc[k]||{};return `<div class="c"><b>${esc(k.toUpperCase())}</b><input data-plan="${k}" data-field="name" value="${esc(x.name||v.n)}" placeholder="Plan name"><input type="number" min="0" data-plan="${k}" data-field="price" value="${Number(x.price??v.p)}" placeholder="Monthly price ₹"><textarea data-plan="${k}" data-field="description" placeholder="Plan description">${esc(x.description||v.d)}</textarea></div>`}).join('');
   });
   data.push(db.collection('shopOffers').orderBy('createdAt','desc').onSnapshot(q=>{D.shopOffers=q.docs.map(d=>({id:d.id,...d.data()}));if($('shopOfferList'))$('shopOfferList').innerHTML=D.shopOffers.map(x=>`<div class="c"><b>${esc(x.title)}</b> · ${esc(x.target||'all')}<p>${esc(x.description||'')}</p><small>${x.active?'Active':'Inactive'} ${x.expiresAt?'· Ends '+esc(x.expiresAt):''}</small> ${btn('toggleShopOffer',x.id,x.active?'Turn off':'Turn on')} ${btn('deleteShopOffer',x.id,'Delete')}</div>`).join('')||'<p>No shop offers.</p>'},e=>console.warn('shop offers',e.message)));
   watch(data,'dirs',db.collection('directory'));
@@ -225,8 +225,6 @@ const setOrder=(id,status)=>db.doc('orders/'+id).update({status,updatedAt:FV.ser
 
 const DAY=864e5,ms=t=>t?t.toMillis():0;
 const planOn=()=>ms(S.planTill)>Date.now()?S.plan:'';
-const freeSeats=()=>Math.max(trial()?1:0,PLANS[planOn()]?.free||0);
-const freeSeat=id=>S.team.indexOf(id)>=0&&S.team.indexOf(id)<freeSeats();
 let chatStop=null,chatId='';
 function openChat(id){
   if(chatStop)chatStop();chatId=id;$('chatbox').hidden=false;$('chatmsgs').textContent='Loading…';
@@ -271,11 +269,11 @@ function draw(){
   const due=own?D.due||[]:(D.mine||[]).filter(x=>x.due>0);
   const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0),cost=Object.fromEntries((D.costs||[]).map(c=>[c.id,c.cost]));
   const gain=a=>sum(a,x=>cost[x.modelId]&&x.price-cost[x.modelId]);
-  const n=S.team.length,cpd=Math.max(0,n-freeSeats())*10,by={};
+  const n=S.team.length,cpd=n*10,by={};
   sales.forEach(x=>{by[x.seller]=(by[x.seller]||0)+1});
   $('top').innerHTML=`<div class="c">Today: <b>${day.length}</b> phones, ${rs(sum(day,x=>x.price))}<br>This month: <b>${sales.length}</b>, ${rs(sum(sales,x=>x.price))}<br>Credit due: <b>${rs(sum(due,x=>x.due))}</b>
   ${own?`<br>Profit today ${rs(gain(day))} · month ${rs(gain(sales))}<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small>`:''}</div>
-  ${own?`<div class="c">👛 Wallet: <b>${rs(S.wallet)}</b><br>${n} logins, ${freeSeats()} free. Extra: ${rs(cpd)} per day (only on days a salesman opens the app)${S.wallet<cpd*3?`<br>⚠️ Wallet balance is low. <a href="https://wa.me/${ADMIN_WA}">WhatsApp to recharge</a>`:''}</div>`:''}`;
+  ${own?`<div class="c">👛 Wallet: <b>${rs(S.wallet)}</b><br>${n} salesman logins · estimated active-day charges: ${rs(cpd)} (₹10 per salesman on days they log in)${S.wallet<cpd*3?`<br>⚠️ Wallet balance is low. <a href="https://wa.me/${ADMIN_WA}">WhatsApp to recharge</a>`:''}</div>`:''}`;
   const low=(D.stock||[]).filter(x=>x.qty<=2&&model(x.id)),book=D.book||[];
   $('alerts').innerHTML=(low.length?`<div class="c"><b>⚠️ Low stock</b><br>${low.map(x=>esc(label(model(x.id)))+': '+(x.qty>0?esc(x.qty)+' left':'ended')).join('<br>')}</div>`:'')
     +(book.length?`<h3>Reservation requests (${book.length})</h3>`+book.map(x=>`<div class="c"><b>${esc(x.phone)}</b><br>${esc(x.name)} · ${x.at?x.at.toDate().toLocaleString('en-IN'):''}<br><a href="tel:+91${esc(x.mobile)}">${esc(x.mobile)}</a> &nbsp; <a target="_blank" href="https://wa.me/91${esc(x.mobile)}?text=${encodeURIComponent('Hello '+x.name+', '+x.phone+': your request was received by '+S.name+'.')}">WhatsApp</a><br>${btn('delBook',x.id,'Done, remove')}</div>`).join(''):'');
@@ -358,6 +356,7 @@ function sync(){
 }
 
 const act={
+  copyUid:async()=>{const el=document.getElementById('currentUid');if(!el)return;try{await navigator.clipboard.writeText(el.textContent);alert('Firebase UID copied.')}catch(e){alert('Long-press and copy the UID shown above.')}},
   ordAccept:id=>setOrder(id,'accepted'),
   ordSent:id=>setOrder(id,'sent'),
   ordDone:id=>setOrder(id,'done'),
@@ -610,7 +609,7 @@ const act={
     await db.doc('config/app').set({features},{merge:true});$('featureMsg').textContent='Feature settings saved. They are now available to connected pages through config/app.';alert('Global feature settings saved.');
   },
   savePlanCatalog:async()=>{
-    const planCatalog={};Object.keys(PLANS).forEach(k=>{const get=f=>document.querySelector(`[data-plan="${k}"][data-field="${f}"]`)?.value;const price=Number(get('price')),freeSeats=Number(get('freeSeats'));if(!get('name')||!Number.isFinite(price)||price<0||!Number.isInteger(freeSeats)||freeSeats<0||freeSeats>10)throw Error('Check '+k+' plan values');planCatalog[k]={name:get('name').trim(),price,freeSeats,description:get('description').trim()}});
+    const planCatalog={};Object.keys(PLANS).forEach(k=>{const get=f=>document.querySelector(`[data-plan="${k}"][data-field="${f}"]`)?.value;const price=Number(get('price'));if(!get('name')||!Number.isFinite(price)||price<0)throw Error('Check '+k+' plan values');planCatalog[k]={name:get('name').trim(),price,description:get('description').trim()}});
     await db.doc('config/app').set({planCatalog},{merge:true});await syncRemotePlans(db);$('planMsg').textContent='Plan catalogue saved. New prices and descriptions will load on shop and registration pages.';alert('Plan catalogue saved.');
   },
   publishShopOffer:async()=>{
@@ -783,13 +782,17 @@ const stopAll=()=>{clear(data);clear(subs);D={};typed={};S=null;bill=''};
 
 app.addEventListener('click',e=>{const t=e.target.closest('[data-a="tab"][data-i="ads"]');if(t)run(act.adProducts)});
 auth.onAuthStateChanged(u=>run(async()=>{
-  stopAll();U=u;await syncRemotePlans(db);
-  if(!u){app.innerHTML=`<h2>${ADMIN_PAGE?'Super Admin login':'Shop login (owner / salesman)'}</h2>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'':'<p><a href="register.html">Want to add a new shop? Send a request here</a></p>'}`;return}
-  me=(await db.doc('users/'+u.uid).get()).data();
-  const blocked=msg=>{app.innerHTML=`<p>${msg}</p><button data-a="logout">Logout</button>`};
-  if(!me)return blocked('This page is for shop staff. If you requested a new shop, wait for admin approval. <a href="shops.html">Browse phones here</a>');
-  if(!me.active)return blocked('Your login is disabled.');
-  if((me.role==='super')!==ADMIN_PAGE)return blocked(ADMIN_PAGE?'This page is only for the super admin. <a href="shop.html">Shop login</a>':'The super admin has a separate page. <a href="admin.html">Open admin panel</a>');
+  stopAll();U=u;
+  if(!u){me=null;app.innerHTML=`<h2>${ADMIN_PAGE?'VIKAA TEAM · Super Admin login':'Shop login (owner / salesman)'}</h2><p class="m">${ADMIN_PAGE?'Sign in with the Firebase account registered as VIKAA Super Admin.':'Sign in with your shop owner or salesman account.'}</p>${inp('e','Email','email')}${inp('p','Password','password')}<button data-a="login">Login</button> <button data-a="reset">Forgot password?</button>${ADMIN_PAGE?'<p class="m">Admin access is verified securely using your Firebase user profile.</p>':'<p><a href="register.html">Want to add a new shop? Send a request here</a></p>'}`;return}
+  const blocked=msg=>{app.innerHTML=`<main class="c" style="max-width:720px;margin:24px auto;padding:20px">${msg}<p><b>Account:</b> ${esc(u.email||'Email unavailable')}</p><p><b>Firebase UID:</b><br><code id="currentUid" style="overflow-wrap:anywhere">${esc(u.uid)}</code></p><button data-a="copyUid">Copy UID</button> <button data-a="logout">Logout</button></main>`};
+  try{await syncRemotePlans(db);const profile=await db.doc('users/'+u.uid).get();me=profile.exists?profile.data():null;}
+  catch(e){console.error('Account profile lookup failed',e);return blocked(`<h2>Account verification failed</h2><p class="err">${esc(e.code||'Firestore error')}: ${esc(e.message||'Could not read your account profile.')}</p><p>Check the internet connection and Firestore rules. Do not change security rules to public access.</p>`)}
+  if(!me){
+    if(ADMIN_PAGE)return blocked(`<h2>VIKAA Super Admin profile is missing</h2><p>This Firebase login succeeded, but no <code>users/${esc(u.uid)}</code> document exists. That is why the admin dashboard did not open.</p><p>In Firebase Console → Firestore Database, open/create collection <code>users</code>, then create a document whose Document ID is exactly the UID shown above. Add these fields:</p><ul><li><code>role</code> = <code>super</code> (string)</li><li><code>name</code> = <code>VIKAA TEAM</code> (string)</li><li><code>active</code> = <code>true</code> (boolean)</li></ul><p>Save it, then log out and log in again. Do not create this profile from a public website form.</p>`);
+    return blocked('This account has no approved shop staff profile. If you requested a new shop, wait for VIKAA TEAM approval. <a href="shops.html">Browse phones here</a>');
+  }
+  if(!me.active)return blocked('<h2>Login disabled</h2><p>Your account is inactive. Contact VIKAA TEAM or your shop owner.</p>');
+  if((me.role==='super')!==ADMIN_PAGE)return blocked(ADMIN_PAGE?`<h2>Wrong account role</h2><p>This account is registered as <b>${esc(me.role||'no role')}</b>, not <b>super</b>. Use the VIKAA TEAM admin account, or have the authorized administrator correct the Firestore profile.</p><p>Shop login is available at <a href="shop.html">shop.html</a>.</p>`:`<h2>Admin account</h2><p>This is the Super Admin account. Open <a href="admin.html">VIKAA Admin Panel</a>.</p>`);
   if(me.role==='super'){
     const id=new URLSearchParams(location.hash.slice(1)).get('shop');
     if(!id)return superShell();
@@ -802,7 +805,7 @@ auth.onAuthStateChanged(u=>run(async()=>{
     if(!S||(!S.active&&!me.admin))return close('This shop is disabled.'+(me.admin?' <button data-a="back">Admin panel</button>':''));
     if(me.role==='sales'){
       if(!S.team.includes(U.uid))return close('Your login is disabled.');
-      if(!freeSeat(U.uid)&&paid!==today()){
+      if(paid!==today()){
         if(busy)return;busy=true;
         try{await charge();paid=today()}
         catch(e){return close(e.message==='LOW'?'Wallet has no balance. Tell the owner.':'Could not deduct the login charge: '+esc(e.message))}
