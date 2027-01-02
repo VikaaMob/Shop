@@ -28,7 +28,7 @@ if(hi){
 }
 addEventListener('DOMContentLoaded',()=>{
   const b=document.createElement('button');b.type='button';b.id='langBtn';
-  b.textContent=hi?'English':'हिन्दी';b.setAttribute('aria-label',hi?'Switch to English':'हिन्दी में देखें');
+  b.textContent=hi?'EN':'हि';b.setAttribute('aria-label',hi?'Switch to English':'हिन्दी में देखें');
   b.onclick=()=>{try{localStorage.setItem('lang',hi?'en':'hi')}catch(e){}location.reload()};
   let slot=document.querySelector('[data-install]');
   if(!slot){slot=document.createElement('div');slot.dataset.install='';slot.style.textAlign='right';document.body.prepend(slot)}

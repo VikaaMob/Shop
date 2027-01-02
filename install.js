@@ -11,7 +11,7 @@
   let done=false;try{done=localStorage.getItem('vt-installed')==='1'}catch(e){}
   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){mark(true);return}
   if(!slot)return;
-  const b=document.createElement('button');b.type='button';b.textContent='📲 Install app';b.hidden=done;slot.append(b);
+  const b=document.createElement('button');b.type='button';b.textContent='📲 App';b.hidden=done;slot.append(b);
   let ask=null;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;mark(false);b.hidden=false}); // browser pooch raha hai = abhi install nahi hai
   addEventListener('appinstalled',()=>{mark(true);b.hidden=true});

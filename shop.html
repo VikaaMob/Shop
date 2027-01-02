@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js?v=33"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=36"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
@@ -9,7 +9,7 @@
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
 #print table{width:100%;border-collapse:collapse}#print td{padding:3px 0;vertical-align:top}#print td+td{text-align:right}#print h2{margin:0}}
-</style><style id="page"></style><link rel="stylesheet" href="erp.css?v=2"></head><body><div data-install style="text-align:right"></div><div id="app">Loading…</div><p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
+</style><style id="page"></style><link rel="stylesheet" href="erp.css?v=3"></head><body><div data-install style="text-align:right"></div><div id="app">Loading…</div><p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -18,7 +18,7 @@
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
-<script src="pro.js?v=24"></script>
+<script src="pro.js?v=25"></script>
 <script src="extra.js?v=2"></script>
 <script src="erpmods.js?v=1"></script>
 <script>
@@ -92,7 +92,7 @@ async function shopShell(){
   if(!app.dataset.jumpBound){app.addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)return;const t=$(b.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth',block:'start'});app.querySelectorAll('.erp-shop-nav button').forEach(x=>x.classList.toggle('on',x===b));});app.dataset.jumpBound='1'}
   try{const c=await db.doc('config/app').get();purchaseCostEnabled=c.data()?.purchaseCostEnabled!==false}catch(e){purchaseCostEnabled=true}
   app.innerHTML=head()+`<nav class="erp-shop-nav" aria-label="Shop workspace"><button type="button" data-jump="top">▦ Overview</button><button type="button" data-jump="list">▣ Inventory</button><button type="button" data-jump="sales">₹ Sales</button>${own?'<button type="button" data-jump="box">＋ Add stock</button>':''}<button type="button" data-jump="alerts">⚑ Alerts</button></nav><div id="top"></div><div id="plan"></div><div id="orders"></div><div id="pays"></div><div id="chats"></div><div id="chatbox" class="c" hidden><div id="chatmsgs"></div><input id="ct" maxlength="500" placeholder="Reply / your price"><button data-a="reply">Send</button></div><div id="alerts"></div><div id="exch"></div>
-  <div class="stock-tools"><div><b>📦 Live shop stock</b><small>Stock quantity updates automatically for all signed-in sales staff.</small></div><div class="stock-filters">${inp('fq','🔍 Search phone / model')}${inp('fmin','Min budget ₹','number')}${inp('fb','Max budget ₹','number')}${inp('fr','RAM GB','number')}${inp('fs','Storage GB','number')}</div><div class="budget-chips"><button type="button" data-budget="10000-12000">₹10,000–₹12,000</button><button type="button" data-budget="12000-15000">₹12,000–₹15,000</button><button type="button" data-budget="15000-20000">₹15,000–₹20,000</button><button type="button" data-budget="0-0">All prices</button></div><p id="stockCount" class="m"></p></div>
+  <div class="stock-tools" id="stocktools"><div><b>📦 Live shop stock</b><small>Stock quantity updates automatically for all signed-in sales staff.</small></div><div class="stock-filters">${inp('fq','🔍 Search phone / model')}${inp('fmin','Min budget ₹','number')}${inp('fb','Max budget ₹','number')}${inp('fr','RAM GB','number')}${inp('fs','Storage GB','number')}</div><div class="budget-chips"><button type="button" data-budget="10000-12000">₹10,000–₹12,000</button><button type="button" data-budget="12000-15000">₹12,000–₹15,000</button><button type="button" data-budget="15000-20000">₹15,000–₹20,000</button><button type="button" data-budget="0-0">All prices</button></div><p id="stockCount" class="m"></p></div>
   ${own?`<details class="c" id="box"><summary>Add stock / price</summary><select id="m"></select>${inp('pr','Shop price','number')}${purchaseCostEnabled?inp('co','Purchase cost (private)','number'):''}${inp('q','Total stock','number')}<select id="show"><option value="">Hide price from customers</option><option value="1">Show price to customers</option></select><button data-a="saveStock">Save</button></details>`:''}
   <div id="sell" class="c" hidden><b id="sn"></b>${inp('sp','Selling price','number')}${inp('im','IMEI')}${inp('cn','Customer name')}${inp('cp','Mobile number (10 digits)','tel')}${inp('du','Credit due ₹','number')}<button data-a="confirm">Confirm sale</button> <button data-a="cancel">Cancel</button></div>
   <div id="bill"></div><div id="list"></div><h3>Sales and credit</h3>${inp('fx','Old bill: name, number or IMEI')}<div id="sales"></div>
@@ -469,6 +469,6 @@ auth.onAuthStateChanged(u=>run(async()=>{
   })));
   subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));
 }));
-</script><script src="install.js?v=19"></script>
+</script><script src="install.js?v=36"></script><script src="header.js?v=1"></script>
 <script src="features.js?v=2"></script>
 </body></html>
