@@ -70,6 +70,15 @@ service cloud.firestore {
       && request.resource.data.uploadUsed==0
       && request.resource.data.planTill>b+duration.value(29,'d') && request.resource.data.planTill<=b+duration.value(31,'d');
   }
+  // dukan order confirm kare to delivery fees wallet se kate
+  function delPay(s){
+    let id=request.resource.data.lastDel;
+    let o=getAfter(/databases/$(db)/documents/orders/$(id)).data;
+    let p=get(/databases/$(db)/documents/orders/$(id)).data;
+    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','lastDel'])
+      && p.shop==s && p.status=='new' && o.status=='accepted' && o.dfee>0
+      && request.resource.data.wallet==resource.data.wallet-o.dfee && request.resource.data.wallet>=0;
+  }
   function trial(s){ return shop(s).trialTill>request.time; }
   function member(s){ return known() && u().shopId==s && shop(s).active==true; }
   function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team
@@ -181,7 +190,8 @@ service cloud.firestore {
    allow read: if request.auth!=null && (request.auth.uid==id || sup() || owner(resource.data.shopId));
    allow create: if sup() || (owner(request.resource.data.shopId) && request.resource.data.role=='sales'
      && request.resource.data.active==true && id in getAfter(/databases/$(db)/documents/shops/$(request.resource.data.shopId)).data.team);
-   allow update: if sup();
+   allow update: if sup() || (request.auth!=null && request.auth.uid==id && resource.data.role=='rider' && resource.data.active==true
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['duty']) && request.resource.data.duty is bool);
   }
   // phone ki photo: sirf super admin lagata hai (upar wala rule), login wale dekh sakte hain
   match /modelPhotos/{m} { allow read: if request.auth!=null; }
@@ -227,10 +237,45 @@ service cloud.firestore {
    function mine(){ return request.auth!=null && resource.data.get('by','')=='shop' && owner(resource.data.shop); }
    function step(a,b){ return (a=='new' && b in ['accepted','rejected']) || (a=='accepted' && b in ['sent','rejected']) || (a=='sent' && b in ['done','rejected']); }
    function slab(k){ return k<=5 ? app().get('s5',50) : k<=10 ? app().get('s10',100) : k<=20 ? app().get('s20',150) : k<=30 ? app().get('s30',200) : k<=40 ? app().get('s40',250) : 0; }
-   function byAdmin(){ return d().by=='admin' && d().fee==slab(d().km) && d().extra==app().get('extraFee',0)
+   function byAdmin(){ return d().by=='admin' && d().fee==slab(d().km) && d().extra==app().get('extraFee',0) && d().km<=40 && d().rider==''
+     && dir().get('plan','')=='business' && dir().get('planTill',request.time)>request.time
      && d().extraName==app().get('extraName',''); }
    allow read: if request.auth!=null && resource.data.uid==request.auth.uid;
    allow read: if mine();
+   allow read: if request.auth!=null && owner(resource.data.shop);
+   // rider: duty par ho to khali order le sakta hai, phir apna order aage badhata hai
+   function rider(){ return known() && u().role=='rider' && u().active==true; }
+   allow read: if rider() && (resource.data.get('rider','')==request.auth.uid
+     || (u().duty==true && resource.data.get('rider',null)=='' && resource.data.status=='accepted'));
+   allow update: if rider() && u().duty==true && resource.data.by=='admin' && resource.data.get('rider',null)=='' && resource.data.status=='accepted'
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rider','riderName','riderPhone','status','updatedAt'])
+     && request.resource.data.rider==request.auth.uid && request.resource.data.status=='accepted'
+     && request.resource.data.riderName==u().name && request.resource.data.riderPhone==u().mobile;
+   allow update: if rider() && resource.data.get('rider','')==request.auth.uid
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+     && ((resource.data.status=='accepted' && request.resource.data.status=='sent') || (resource.data.status=='sent' && request.resource.data.status=='done'));
+   allow update: if request.auth!=null && owner(resource.data.shop) && resource.data.by=='admin' && resource.data.status=='new' && resource.data.get('dfee',0)==0
+     && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.status=='rejected')
+       || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','dfee']) && request.resource.data.status=='accepted'
+         && paid(resource.data.shop,['business']) && resource.data.get('needOk',false)!=true
+         && request.resource.data.dfee==resource.data.fee+resource.data.extra
+         && getAfter(/databases/$(db)/documents/shops/$(resource.data.shop)).data.wallet==get(/databases/$(db)/documents/shops/$(resource.data.shop)).data.wallet-request.resource.data.dfee
+         && getAfter(/databases/$(db)/documents/shops/$(resource.data.shop)).data.lastDel==x));
+   // dukan: price badle, khud delivery kare ya grahak ko dukan bulaye
+   function fresh(){ return request.auth!=null && owner(resource.data.shop) && resource.data.by=='admin' && resource.data.status=='new' && resource.data.get('dfee',0)==0; }
+   function changed(){ return request.resource.data.diff(resource.data).affectedKeys(); }
+   allow update: if fresh() && changed().hasOnly(['price','oldPrice','needOk','updatedAt'])
+     && request.resource.data.price is number && request.resource.data.price>0
+     && request.resource.data.oldPrice==resource.data.get('oldPrice',resource.data.price)
+     && request.resource.data.needOk==(request.resource.data.oldPrice==null || request.resource.data.price>request.resource.data.oldPrice);
+   allow update: if fresh() && changed().hasOnly(['by','pickup','fee','extra','pay','status','updatedAt'])
+     && resource.data.get('needOk',false)!=true && request.resource.data.by=='shop' && request.resource.data.status=='accepted' && request.resource.data.pay=='cod'
+     && ((request.resource.data.pickup==true && request.resource.data.fee==0 && request.resource.data.extra==0)
+       || (request.resource.data.pickup==false && request.resource.data.fee==resource.data.fee && request.resource.data.extra==resource.data.extra));
+   // grahak naya price manzoor kare
+   allow update: if request.auth!=null && resource.data.uid==request.auth.uid && resource.data.status=='new'
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['needOk','oldPrice'])
+     && request.resource.data.needOk==false && request.resource.data.oldPrice==resource.data.price;
    allow update: if mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
      && step(resource.data.status,request.resource.data.status);
    // grahak sirf apne UPI order me UTR likh sakta hai; utrs/{n} se dobara wahi UTR nahi chalta
@@ -240,7 +285,7 @@ service cloud.firestore {
      && request.resource.data.utr.matches('^[0-9]{12}$')
      && getAfter(/databases/$(db)/documents/utrs/$(request.resource.data.utr)).data.order==x;
    allow create: if request.auth!=null && x==request.auth.uid+'_'+d().shop+'_'+d().model
-     && d().keys().hasOnly(['uid','shop','shopName','model','phone','price','fee','extra','extraName','km','addr','lat','lng','name','mobile','status','at','pay','by'])
+     && d().keys().hasOnly(['uid','shop','shopName','model','phone','price','fee','extra','extraName','km','addr','lat','lng','name','mobile','status','at','pay','by','rider'])
      && d().uid==request.auth.uid && d().status=='new' && app().get('delOn',false)==true
      && dir().active==true && d().shopName==dir().name && item().inStock==true && d().price==item().price
      && dir().get('delBy','admin')!='off' && d().km is number && d().km>=0 && byAdmin()
@@ -249,7 +294,7 @@ service cloud.firestore {
      && d().pay in ['cod','upi'] && dir().get(d().pay+'Off',false)!=true && app().get(d().pay+'Off',false)!=true
      && (d().pay=='cod' || app().get('upi','')!='')
      && d().name==lead().name && d().mobile==lead().mobile && d().at==request.time;
-   allow delete: if request.auth!=null && resource.data.uid==request.auth.uid && resource.data.status in ['new','done','rejected'];
+   allow delete: if request.auth!=null && resource.data.uid==request.auth.uid && (resource.data.status in ['new','done','rejected'] || (resource.data.get('pickup',false)==true && resource.data.status=='accepted'));
   }
   // delivery ke baad dukan ka hisaab: admin likhta hai, dukan malik sirf dekhta hai
   match /payouts/{p} {
@@ -289,6 +334,7 @@ service cloud.firestore {
      || buy(s)
      || buyOld(s)
      || buyNew(s)
+     || delPay(s)
      || buySeat(s)
      || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','uploadUsed'])
        && request.resource.data.wallet is number && request.resource.data.wallet>=0

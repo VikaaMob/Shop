@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VikaaTech Rider</title><link rel="stylesheet" href="style.css"></head>
+<body><div id="app" style="max-width:600px;margin:auto;padding:12px">Loading…</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const fb=firebase.initializeApp(cfg,'rider'),auth=fb.auth(),db=fb.firestore(),$=i=>document.getElementById(i);
+const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const FV=firebase.firestore.FieldValue;
+let me,mine=[],open=[],shops={},subs=[],pool=null;
+const stop=()=>{subs.forEach(f=>f());subs=[];if(pool)pool();pool=null;mine=[];open=[]};
+const fail=e=>alert(e.message);
+const map=(a,b,l)=>a!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(a)},${Number(b)}">${l}</a>`:'';
+const list=q=>q.docs.map(d=>({id:d.id,...d.data()}));
+async function shopsFor(a){for(const o of a)if(!shops[o.shop])shops[o.shop]=(await db.doc('directory/'+o.shop).get().catch(()=>null))?.data()||{}}
+function card(o,free){
+  const s=shops[o.shop]||{},cash=o.pay==='cod'?`Collect cash: ₹${Number(o.price||0)+Number(o.fee||0)+Number(o.extra||0)}${!o.price||(!o.fee&&o.km>40)?' (confirm amount with admin)':''}`:o.paid?'UPI paid ✅':'UPI not confirmed, ask admin before handing over';
+  const next=free?['take','Accept order']:{accepted:['sent','Picked up from shop'],sent:['done','Delivered']}[o.status];
+  return `<div class="c"><b>${esc(o.phone)}</b><br>${cash}<hr><b>1. Shop:</b> ${esc(o.shopName)}<br>${esc(s.addr)}<br>${s.phone?`<a href="tel:+${esc(s.phone)}">Call shop</a> · `:''}${map(s.lat,s.lng,'📍 Shop location')}<hr><b>2. Customer:</b> ${esc(o.name)}<br>${esc(o.addr)} (${Number(o.km).toFixed(1)} km from shop)<br><a href="tel:+91${esc(o.mobile)}">Call customer</a> · ${map(o.lat,o.lng,'📍 Customer location')}<br>${next?`<button data-a="${next[0]}" data-i="${esc(o.id)}">${next[1]}</button>`:''}</div>`;
+}
+function draw(){
+  const act=mine.filter(o=>['accepted','sent'].includes(o.status)),today=mine.filter(o=>o.status==='done'&&o.updatedAt?.toDate().toDateString()===new Date().toDateString()).length;
+  $('app').innerHTML=`<h2>🛵 ${esc(me.name)}</h2><button data-a="duty">${me.duty?'🟢 On duty (tap to go off)':'⚪ Off duty (tap to start)'}</button> <button data-a="out">Logout</button><p>Delivered today: ${today}</p><h3>My orders (${act.length})</h3>${act.map(o=>card(o)).join('')||'<p class="m">None.</p>'}${me.duty?`<h3>New orders (${open.length})</h3>${open.map(o=>card(o,true)).join('')||'<p class="m">Waiting for orders. Keep this page open.</p>'}`:''}`;
+}
+function watchPool(){
+  if(me.duty&&!pool)pool=db.collection('orders').where('rider','==','').where('status','==','accepted').onSnapshot(async q=>{const a=list(q).filter(o=>o.by==='admin');await shopsFor(a);if(a.length>open.length)navigator.vibrate?.(500);open=a;draw()},fail);
+  if(!me.duty&&pool){pool();pool=null;open=[]}
+}
+const login=msg=>$('app').innerHTML=`<h2>Rider login</h2><p class="err">${msg||''}</p><input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password"><button data-a="in">Login</button>`;
+auth.onAuthStateChanged(u=>{
+  stop();if(!u)return login();
+  subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{
+    me=d.data();
+    if(!me||me.role!=='rider'||!me.active){stop();auth.signOut().then(()=>login('This rider login is not active.'));return}
+    if(subs.length===1)subs.push(db.collection('orders').where('rider','==',u.uid).onSnapshot(async q=>{const a=list(q);await shopsFor(a);mine=a;draw()},fail));
+    watchPool();draw();
+  },fail));
+});
+$('app').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,id=b.dataset.i;b.disabled=true;
+  try{
+    if(a==='in')await auth.signInWithEmailAndPassword($('e').value.trim(),$('p').value);
+    else if(a==='out'){if(me.duty)await db.doc('users/'+auth.currentUser.uid).update({duty:false});await auth.signOut()}
+    else if(a==='duty')await db.doc('users/'+auth.currentUser.uid).update({duty:!me.duty});
+    else await db.doc('orders/'+id).update({status:a==='take'?'accepted':a,...(a==='take'&&{rider:auth.currentUser.uid,riderName:me.name,riderPhone:me.mobile}),updatedAt:FV.serverTimestamp()});
+  }catch(x){alert(a==='take'?'Could not accept. Another rider may have taken it.':x.message)}
+  b.disabled=false;
+};
+</script></body></html>
