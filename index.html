@@ -168,10 +168,11 @@ async function draw(){
   const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.company||""} ${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' phones found';
+  window.cmpRows=rows;
   $('list').innerHTML=rows.map(p=>{const n=p.name+' '+(isOld?p.storage+' (used)':p.ram+'/'+p.rom+' GB'),dl=isOld?null:deliv(p.s),del=!!dl;return `<div class="c p">${isOld?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:phBox(p.id)}
   <span class="tag${isOld?' old':''}">${isOld?'USED':'NEW'}</span>${p.s.off?`<button class="flag" data-of="1">🎁 Offer: ${esc(p.s.off)}</button>`:''}<b class="nm">${esc(p.name)}</b><small>${isOld?esc(p.storage)+' · '+esc(p.cond):esc(p.ram)+' GB RAM · '+esc(p.rom)+' GB'+[p.battery,p.charging,p.processor].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>
   <span class="pr">${p.price?'Shop price: ₹'+Number(p.price).toLocaleString('en-IN'):'Ask for shop price'}</span>${p.online?`<small class="online-ref">VIKAA online reference: ₹${Number(p.online).toLocaleString('en-IN')} · updated ${p.onlineAt?new Date(p.onlineAt).toLocaleDateString('en-IN'):'by VIKAA TEAM'}</small>`:''}${rating(p.s)}<small>🏪 <b>${esc(p.s.name)}</b>${p.s.city?', '+esc(p.s.city):''}<br>${esc(p.s.addr)}</small>
-  <div class="act"><div class="links">${maps(p.s)}${contact(p.s,n+' is it available?')}</div>
+  <div class="act">${isOld?'':`<button type="button" data-cmp="${rows.indexOf(p)}">⚖️ Compare</button>`}<div class="links">${maps(p.s)}${contact(p.s,n+' is it available?')}</div>
   ${del?`<button class="alt" data-o="${esc(p.id)}" data-s="${esc(p.s.id)}">🏠 Home delivery request</button>`:''}
   ${isOld?'':`<button class="buy" data-s="${esc(p.s.id)}" data-m="${esc(p.id)}" data-n="${esc(n)}">Reserve at shop</button>`}${talk(p.s,n).replace('<button','<button class="alt"')}
   ${del?'<small>🛵 Home delivery on request. Or buy at the shop.</small>':''}</div></div>`}).join('')||'<p class="m">No phones found. Try changing the filters.</p>';
@@ -397,4 +398,6 @@ auth.onAuthStateChanged(async u=>{
   }catch(e){fail(e)}
 });
 </script><script src="install.js?v=19"></script>
+<script src="compare.js?v=1"></script>
+<script src="features.js?v=1"></script>
 </body></html>
