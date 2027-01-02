@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><script src="lang.js?v=33"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="lang.js?v=39"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
 <link rel="stylesheet" href="style.css?v=40">
@@ -21,10 +21,10 @@ summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
-<script src="pro.js?v=24"></script>
+<script src="pro.js?v=30"></script>
+<script>const ADMIN_PAGE=true;</script>
 <script src="features.js?v=2"></script>
 <script>
-const ADMIN_PAGE=true;
 let purchaseCostEnabled=true;
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
@@ -106,7 +106,7 @@ function superShell(){
   +sec('con','<div id="conlist"></div>')
   +sec('list',`${btn('listing','','View / refresh listings')}<div id="lst"></div>`)
   +sec('ord',`<div class="c"><b>Delivery for all shops: <span id="allState">…</span></b><br>${btn('delAll','','Turn all delivery off / on')}</div><details class="c"><summary><b>Delivery by shop</b></summary><div id="dlist"></div></details><div class="c"><b>Home delivery on request: charges</b><select id="vOn"><option value="">Home delivery off</option><option value="1">Home delivery on</option></select>${[5,10,20,30,40].map(k=>`<label>Up to ${k} km ₹<input id="s${k}" type="number" min="0"></label>`).join('')}<p class="m">Above 40 km, set the charge on each request.</p>${inp('vName','Extra charge name, e.g. Packing')}<label>Extra charge ₹<input id="vExtra" type="number" min="0"></label>${btn('saveDelivery','','Save delivery settings')}<p class="m">Add the UPI ID in ⚙️ Settings. Order money goes there.</p></div><div id="payouts"></div><div id="olist"></div>`)
-  +sec('set',`<div class="c"><h3>⭐ Plan features</h3><p class="m">Earnings meter and poster: ₹850 and ₹1450. Others: ₹1450 only.</p><p><b>Earnings meter</b><br><label><input type="checkbox" data-x="meter.owner"> Shop owner</label></p><p><b>WhatsApp poster</b><br><label><input type="checkbox" data-x="poster.owner"> Shop owner</label> <label><input type="checkbox" data-x="poster.sales"> Salesman</label></p><p><b>Customer follow-up</b><br><label><input type="checkbox" data-x="follow.owner"> Shop owner</label> <label><input type="checkbox" data-x="follow.sales"> Salesman</label></p><p><b>Customer asked list</b><br><label><input type="checkbox" data-x="demand.owner"> Shop owner</label> <label><input type="checkbox" data-x="demand.sales"> Salesman</label></p><p><b>30+ day stock</b><br><label><input type="checkbox" data-x="old.owner"> Shop owner</label> <label><input type="checkbox" data-x="old.sales"> Salesman</label></p><p><b>Salesman report</b><br><label><input type="checkbox" data-x="report.owner"> Shop owner</label></p><button data-a="saveExtra">Save</button></div><div class="c"><h3>🏪 One shop: features on / off</h3><select id="fShop"></select><div id="fList"></div><button type="button" id="fSave" hidden>Save for this shop</button></div><div class="c"><h3>🧩 Global feature controls</h3><p class="m">VIKAA TEAM controls platform-wide feature availability. Save applies settings centrally.</p><div id="featureControls"></div><button data-a="saveFeatures">Save feature switches</button><p id="featureMsg" class="m"></p></div><div class="c"><h3>💳 Plans & pricing</h3><p class="m">Control monthly plan price, 30-day validity, mobile listing limit, salesman seats and free upload credits. Salesmen are included in the plan; no daily login charge.</p><div id="planEditor"></div><button data-a="savePlanCatalog">Save plans</button><p id="planMsg" class="m"></p></div><div class="c"><h3>🎁 Shop owner offers</h3><p class="m">Create a promotional offer for shops, such as discounted plan renewal or extra free days.</p><input id="offerTitle" placeholder="Offer title"><textarea id="offerDesc" placeholder="Offer details"></textarea><select id="offerPlan"><option value="all">All shops</option><option value="website">Website plan shops</option><option value="starter">Starter plan shops</option><option value="growth">Growth plan shops</option><option value="business">Business plan shops</option></select><input id="offerExpiry" type="date"><button data-a="publishShopOffer">Publish offer</button><div id="shopOfferList"></div></div><div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>Shop purchase-cost visibility</b><p class="m">OFF karne par shop owner ko purchase cost field aur cost/profit view nahi dikhega. Existing cost records delete nahi honge.</p><label class="switchline"><input id="pcost" type="checkbox"> Allow shop owners to enter and view purchase cost</label><button data-a="saveCostControl">Save purchase-cost setting</button><p id="pcostmsg" class="m"></p></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
+  +sec('set',`<div class="c"><h3>⭐ Plan features</h3><p class="m">Earnings meter and poster: ₹849 and ₹1449. Others: ₹1449 only.</p><p><b>Earnings meter</b><br><label><input type="checkbox" data-x="meter.owner"> Shop owner</label></p><p><b>WhatsApp poster</b><br><label><input type="checkbox" data-x="poster.owner"> Shop owner</label> <label><input type="checkbox" data-x="poster.sales"> Salesman</label></p><p><b>Customer follow-up</b><br><label><input type="checkbox" data-x="follow.owner"> Shop owner</label> <label><input type="checkbox" data-x="follow.sales"> Salesman</label></p><p><b>Customer asked list</b><br><label><input type="checkbox" data-x="demand.owner"> Shop owner</label> <label><input type="checkbox" data-x="demand.sales"> Salesman</label></p><p><b>30+ day stock</b><br><label><input type="checkbox" data-x="old.owner"> Shop owner</label> <label><input type="checkbox" data-x="old.sales"> Salesman</label></p><p><b>Salesman report</b><br><label><input type="checkbox" data-x="report.owner"> Shop owner</label></p><button data-a="saveExtra">Save</button></div><div class="c"><h3>🏪 One shop: features on / off</h3><select id="fShop"></select><div id="fList"></div><button type="button" id="fSave" hidden>Save for this shop</button></div><div class="c"><h3>🧩 Global feature controls</h3><p class="m">VIKAA TEAM controls platform-wide feature availability. Save applies settings centrally.</p><div id="featureControls"></div><button data-a="saveFeatures">Save feature switches</button><p id="featureMsg" class="m"></p></div><div class="c"><h3>🎁 Registration & free trial</h3><label>Normal registration fee ₹<input id="bl_regFee" type="number" min="0"></label><label>Offer fee ₹<input id="bl_offerFee" type="number" min="0"></label><label>Offer for first N shops<input id="bl_offerShops" type="number" min="0"></label><label>Offer shops already joined<input id="bl_offerUsed" type="number" min="0"></label><label>Wallet money on offer ₹<input id="bl_cashback" type="number" min="0"></label><label>Free trial days (new shops)<input id="bl_trialDays" type="number" min="0"></label><button data-a="saveBilling">Save registration & trial</button></div><div class="c"><h3>👛 Wallet rates</h3><label>New phone ₹ per phone per day (without plan)<input id="rt_new" type="number" min="1"></label><label>Used phone ₹ per phone per day<input id="rt_old" type="number" min="0"></label><label>Minimum used phones (without plan)<input id="rt_oldMin" type="number" min="0"></label><label>Extra salesman ID ₹ per day<input id="rt_seat" type="number" min="0"></label><label>New phone above plan limit ₹<input id="rt_extraPhone" type="number" min="0"></label><button data-a="saveWallet">Save wallet rates</button></div><div class="c"><h3>💳 Plans & pricing</h3><p class="m">Control monthly plan price, 30-day validity, mobile listing limit, salesman seats and free upload credits. Plan seats are free; extra IDs are charged per day from the wallet.</p><div id="planEditor"></div><button data-a="savePlanCatalog">Save plans</button><p id="planMsg" class="m"></p></div><div class="c"><h3>🎁 Shop owner offers</h3><p class="m">Create a promotional offer for shops, such as discounted plan renewal or extra free days.</p><input id="offerTitle" placeholder="Offer title"><textarea id="offerDesc" placeholder="Offer details"></textarea><select id="offerPlan"><option value="all">All shops</option><option value="website">Website plan shops</option><option value="starter">Starter plan shops</option><option value="growth">Growth plan shops</option><option value="business">Business plan shops</option></select><input id="offerExpiry" type="date"><button data-a="publishShopOffer">Publish offer</button><div id="shopOfferList"></div></div><div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>Shop purchase-cost visibility</b><p class="m">OFF karne par shop owner ko purchase cost field aur cost/profit view nahi dikhega. Existing cost records delete nahi honge.</p><label class="switchline"><input id="pcost" type="checkbox"> Allow shop owners to enter and view purchase cost</label><button data-a="saveCostControl">Save purchase-cost setting</button><p id="pcostmsg" class="m"></p></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
   showTab(tabNow);
   db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||'';$('pcost').checked=c.purchaseCostEnabled!==false;$('pcostmsg').textContent=$('pcost').checked?'Purchase cost is enabled for shop owners.':'Purchase cost is hidden from shop owners.'}}).catch(e=>alert('Settings did not load: '+e.message));
   const featureDefs=FEATURES;
@@ -115,6 +115,8 @@ function superShell(){
     shopFeatureUI(c).catch(e=>console.warn('shop features',e.message));
     document.querySelectorAll('[data-x]').forEach(e=>{const [k,r]=e.dataset.x.split('.');e.checked=c.extra?.[k]?.[r]===true});
     if($('featureControls'))$('featureControls').innerHTML=featureDefs.map(([k,l])=>`<label class="switchline"><input type="checkbox" data-feature="${k}" ${f[k]?'checked':''}> ${l}</label>`).join('');
+    for(const k in BILL)if($('bl_'+k))$('bl_'+k).value=c.billing?.[k]??BILL[k];
+    const rt={new:NEW_DAY_RATE,old:OLD_RATE,oldMin:OLD_MIN,seat:SEAT_RATE,extraPhone:EXTRA_MOBILE_RATE,...c.rates};for(const k in rt)if($('rt_'+k))$('rt_'+k).value=rt[k];
     if($('planEditor'))$('planEditor').innerHTML=Object.entries(PLANS).map(([k,v])=>{const x=pc[k]||{};return `<div class="c"><b>${esc(k.toUpperCase())}</b><input data-plan="${k}" data-field="name" value="${esc(x.name||v.n)}" placeholder="Plan name"><input type="number" min="0" data-plan="${k}" data-field="price" value="${Number(x.price??v.p)}" placeholder="Monthly price ₹"><textarea data-plan="${k}" data-field="description" placeholder="Plan description">${esc(x.description||v.d)}</textarea><div class="row"><label>Mobile limit<input type="number" min="0" data-plan="${k}" data-field="mobiles" value="${Number(x.mobiles??v.mobiles??0)}"></label><label>Salesman seats<input type="number" min="0" data-plan="${k}" data-field="seats" value="${Number(x.seats??v.seats??0)}"></label><label>Free uploads<input type="number" min="0" data-plan="${k}" data-field="freeUploads" value="${Number(x.freeUploads??v.freeUploads??0)}"></label></div></div>`}).join('');
   });
   data.push(db.collection('shopOffers').orderBy('createdAt','desc').onSnapshot(q=>{D.shopOffers=q.docs.map(d=>({id:d.id,...d.data()}));if($('shopOfferList'))$('shopOfferList').innerHTML=D.shopOffers.map(x=>`<div class="c"><b>${esc(x.title)}</b> · ${esc(x.target||'all')}<p>${esc(x.description||'')}</p><small>${x.active?'Active':'Inactive'} ${x.expiresAt?'· Ends '+esc(x.expiresAt):''}</small> ${btn('editShopOffer',x.id,'Edit')+btn('toggleShopOffer',x.id,x.active?'Turn off':'Turn on')} ${btn('deleteShopOffer',x.id,'Delete')}</div>`).join('')||'<p>No shop offers.</p>'},e=>console.warn('shop offers',e.message)));
@@ -168,7 +170,7 @@ function shopCard(s,d,kind){
   <div class="row">${btn('open',s.id,'📊 Open dashboard')}</div>
   <b>Give plan (30 days)</b><div class="row">${Object.entries(PLANS).map(([k,p])=>b('givePlan',k,p.n+' ₹'+p.p)).join('')}</div>
   <b>Give free days</b><div class="row">${[7,15,30].map(n=>b('giveDays',n,'+'+n+' days')).join('')}</div>
-  <b>Add wallet money</b><div class="row">${[450,850,1450].map(n=>b('addMoney',n,'+₹'+n)).join('')}${btn('money',s.id,'Other amount')}</div>
+  <b>Add wallet money</b><div class="row">${[449,849,1449].map(n=>b('addMoney',n,'+₹'+n)).join('')}${btn('money',s.id,'Other amount')}</div>
   <b>Details</b>${f('ic',d.city,'City')}${f('im',d.phone,'Mobile with 91')}${f('ia',d.addr,'Address')}<div class="row">${btn('saveInfo',s.id,'Save details')}</div>
   <b>Delivery</b>${delRow(s.id,d)}
   <b>Payment control</b><div class="row">${b('payCtl','cod',d.codOff?'Turn COD on':'Turn COD off')}${b('payCtl','upi',d.upiOff?'Turn UPI on':'Turn UPI off')}${btn('revs',s.id,'⭐ View reviews')}</div>
@@ -220,7 +222,7 @@ function drawDel(){
   const ot=document.querySelector('.tabs [data-i="order"]');if(ot)ot.hidden=!can&&!o.length;
   if(!filledDel){filledDel=true;$('cy').value=d.city||'';$('dOn').value=d.delOn?'1':'';$('dKm').value=d.delKm||'';$('dFee').value=d.delFee??''}
   const onPack=ms(S.oldTill)>Date.now(),used=(D.old||[]).filter(x=>onPack&&+x.id<=S.oldSlots).length;
-  $('obuy').hidden=onPack;$('oform').hidden=me.admin||!onPack||used>=S.oldSlots;
+  $('obuy').hidden=true;$('oform').hidden=me.admin||!onPack||used>=S.oldSlots;
   $('oi').textContent=onPack?used+'/'+S.oldSlots+' listings used. Active until '+new Date(ms(S.oldTill)).toLocaleString('en-IN'):'₹'+OLD_RATE+' one-time per used phone listing. Pay from wallet, then add your used phone.';
   $('olds').innerHTML=(D.old||[]).map(x=>`<div class="c"><img src="${esc(x.photo)}" alt="" style="width:100%;max-height:180px;object-fit:contain"><b>${esc(x.name)}</b> ${esc(x.storage)}<br>${esc(x.cond)}<h3>${rs(x.price)}</h3>${ms(S.oldTill)>Date.now()&&+x.id<=S.oldSlots?'':'<small>Not visible to customers</small><br>'}${btn('delOld',x.id,'Sold / remove')}</div>`).join('');
   $('offers').innerHTML=(D.offers||[]).map(x=>`<div class="c"><b>${esc(x.title)}</b><br>${esc(x.detail)}<br><small>${x.till?'Last day: '+esc(x.till):''}</small><br>${btn('delOffer',x.id,'Remove')}</div>`).join('');
@@ -257,8 +259,9 @@ function draw(){
   if(me.role==='super'){
     if(!$('rates'))return;
     const all_=D.models||[],mq=val('mq').toLowerCase(),M=all_.filter(m=>label(m).toLowerCase().includes(mq));
-    const wait=M.filter(m=>!m.online);
-    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<p><b>Total phones: ${all_.length}</b></p><h3>⏳ Price pending (${wait.length})</h3>`+wait.map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}<b>${esc(label(m))}</b><br><label>Add photo<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${esc(m.reqBy||'Added by you')}</small><input type="number" placeholder="Enter online price" data-r="${esc(m.id)}" value="${esc(typed[m.id]??'')}">${btn('delModel',m.id,'Remove wrong entry')}</div>`).join('')+'<h3>Phones with price</h3>'+M.filter(m=>m.online).map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}${esc(label(m))} <label>${m.ph?'Change photo':'Add photo'}<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same ✓')}${btn('editModel',m.id,'Rename')}${btn('delModel',m.id,'Remove')}</div>`).join('');
+    const todo=m=>!m.online||(m.shopId&&!m.ph),wait=M.filter(todo);
+    const pend=all_.filter(todo).length,rt=document.querySelector('.tabs [data-i="rate"]');if(rt)rt.textContent='📱 All phones'+(pend?' ('+pend+' new)':'');
+    if(!document.activeElement?.dataset.r)$('rates').innerHTML=`<p><b>Total phones: ${all_.length}</b></p><h3>⏳ Rate or photo pending (${wait.length})</h3>`+wait.map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}<b>${esc(label(m))}</b><br><small>${esc([m.company,m.battery,m.charging,m.processor].filter(Boolean).join(' · '))}</small><br>${m.ph?'':'<span class="err">Photo missing</span><br>'}<label>${m.ph?'Change photo':'Add photo'}<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${esc(m.reqBy||'Added by you')}</small><input type="number" placeholder="Enter online price" data-r="${esc(m.id)}" value="${esc(typed[m.id]??(m.online||''))}">${btn('editModel',m.id,'Edit')}${btn('delModel',m.id,'Delete')}</div>`).join('')+(wait.length?btn('saveRates','','Save online rates'):'')+'<h3>Phones with price</h3>'+M.filter(m=>!todo(m)).map(m=>`<div class="c">${m.ph?phBox(m.id,m.ph):''}${esc(label(m))} ${m.shopId?`<small>🏪 ${esc(m.reqBy||'')}</small>`:''} <label>${m.ph?'Change photo':'Add photo'}<input type="file" accept="image/*" data-up="${esc(m.id)}"></label><small>${m.onlineAt?new Date(m.onlineAt).toLocaleDateString('en-IN'):''}</small><input type="number" data-r="${esc(m.id)}" value="${typed[m.id]??m.online}">${btn('same',m.id,'Same ✓')}${btn('editModel',m.id,'Edit')}${btn('delModel',m.id,'Delete')}</div>`).join('');
     const sq=val('sq').toLowerCase(),sf=val('sf'),info=id=>(D.dirs||[]).find(x=>x.id===id)||{};
     const kind=s=>s.planTill?.toMillis()>Date.now()?s.plan:s.trialTill.toMillis()>Date.now()?'trial':'none';
     const all=D.shops||[],found=all.filter(s=>`${s.name} ${info(s.id).city||''} ${info(s.id).phone||''} ${info(s.id).addr||''}`.toLowerCase().includes(sq)&&(!sf||(sf==='on'?s.active:sf==='block'?!s.active:kind(s)===sf)));
@@ -351,7 +354,7 @@ function sync(){
   const all={};
   D.stock.forEach(x=>{
     const m=model(x.id);if(!m)return;
-    const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,inStock:x.qty>0,company:x.company||'',battery:x.battery||'',charging:x.charging||'',processor:x.processor||''},old=D.pub.find(p=>p.id===x.id);
+    const o={name:m.name,ram:m.ram,rom:m.rom,price:x.show&&!S.hidePrice?x.price:null,online:m.online||0,onlineAt:m.onlineAt||0,inStock:x.qty>0,company:m.company||m.name.split(' ')[0],battery:m.battery||'',charging:m.charging||'',processor:m.processor||''},old=D.pub.find(p=>p.id===x.id);
     all[x.id]=o;
     if(!old||Object.keys(o).some(k=>old[k]!==o[k]))put(x.id,JSON.stringify(o),()=>pub().doc(x.id).set(o));
   });
@@ -361,6 +364,24 @@ function sync(){
   if(sent.list!==json){sent.list=json;listDoc(me.shopId).set({p:all}).catch(e=>console.warn('list',e.message))}
 }
 
+// admin ka rate grahak list me turant pahunche, dukan ka app khulne ka wait na ho
+async function pushModels(ids,removed){
+  for(const s of D.shops||[]){
+    try{
+      const ref=listDoc(s.id),p=(await ref.get()).data()?.p||{},up={},b=db.batch();let n=0;
+      for(const id of ids){
+        const m=removed?null:(await db.doc('models/'+id).get()).data(),v=m&&{name:m.name,ram:m.ram,rom:m.rom,company:m.company||m.name.split(' ')[0],battery:m.battery||'',charging:m.charging||'',processor:m.processor||'',online:m.online||0,onlineAt:m.onlineAt||0};
+        if(removed){if(p[id]){up['p.'+id]=FV.delete();n++}continue}
+        if(!m)continue;
+        const ph=db.doc('public/'+s.id+'/phones/'+id);
+        if((await ph.get()).exists){b.update(ph,v);n++}
+        if(p[id]){for(const k in v)up['p.'+id+'.'+k]=v[k];n++}
+      }
+      if(Object.keys(up).length)b.update(ref,up);
+      if(n)await b.commit();
+    }catch(e){console.warn('push',s.id,e.message)}
+  }
+}
 const act={
   copyUid:async()=>{const el=document.getElementById('currentUid');if(!el)return;try{await navigator.clipboard.writeText(el.textContent);alert('Firebase UID copied.')}catch(e){alert('Long-press and copy the UID shown above.')}},
   ordAccept:id=>setOrder(id,'accepted'),
@@ -455,12 +476,13 @@ const act={
     const company=val('mc'),model=val('mn'),key=t=>t.toLowerCase().replace(/[^a-z0-9+]/g,''),name=company&&!key(model).startsWith(key(company))?company+' '+model:model,ram=+val('mr'),rom=+val('ms'),online=+val('mo'),file=$('mf').files[0];
     if(!model||!ram||!rom)throw Error('Enter model, RAM and storage');
     const spec=Object.fromEntries(Object.entries({company,battery:val('mb'),charging:val('mf2'),processor:val('mp')}).filter(([,v])=>v));
-    let id=(D.models||[]).find(x=>key(x.name)===key(name)&&x.ram===ram&&x.rom===rom)?.id;
+    let id=(D.models||[]).find(x=>samePhone(x,fullName(company,cleanModel(model)),ram,rom))?.id;
     if(!id&&!(online>0))throw Error('Enter the online reference price before publishing this mobile');
     if(!id&&!file)throw Error('Upload a clear mobile product photo');
     if(id){const up={...spec,...(online>0?{online,onlineAt:Date.now(),active:true}:{})};if(!file&&!Object.keys(up).length)throw Error('This phone is already in the list');if(Object.keys(up).length)await db.doc('models/'+id).update(up)}
     else{const ref=db.collection('models').doc();id=ref.id;await ref.set({name,ram,rom,online,onlineAt:Date.now(),active:true,...spec})}
     if(file)await savePhoto(id,file);
+    if(online>0)await pushModels([id]);
     ['mc','mn','mr','ms','mb','mf2','mp','mo','mf'].forEach(i=>$(i).value='');alert('Phone saved');
   },
   report:async()=>{
@@ -580,12 +602,17 @@ const act={
     await db.doc('orders/'+id).update({fee:+a,extra:+b,extraName:+b?x.extraName||'Extra charge':'',updatedAt:FV.serverTimestamp()});
   },
   ordRemove:id=>{if(confirm('Remove this order?'))return db.doc('orders/'+id).delete()},
-  saveRates:async()=>{const b=db.batch();for(const id in typed)b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now()});typed={};await b.commit();alert('Saved')},
+  saveRates:async()=>{
+    const ids=Object.keys(typed).filter(id=>+typed[id]>0&&model(id));if(!ids.length)throw Error('Enter a price first');
+    const b=db.batch();ids.forEach(id=>b.update(db.doc('models/'+id),{online:+typed[id],onlineAt:Date.now(),active:true}));
+    await b.commit();typed={};await pushModels(ids);draw();alert('Saved');
+  },
   delModel:async id=>{
     if(!confirm('This removes the phone from the list and from all shop listings. Confirm?'))return;
     const refs=[db.doc('models/'+id),db.doc('modelPhotos/'+id)];
     (D.shops||[]).forEach(s=>['shops/'+s.id+'/stock/','shops/'+s.id+'/costs/','public/'+s.id+'/phones/'].forEach(p=>refs.push(db.doc(p+id))));
     for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
+    await pushModels([id],true);
   },
   reqModel:async()=>{
     const name=val('nn'),ram=+val('nr'),rom=+val('ns');
@@ -596,12 +623,12 @@ const act={
     $('m').value=id;['nn','nr','ns'].forEach(i=>$(i).value='');
     alert(m?'This phone is already in the list and is now selected':'Sent to admin. Now enter price and stock, then Save');
   },
-  same:id=>db.doc('models/'+id).update({onlineAt:Date.now()}),
+  same:async id=>{await db.doc('models/'+id).update({onlineAt:Date.now()});await pushModels([id])},
   addShop:async()=>{
     if(!val('sn')||!val('on'))throw Error('Enter the name');
     const m=val('sm');if(m&&!/^[6-9]\d{9}$/.test(m))throw Error('Enter a 10 digit mobile');
     const id=await newLogin(val('se'),val('sp')),b=db.batch(),wallet=Math.max(0,+val('sw')||0);
-    const trialTill=new Date(Date.now()+30*864e5);
+    const trialTill=new Date(Date.now()+BILL.trialDays*864e5);
     b.set(db.doc('shops/'+id),{name:val('sn'),active:true,wallet,team:[],trialTill});
     b.set(db.doc('users/'+id),{email:val('se'),role:'owner',shopId:id,name:val('on'),active:true});
     b.set(db.doc('directory/'+id),{name:val('sn'),addr:val('sd'),city:val('sc'),phone:m?'91'+m:'',active:true,trialTill});
@@ -614,6 +641,14 @@ const act={
   saveFeatures:async()=>{
     const features={};document.querySelectorAll('[data-feature]').forEach(e=>features[e.dataset.feature]=e.checked);
     await db.doc('config/app').set({features},{merge:true});$('featureMsg').textContent='Feature settings saved. They are now available to connected pages through config/app.';alert('Global feature settings saved.');
+  },
+  saveBilling:async()=>{
+    const billing={};for(const k in BILL){const v=val('bl_'+k),n=Number(v);if(v===''||!Number.isInteger(n)||n<0||(k==='trialDays'&&n>365))throw Error('Enter whole numbers only (trial 0 to 365 days)');billing[k]=n}
+    await db.doc('config/app').set({billing},{merge:true});await syncRemotePlans(db);alert('Registration and trial settings saved');
+  },
+  saveWallet:async()=>{
+    const rates={};for(const k of ['new','old','oldMin','seat','extraPhone']){const v=val('rt_'+k),n=Number(v);if(v===''||!Number.isInteger(n)||n<(k==='extraPhone'?0:1)||(k==='oldMin'&&n>50))throw Error('Enter whole numbers only (minimum phones 1 to 50)');rates[k]=n}
+    await db.doc('config/app').set({rates},{merge:true});await syncRemotePlans(db);alert('Wallet rates saved');
   },
   savePlanCatalog:async()=>{
     const planCatalog={};Object.keys(PLANS).forEach(k=>{const get=f=>document.querySelector(`[data-plan="${k}"][data-field="${f}"]`)?.value;const price=Number(get('price'));if(!get('name')||!Number.isFinite(price)||price<0)throw Error('Check '+k+' plan values');planCatalog[k]={name:get('name').trim(),price,description:get('description').trim(),mobiles:Number(get('mobiles')||0),seats:Number(get('seats')||0),freeUploads:Number(get('freeUploads')||0),durationDays:30}});
@@ -708,7 +743,24 @@ const act={
     const u=(await db.doc('users/'+id).get()).data(),email=prompt('Owner email',u?.email||'');
     if(email)await sendReset(email.trim());
   },
-  editModel:id=>{const name=(prompt('New phone name',model(id).name)||'').trim();if(name)return db.doc('models/'+id).update({name})},
+  editModel:id=>{
+    const m=model(id),d=document.createElement('dialog');d.style.cssText='width:min(400px,94vw);max-height:92vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:16px';
+    const F_=[['company','Company'],['name','Model'],['ram','RAM GB'],['rom','Storage GB'],['online','Online price ₹'],['battery','Battery'],['charging','Fast charging'],['processor','Processor']];
+    d.innerHTML='<form><h3>Edit phone</h3>'+F_.map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(m[k]||'')}" ${['ram','rom','online'].includes(k)?'type="number" min="0"':'maxlength="80"'}></label>`).join('')+'<p class="err"></p><button>Save</button> <button type="button">Close</button></form>';
+    document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+    const f=d.querySelector('form');f.querySelector('[type=button]').onclick=()=>d.close();
+    f.onsubmit=async e=>{e.preventDefault();const ok=f.querySelector('button'),er=f.querySelector('.err');
+      try{
+        const o=Object.fromEntries(F_.map(([k])=>[k,f.elements[k].value.replace(/[<>"]/g,'').trim()]));
+        ['ram','rom','online'].forEach(k=>o[k]=Number(o[k])||0);
+        o.name=fullName(o.company,cleanModel(o.name));
+        if(!o.name||!(o.ram>0)||!(o.rom>0))throw Error('Enter model, RAM and storage');
+        if((D.models||[]).some(x=>x.id!==id&&samePhone(x,o.name,o.ram,o.rom)))throw Error('Another phone with this name, RAM and storage is already in the list');
+        if(o.online!==(m.online||0))o.onlineAt=o.online?Date.now():0;
+        ok.disabled=true;await db.doc('models/'+id).update(o);delete typed[id];await pushModels([id]);d.close();draw();
+      }catch(x){ok.disabled=false;er.textContent=x.message}
+    };
+  },
   editLead:id=>{
     const x=D.leads.find(l=>l.id===id),name=(prompt('Name',x.name)||'').trim();if(!name)return;
     const mobile=(prompt('Mobile (10 digits)',x.mobile)||'').trim();if(!/^[6-9]\d{9}$/.test(mobile))throw Error('Wrong mobile number');
@@ -723,14 +775,16 @@ const act={
   approve:id=>{
     const x=D.joins.find(j=>j.id===id);
     const free=/^0{12}$/.test(x.utr);
-    const ans=prompt(free?'This request has no payment. How much ₹ to add to wallet?':'Check the payment for UTR '+x.utr+' in your bank. How much ₹ to add to wallet?',free?0:JOIN_FEE);
+    const ans=prompt(free?'This request has no payment. How much ₹ to add to wallet?':'Check the payment for UTR '+x.utr+' in your bank. How much ₹ to add to wallet?',free?0:offerOn()?BILL.cashback:0);
     if(ans===null)return;const amt=Math.max(0,+ans||0);
-    const b=db.batch(),trialTill=new Date(Date.now()+30*864e5);
-    b.set(db.doc('shops/'+id),{name:x.shopName,active:true,wallet:amt,team:[],trialTill,fee:free?0:JOIN_FEE,utr:x.utr});
+    const offer=!free&&offerOn(),fee=free?0:offer?BILL.offerFee:BILL.regFee;
+    const b=db.batch(),trialTill=new Date(Date.now()+BILL.trialDays*864e5);
+    if(offer)b.set(db.doc('config/app'),{billing:{offerUsed:FV.increment(1)}},{merge:true});
+    b.set(db.doc('shops/'+id),{name:x.shopName,active:true,wallet:amt,team:[],trialTill,fee,utr:x.utr});
     b.set(db.doc('users/'+id),{email:x.email,role:'owner',shopId:id,name:x.owner,active:true});
     b.set(db.doc('directory/'+id),{name:x.shopName,addr:x.addr,city:x.city||'',phone:'91'+x.mobile,active:true,trialTill,...(x.photo?{photo:x.photo}:{}),...(x.lat!=null?{lat:x.lat,lng:x.lng}:{})});
     b.set(db.doc('shops/'+id).collection('topups').doc(),{amt,at:FV.serverTimestamp()});
-    b.delete(db.doc('joinRequests/'+id));return b.commit();
+    b.delete(db.doc('joinRequests/'+id));return b.commit().then(()=>{if(offer)BILL.offerUsed++});
   },
   reject:id=>{if(confirm('Remove request? If money was paid, refund it first.'))return db.doc('joinRequests/'+id).delete()},
   loc:()=>new Promise((ok,no)=>{

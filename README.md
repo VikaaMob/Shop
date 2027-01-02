@@ -1,3 +1,11 @@
+# V42 - zaroori
+Extra salesman ID ₹5/din. Wallet rates Admin > Settings me badlein. Rules dobara Publish karein.
+
+Purana phone ₹10/phone/din (bina plan, kam se kam 5). Plan limit ke upar naya phone ₹10. Rules dobara Publish karein.
+
+`firestore.rules` ko Firebase Console me dobara Publish karein, tabhi dukan wala naya phone jod payega. Dukan naya phone jodti hai (duplicate check ke saath); admin > All phones me online rate aur photo dalta hai.
+Plan: 299/449/849/1449, upload fee 0. Rules Publish karein, phir Admin > Settings > Plans & pricing me rate check karke Save plans dabayein.
+
 # Mobile Dukan - setup (project: mobilemarket-e8122)
 1. Firebase > Authentication > Sign-in method: "Email/Password" aur "Google" dono ON karo.
 2. Firestore Database banao (production mode). `firestore.rules` ka poora text Rules me paste karke Publish karo.
@@ -104,3 +112,9 @@ Publish the V24 `firestore.rules` with the updated files. Existing planCatalog e
 - Salesman login can be disabled/re-enabled by the owner through the team membership control.
 - If Firestore profile/team creation fails after Firebase Auth account creation, the client attempts to delete the incomplete Auth account and shows the error.
 - Salesman email is stored in the profile for display. Password reset by the owner is not included because it requires a secure backend / Admin SDK or a reset-email flow.
+
+## V43 update
+- Registration ₹990; first 20 shops ₹299 with ₹100 wallet credit. Free trial 15 days. All editable in Admin > Settings.
+- Without plan (wallet): new phone ₹3/day, used phone ₹5/day, salesman ID ₹5/day. Owner login free.
+- Deploy: publish firestore.rules, upload all files, then Admin > Save wallet rates and Save registration & trial once.
+- Older README prices above are outdated.

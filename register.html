@@ -5,7 +5,7 @@
 </head><body>
 <h2>📱 Add your shop</h2>
 <div id="app" class="c box">
-  <p>🎉 Offer: <s id="old"></s> <b id="fee"></b> registration. The full amount comes back to your wallet, so registration is free!</p><div id="plans"></div>
+  <p id="offer"></p><div id="plans"></div>
   <h3>1. Shop details</h3>
   <input id="sn" maxlength="60" placeholder="Shop name">
   <input id="on" maxlength="60" placeholder="Owner name">
@@ -34,15 +34,17 @@
 <script>
 const fb=firebase.initializeApp(cfg,'reg'),auth=fb.auth(),db=fb.firestore();
 const $=i=>document.getElementById(i),v=i=>$(i).value.trim();
-$('fee').textContent='₹'+JOIN_FEE;$('old').textContent='₹'+OLD_FEE;
-$('plans').innerHTML='<small>Monthly plans: '+Object.values(PLANS).map(p=>`<br><b>${p.n} ₹${p.p}</b> - ${p.d}`).join('')+'<br>All plans are monthly (30 days). Registration offer ₹450 is credited fully to your shop wallet. Mobile listing and used-phone fees are deducted once from wallet. Salesman seats are included as per plan; no daily login fee.</small>';
+let FEE=0;
+const showPlans=()=>$('plans').innerHTML='<small>Monthly plans: '+Object.values(PLANS).map(p=>`<br><b>${p.n} ₹${p.p}</b> - ${p.d}`).join('')+'<br>All plans are monthly (30 days). Without a plan you can pay from wallet per day: new phone ₹'+NEW_DAY_RATE+', used phone ₹'+OLD_RATE+', salesman ID ₹'+SEAT_RATE+'. Owner login is free.</small>';
 $('go').disabled=true;
 let free=false;
-db.doc('config/app').get().then(d=>{const c=d.data()||{};if(c.upi)UPI_ID=c.upi}).catch(()=>{}).then(()=>{
+db.doc('config/app').get().then(d=>{const c=d.data()||{};if(c.upi)UPI_ID=c.upi;Object.assign(BILL,c.billing||{});const r=c.rates||{};if(r.new>0)NEW_DAY_RATE=r.new;if(r.old>0)OLD_RATE=r.old;if(r.seat>0)SEAT_RATE=r.seat}).catch(()=>{}).then(()=>{
 $('go').disabled=false;
+FEE=offerOn()?BILL.offerFee:BILL.regFee;showPlans();
+$('offer').innerHTML=(offerOn()?`🎉 Offer for first ${BILL.offerShops} shops: <s>₹${BILL.regFee}</s> <b>₹${FEE}</b> registration, ₹${BILL.cashback} comes back to your wallet.`:`Registration fee: <b>₹${FEE}</b>.`)+` ${BILL.trialDays} days free trial.`;
 if(UPI_ID){
-  const url='upi://pay?pa='+encodeURIComponent(UPI_ID)+'&pn=Mobile%20Dukan&am='+JOIN_FEE+'&cu=INR';
-  $('pay').innerHTML=`<p><a id="ul">Send ₹${JOIN_FEE} by UPI app</a></p><div id="qr"></div>`;$('ul').href=url;
+  const url='upi://pay?pa='+encodeURIComponent(UPI_ID)+'&pn=Mobile%20Dukan&am='+FEE+'&cu=INR';
+  $('pay').innerHTML=`<p><a id="ul">Send ₹${FEE} by UPI app</a></p><div id="qr"></div>`;$('ul').href=url;
   try{showQR($('qr'),url,'payment-qr')}catch(e){$('qr').textContent='UPI ID: '+UPI_ID}
 }else{free=true;$('ut').hidden=true;$('pay').textContent='No payment needed now. Just send the request.'}
 });

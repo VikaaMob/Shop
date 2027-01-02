@@ -8,16 +8,57 @@ service cloud.firestore {
   function shop(s){ return get(/databases/$(db)/documents/shops/$(s)).data; }
   function day(){ let t=request.time+duration.value(330,'m'); return string(t.year()*10000+t.month()*100+t.day()); }
   function charge(s){ return /databases/$(db)/documents/shops/$(s)/charges/$(request.auth.uid+'_'+day()); }
-  function seats(s){ let p=shop(s).get('plan',''); let c=get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}); return c.get(p,{}).get('seats',p=='starter'?2:(p=='growth'?5:(p=='business'?8:(p=='basic'?2:(p=='premium'?5:0))))); }
+  function rate(k,v){ return get(/databases/$(db)/documents/config/app).data.get('rates',{}).get(k,v); }
+  function extra(s){ return shop(s).get('extraTill',request.time)>request.time ? shop(s).get('extraSeats',0) : 0; }
+  // extra salesman ID: rate per ID per din. Naya pack (1-30 din) ya chalu pack me aur ID
+  function buySeat(s){
+    let n=request.resource.data.extraSeats;
+    let prev=resource.data.get('extraSeats',0);
+    let paid=resource.data.wallet-request.resource.data.wallet;
+    let till=resource.data.get('extraTill',request.time);
+    let next=request.resource.data.extraTill;
+    let d=request.resource.data.get('extraDays',0);
+    let r=rate('seat',5);
+    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','extraSeats','extraDays','extraTill'])
+      && n is int && n>=1 && n<=20 && request.resource.data.wallet>=0
+      && ((till<=request.time && d is int && d>=1 && d<=30 && paid==n*d*r
+          && next>request.time+duration.value(d*24-1,'h') && next<=request.time+duration.value(d*24+1,'h'))
+        || (till>request.time && next==till && d==resource.data.get('extraDays',0)
+          && n>prev && paid%((n-prev)*r)==0 && paid/((n-prev)*r)>=(till-request.time).seconds()/86400 && paid/((n-prev)*r)<=31));
+  }
+  function seats(s){ let p=shop(s).get('plan',''); let c=get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}); return extra(s)+(shop(s).get('planTill',request.time)<=request.time ? 0 : c.get(p,{}).get('seats',p=='starter'?2:(p=='growth'?5:(p=='business'?8:(p=='basic'?2:(p=='premium'?5:0)))))); }
   function paid(s,list){ return shop(s).get('planTill',request.time)>request.time && shop(s).plan in list; }
   function live(s,list){ return shop(s).get('trialTill',request.time)>request.time || paid(s,list); }
+  // purana phone: ₹10 per phone per din. Naya pack (5+ phone, 1-30 din) ya chalu pack me aur phone
   function buyOld(s){
-    let n=request.resource.data.oldSlots-resource.data.get('oldSlots',0);
+    let n=request.resource.data.oldSlots;
+    let prev=resource.data.get('oldSlots',0);
+    let paid=resource.data.wallet-request.resource.data.wallet;
+    let till=resource.data.get('oldTill',request.time);
+    let next=request.resource.data.oldTill;
+    let d=request.resource.data.get('oldDays',0);
     return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','oldSlots','oldDays','oldTill'])
-      && n is int && n>=1 && n<=50
-      && request.resource.data.oldDays==3650
-      && request.resource.data.wallet==resource.data.wallet-n*10 && request.resource.data.wallet>=0
-      && request.resource.data.oldTill>request.time+duration.value(9*365,'d');
+      && n is int && n<=50 && request.resource.data.wallet>=0
+      && (((till<=request.time || till>request.time+duration.value(31,'d'))
+          && n>=rate('oldMin',5) && d is int && d>=1 && d<=30 && paid==n*d*rate('old',5)
+          && next>request.time+duration.value(d*24-1,'h') && next<=request.time+duration.value(d*24+1,'h'))
+        || (till>request.time && till<=request.time+duration.value(31,'d') && next==till && d==resource.data.get('oldDays',0)
+          && n>prev && paid%((n-prev)*rate('old',5))==0 && paid/((n-prev)*rate('old',5))>=(till-request.time).seconds()/86400 && paid/((n-prev)*rate('old',5))<=31));
+  }
+  function buyNew(s){
+    let n=request.resource.data.newSlots;
+    let prev=resource.data.get('newSlots',0);
+    let paid=resource.data.wallet-request.resource.data.wallet;
+    let till=resource.data.get('newTill',request.time);
+    let next=request.resource.data.newTill;
+    let d=request.resource.data.get('newDays',0);
+    return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','newSlots','newDays','newTill'])
+      && n is int && n<=300 && request.resource.data.wallet>=0
+      && (((till<=request.time || till>request.time+duration.value(31,'d'))
+          && n>=1 && d is int && d>=1 && d<=30 && paid==n*d*rate('new',3)
+          && next>request.time+duration.value(d*24-1,'h') && next<=request.time+duration.value(d*24+1,'h'))
+        || (till>request.time && till<=request.time+duration.value(31,'d') && next==till && d==resource.data.get('newDays',0)
+          && n>prev && paid%((n-prev)*rate('new',3))==0 && paid/((n-prev)*rate('new',3))>=(till-request.time).seconds()/86400 && paid/((n-prev)*rate('new',3))<=31));
   }
   function buy(s){
     let p=request.resource.data.plan;
@@ -25,18 +66,20 @@ service cloud.firestore {
     let b=resource.data.get('plan','')==p && resource.data.get('planTill',a)>a ? resource.data.planTill : a;
     return owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','plan','planTill','uploadUsed'])
       && p in ['website','starter','growth','business','basic','premium']
-      && request.resource.data.wallet==resource.data.wallet-get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}).get(p,{}).get('price',p=='website'?299:(p=='starter'?450:(p=='growth'?850:(p=='basic'?450:(p=='premium'?850:1450))))) && request.resource.data.wallet>=0
+      && request.resource.data.wallet==resource.data.wallet-get(/databases/$(db)/documents/config/app).data.get('planCatalog',{}).get(p,{}).get('price',p=='website'?299:(p=='starter'?449:(p=='growth'?849:(p=='basic'?449:(p=='premium'?849:1449))))) && request.resource.data.wallet>=0
       && request.resource.data.uploadUsed==0
       && request.resource.data.planTill>b+duration.value(29,'d') && request.resource.data.planTill<=b+duration.value(31,'d');
   }
   function trial(s){ return shop(s).trialTill>request.time; }
   function member(s){ return known() && u().shopId==s && shop(s).active==true; }
-  function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team && shop(s).get('planTill',request.time)>request.time; }
+  function sales(s){ return member(s) && u().role=='sales' && request.auth.uid in shop(s).team
+    && (shop(s).get('planTill',request.time)>request.time || shop(s).get('extraTill',request.time)>request.time)
+    && (shop(s).team.size()<=seats(s) || request.auth.uid in shop(s).team[0:seats(s)]); }
   function inShop(s){ return member(s) && (u().role=='owner' || sales(s)); }
   function teamOk(s){
     let a=resource.data.team; let b=request.resource.data.team;
-    return b.size()<=seats(s) && ((b.size()==a.size()-1 && a.hasAll(b))
-      || (b.size()==a.size()+1 && b.hasAll(a)
+    return ((b.size()==a.size()-1 && a.hasAll(b))
+      || (b.size()==a.size()+1 && b.size()<=seats(s) && b.hasAll(a)
         && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.shopId==s
         && getAfter(/databases/$(db)/documents/users/$(b.removeAll(a)[0])).data.role=='sales'));
   }
@@ -86,15 +129,17 @@ service cloud.firestore {
   match /directory/{s} {
    allow read: if resource.data.active==true || sup() || owner(s);
    allow create, delete: if sup();
-   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng','photo','delOn','delKm','delFee','plan','planTill','trialTill','oldSlots','oldTill','city','upi'])
+   allow update: if sup() || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['addr','phone','lat','lng','photo','delOn','delKm','delFee','plan','planTill','trialTill','oldSlots','oldTill','newSlots','newTill','city','upi'])
      && request.resource.data.get('upi','') is string && request.resource.data.get('upi','').size()<=60
      && request.resource.data.get('city','') is string && request.resource.data.get('city','').size()<=40
-     && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan','planTill','trialTill','oldSlots','oldTill'])
+     && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan','planTill','trialTill','oldSlots','oldTill','newSlots','newTill'])
        || (request.resource.data.get('plan','')==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('plan','')
          && request.resource.data.get('planTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('planTill',null)
          && request.resource.data.get('trialTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('trialTill',null)
          && request.resource.data.get('oldSlots',0)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('oldSlots',0)
-         && request.resource.data.get('oldTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('oldTill',null)))
+         && request.resource.data.get('oldTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('oldTill',null)
+         && request.resource.data.get('newSlots',0)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('newSlots',0)
+         && request.resource.data.get('newTill',null)==getAfter(/databases/$(db)/documents/shops/$(s)).data.get('newTill',null)))
      && request.resource.data.get('delOn',false) is bool
      && request.resource.data.get('delKm',0) is number && request.resource.data.get('delKm',0)>=0 && request.resource.data.get('delKm',0)<=100
      && request.resource.data.get('delFee',0) is number && request.resource.data.get('delFee',0)>=0);
@@ -219,6 +264,22 @@ service cloud.firestore {
   match /models/{m} {
    allow read: if known();
    allow create, update, delete: if sup();
+   // dukan malik sirf NAYA phone jod sakta hai (badal/hata nahi sakta), online rate admin dalega
+   allow create: if known() && u().role=='owner' && owner(u().shopId) && m.matches('^u_[a-z0-9_]+$')
+     && request.resource.data.keys().hasOnly(['name','company','ram','rom','online','onlineAt','active','reqBy','shopId','battery','charging','processor','ph'])
+     && request.resource.data.shopId==u().shopId && request.resource.data.online is number && request.resource.data.online>=0 && request.resource.data.online<1000000 && request.resource.data.onlineAt is number && request.resource.data.active==true
+     && request.resource.data.name is string && request.resource.data.name.size()<=80 && request.resource.data.name.matches('^[^<>"]+$')
+     && request.resource.data.company is string && request.resource.data.company.size()<=40 && request.resource.data.company.matches('^[^<>"]+$')
+     && request.resource.data.reqBy is string && request.resource.data.reqBy.size()>0 && request.resource.data.reqBy.size()<=60
+     && request.resource.data.ram is number && request.resource.data.ram>0 && request.resource.data.ram<=64
+     && request.resource.data.rom is number && request.resource.data.rom>0 && request.resource.data.rom<=2048;
+  }
+  // naye phone ke saath hi dukan uski photo de sakti hai; baad me sirf admin badalta hai
+  match /modelPhotos/{m} {
+   allow create: if known() && u().role=='owner' && owner(u().shopId) && !exists(/databases/$(db)/documents/models/$(m))
+     && getAfter(/databases/$(db)/documents/models/$(m)).data.shopId==u().shopId
+     && request.resource.data.keys().hasOnly(['photo']) && request.resource.data.photo is string
+     && request.resource.data.photo.size()<=300000 && request.resource.data.photo.matches('^data:image/jpeg;base64,.*');
   }
   match /shops/{s} {
    allow read: if sup() || (known() && u().shopId==s);
@@ -227,6 +288,8 @@ service cloud.firestore {
      || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team']) && teamOk(s))
      || buy(s)
      || buyOld(s)
+     || buyNew(s)
+     || buySeat(s)
      || (owner(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wallet','uploadUsed'])
        && request.resource.data.wallet is number && request.resource.data.wallet>=0
        && request.resource.data.wallet<=resource.data.wallet

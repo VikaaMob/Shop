@@ -7,22 +7,41 @@ function proShow(k){proTab=k;document.querySelectorAll('[data-sec]').forEach(e=>
 function rowError(r){return !r.name?'model missing':!(r.ram>0&&r.rom>0)?'RAM/storage missing':!(r.price>0)?'price missing':!(r.qty>=0)?'wrong stock':''}
 const made={};
 let editId='';
-async function saveMobile(r){
+// duplicate pehchan: "Samsung Galaxy M15", "galaxy-m15 " aur "Galaxy M15 8/128" (company Samsung) ek hi phone
+const mkey=t=>String(t||'').toLowerCase().replace(/\+/g,'plus').replace(/[^a-z0-9]/g,'');
+const cleanModel=t=>String(t||'').replace(/[<>"]/g,'').replace(/\(?\b\d+\s*(gb)?\s*[\/+]\s*\d+\s*(gb|tb)?\b\)?/gi,' ').replace(/\b\d+\s*(gb|tb)\b(\s*(ram|rom|storage))?/gi,' ').replace(/\s+/g,' ').trim();
+const fullName=(company,name)=>company&&!mkey(name).startsWith(mkey(company))?company+' '+name:name;
+const samePhone=(m,name,ram,rom)=>mkey(fullName(m.company,cleanModel(m.name)))===mkey(name)&&Number(m.ram)===ram&&Number(m.rom)===rom;
+// sabhi dukan ko tabhi dikhe jab online rate ho, aur dukan wale naye phone me photo bhi
+const ready=m=>!!m&&m.active!==false&&Number(m.online)>0&&(!m.shopId||!!m.ph);
+// jodne wali dukan aur jiske stock me pehle se hai, use adhoora bhi dikhe
+const usable=m=>ready(m)||(!!m&&m.active!==false&&(m.shopId===me.shopId||(D.stock||[]).some(s=>s.id===m.id)));
+
+async function saveMobile(r,fresh){
+  // plan ki limit poori ho to add rukta nahi, ₹10 lagta hai (pehle poochte hain)
+  const lim=()=>{const p=PLANS[{basic:'starter',premium:'growth'}[S.plan]||S.plan]||{};return S.planTill&&S.planTill.toMillis()>Date.now()&&Number(p.mobiles)>0&&(D.stock||[]).length>=Number(p.mobiles)};
+  const extra=!me.mine&&!(D.stock||[]).some(s=>s.id===r.id)&&lim();
+  if(extra&&!confirm('Plan limit is full. ₹'+EXTRA_MOBILE_RATE+' will be deducted from the wallet for this phone. Continue?'))throw Error('Phone not added');
   const id=String(r.id||''),master=(D.models||[]).find(m=>m.id===id);
-  if(!master||!(Number(master.online)>0)||master.active===false)throw Error('Choose a valid active mobile from VIKAA TEAM master list');
+  if(!fresh&&!usable(master))throw Error('Choose a valid active mobile from the catalogue');
   if(!Number.isFinite(Number(r.price))||Number(r.price)<=0)throw Error('Enter a valid shop price greater than ₹0');
   if(!Number.isInteger(Number(r.qty))||Number(r.qty)<0)throw Error('Enter stock quantity as a whole number (0 or more)');
   if(r.cost!==undefined&&(!Number.isFinite(Number(r.cost))||Number(r.cost)<0))throw Error('Purchase cost cannot be negative');
   const shopRef=db.doc('shops/'+me.shopId),stockRef=col('stock').doc(id),costRef=col('costs').doc(id);
   await db.runTransaction(async tx=>{
-    const [shopSnap,stockSnap]=await Promise.all([tx.get(shopRef),tx.get(stockRef)]);
+    const mRef=db.doc('models/'+id);
+    const [shopSnap,stockSnap,mSnap]=await Promise.all([tx.get(shopRef),tx.get(stockRef),fresh?tx.get(mRef):null]);
     if(!shopSnap.exists)throw Error('Shop account not found');
     const shop=shopSnap.data()||{},isNew=!stockSnap.exists;
     const planKey=({basic:'starter',premium:'growth'}[shop.plan]||shop.plan||''),plan=PLANS[planKey]||{},active=shop.planTill&&shop.planTill.toMillis()>Date.now();
-    if(isNew&&active&&Number(plan.mobiles)>0&&(D.stock||[]).length>=Number(plan.mobiles))throw Error('Your '+plan.n+' plan allows up to '+plan.mobiles+' mobile listings. Remove a listing or upgrade your plan.');
+    const over=!!(isNew&&!me.mine&&active&&Number(plan.mobiles)>0&&(D.stock||[]).length>=Number(plan.mobiles));
+    if(over&&!extra)throw Error('Plan limit is full. Please try again');
     const free=!!(isNew&&active&&Number(shop.uploadUsed||0)<Number(plan.freeUploads||0));
-    const fee=isNew&&!free?NEW_MOBILE_RATE:0;
+    const fee=over?EXTRA_MOBILE_RATE:isNew&&!free&&!me.mine?NEW_MOBILE_RATE:0;
     if(fee&&Number(shop.wallet||0)<fee)throw Error('Wallet balance is low. ₹'+fee+' is required to add a new mobile.');
+    // naya phone aur uski listing ek saath: paisa kam ho to catalogue me bhi kuch nahi judta
+    if(fresh&&mSnap.exists)throw Error('This phone was just added by another shop. It will show in the list after its online rate and photo are added');
+    if(fresh){tx.set(mRef,{...fresh.data,...(fresh.photo&&{ph:Date.now()})});if(fresh.photo)tx.set(db.doc('modelPhotos/'+id),{photo:fresh.photo});}
     if(isNew){const patch={uploadUsed:Number(shop.uploadUsed||0)+1};if(fee)patch.wallet=Number(shop.wallet||0)-fee;tx.update(shopRef,patch);}
     tx.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,...(isNew&&{addedAt:FV.serverTimestamp()}),updatedAt:FV.serverTimestamp()},{merge:true});
   });
@@ -67,8 +86,8 @@ function preview(){
 function drawCat(){
   if(!$('cat'))return;
   const words=val('cq').toLowerCase().split(/\s+/).filter(Boolean);
-  const list=(D.models||[]).filter(m=>Number(m.online)>0&&m.active!==false&&words.every(w=>label(m).toLowerCase().includes(w))).sort((a,b)=>a.name.localeCompare(b.name));
-  $('cat').innerHTML=list.slice(0,60).map(m=>`<div class="master-phone">${phBox(m.id,m.ph)}<div class="master-phone-info"><b>${esc(label(m))}</b><small>VIKAA online reference: ${rs(m.online)}</small></div>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Update shop price':'Add to my shop · ₹5')}</div>`).join('')+(list.length>60?'<p class="m">Search to narrow the list.</p>':list.length?'':'<p class="m">No matching mobile found in VIKAA TEAM master list.</p>');
+  const list=(D.models||[]).filter(m=>usable(m)&&words.every(w=>label(m).toLowerCase().includes(w))).sort((a,b)=>a.name.localeCompare(b.name));
+  $('cat').innerHTML=list.slice(0,60).map(m=>`<div class="master-phone">${phBox(m.id,m.ph)}<div class="master-phone-info"><b>${esc(label(m))}</b><small>${m.online>0?'VIKAA online reference: '+rs(m.online):'Online rate pending'}</small>${ready(m)?'':'<small>Only your shop sees this until online rate and photo are added</small>'}</div>${btn('pick',m.id,(D.stock||[]).some(s=>s.id===m.id)?'Update shop price':'Add to my shop')}</div>`).join('')+(list.length>60?'<p class="m">Search to narrow the list.</p>':list.length?'':'<p class="m">No matching mobile found in VIKAA TEAM master list.</p>');
 }
 
 function enhanceShop(){
@@ -92,19 +111,55 @@ function enhanceShop(){
   if(own){const card=$('delNo').closest('.c');card.hidden=true;card.previousElementSibling.hidden=true;nav.querySelector('[data-i="order"]').hidden=true}
   if(!own)return;
   const box=$('box');box.open=true;
-  box.innerHTML=`<summary>Add mobile to my shop</summary><div class="add-mobile-head"><span class="add-mobile-icon">＋</span><div><h3>Choose from VIKAA mobile catalogue</h3><p class="m">VIKAA TEAM manages mobile names, photos and online reference prices. You only add your shop price and stock.</p></div></div>
+  box.innerHTML=`<summary>Add mobile to my shop</summary><div class="add-mobile-head"><span class="add-mobile-icon">＋</span><div><h3>Choose from VIKAA mobile catalogue</h3><p class="m">Search first. If your phone is not here, add it below. VIKAA TEAM adds the online rate.</p></div></div>
   ${inp('cq','🔍 Search brand or mobile model')}<div id="cat" class="master-phone-grid"></div>
+  <details class="c" id="newbox"><summary><b>＋ Phone not in the list? Add it</b></summary>
+  ${inp('nbrand','Company, e.g. Samsung')}${inp('nmodel','Model, e.g. Galaxy M15 5G')}<div id="nsim"></div><div class="two">${inp('nram','RAM GB','number')}${inp('nrom','Storage GB','number')}</div>
+  ${inp('nbat','Battery (optional)')}${inp('nchg','Fast charging (optional)')}${inp('nproc','Processor (optional)')}
+  ${inp('nonline','Online price ₹ (optional)','number')}${inp('nprice','Your shop price ₹','number')}${purchaseCostEnabled?inp('ncost','Purchase cost (private) ₹','number'):''}${inp('nqty','Available stock quantity','number')}
+  <label>Photo (optional)<input id="nphoto" type="file" accept="image/*"></label>${btn('newPhone','','Add new phone to my shop')}</details>
   <div class="shop-price-panel"><h3 id="fh">Your shop listing</h3><div id="picked" class="picked-master"><span class="m">Select a mobile from the catalogue above.</span></div><input id="m" type="hidden">
   <div class="price-fields">${inp('pr','Your shop price ₹','number')}${purchaseCostEnabled?inp('co','Purchase cost (private) ₹','number'):''}${inp('q','Available stock quantity','number')}</div>
   <select id="show"><option value="1">Show my shop price to customers</option><option value="">Hide my shop price</option></select>
   ${btn('saveStock','','Save mobile to my shop')}</div>`;
   $('cq').oninput=drawCat;drawCat();
+  // likhte hi milte-julte phone dikhao, taaki dobara na jude
+  $('nbrand').oninput=$('nmodel').oninput=()=>{
+    const w=cleanModel($('nmodel').value).toLowerCase().split(' ').filter(Boolean);
+    const a=w.join('').length<2?[]:(D.models||[]).filter(m=>usable(m)&&w.every(x=>mkey(fullName(m.company,m.name)).includes(mkey(x)))).slice(0,5);
+    $('nsim').innerHTML=a.length?'<p class="m">Already in the list? Tap to select:</p>'+a.map(m=>btn('pick',m.id,esc(label(m)))).join(''):'';
+  };
   Object.assign(act,{
+    newPhone:async()=>{
+      if(!D.models)throw Error('The phone list is still loading. Try again');
+      const company=val('nbrand').replace(/[<>"]/g,'').slice(0,40),typed_=cleanModel(val('nmodel')),ram=+val('nram'),rom=+val('nrom');
+      const name=fullName(company,typed_).slice(0,80);
+      if(!company||mkey(typed_).length<2)throw Error('Enter company and model name in English letters');
+      if(!(Number.isInteger(ram)&&ram>0&&ram<=64&&Number.isInteger(rom)&&rom>0&&rom<=2048))throw Error('Enter correct RAM and storage in GB');
+      const dup=(D.models||[]).find(m=>samePhone(m,name,ram,rom));
+      if(dup){
+        if(!usable(dup))throw Error('This phone is already submitted. It will show in the list after its online rate and photo are added');
+        act.pick(dup.id);$('newbox').open=false;
+        return alert('This phone is already in the list. It is selected now: enter your price and save.');
+      }
+      const r={price:+val('nprice'),qty:val('nqty')===''?NaN:+val('nqty'),cost:purchaseCostEnabled?+val('ncost'):0,show:true};
+      if(!(r.price>0))throw Error('Enter your shop price');
+      if(!Number.isInteger(r.qty)||r.qty<0)throw Error('Enter a valid stock quantity');
+      const online=val('nonline')===''?0:+val('nonline');
+      if(!(online>=0&&online<1000000))throw Error('Enter a correct online price');
+      let id='u_'+mkey(name)+'_'+ram+'_'+rom;
+      const taken=model(id);if(taken)id+='_'+Date.now().toString(36); // admin ne us entry ka naam badal diya ho
+      const file=$('nphoto').files[0],photo=file?await smallPhoto(file):'';
+      const spec=Object.fromEntries([['battery','nbat'],['charging','nchg'],['processor','nproc']].map(([k,i])=>[k,val(i).replace(/[<>"]/g,'').slice(0,40)]).filter(x=>x[1]));
+      await saveMobile({...r,id},{photo,data:{name,company,ram,rom,online,onlineAt:online?Date.now():0,active:true,reqBy:String(S.name||'Shop').slice(0,60),shopId:me.shopId,...spec}});
+      ['nbrand','nmodel','nram','nrom','nbat','nchg','nproc','nonline','nprice','ncost','nqty','nphoto'].forEach(i=>{if($(i))$(i).value=''});$('nsim').innerHTML='';$('newbox').open=false;
+      alert(online&&photo?'New phone added. All shops can now add it.':'New phone added to your shop. Other shops will see it after its online rate and photo are added.');
+    },
     pick:id=>{
-      const m=model(id);if(!m||!(Number(m.online)>0)||m.active===false)throw Error('This mobile is not currently available in VIKAA catalogue');
+      const m=model(id);if(!usable(m))throw Error('This mobile is not currently available in the catalogue');
       editId=(D.stock||[]).some(s=>s.id===id)?id:'';
       $('m').value=id;
-      $('picked').innerHTML=`${m.ph?phBox(m.id,m.ph):''}<div><b>${esc(label(m))}</b><small>VIKAA online reference price: ${rs(m.online)}</small></div>`;
+      $('picked').innerHTML=`${m.ph?phBox(m.id,m.ph):''}<div><b>${esc(label(m))}</b><small>${m.online>0?'VIKAA online reference price: '+rs(m.online):'Online rate pending'}</small></div>`;
       const x=(D.stock||[]).find(s=>s.id===id);
       $('pr').value=x?.price??'';$('q').value=x?.qty??1;$('show').value=x?.show===false?'':'1';if(purchaseCostEnabled&&$('co'))$('co').value=(D.costs||[]).find(c=>c.id===id)?.cost||'';
       $('fh').scrollIntoView({behavior:'smooth',block:'start'});$('pr').focus({preventScroll:true});
@@ -122,4 +177,5 @@ function enhanceShop(){
 }
 
 // VIKAA remote plan catalogue: Super Admin can change plan names, prices and included seats.
-async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160);['mobiles','seats','freeUploads'].forEach(f=>{if(Number.isFinite(Number(x[f])))PLANS[key][f]=Math.max(0,Math.floor(Number(x[f])))})}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}
+async function syncRemotePlans(db){try{const snap=await db.doc('config/app').get();const remote=snap.data()?.planCatalog,r=snap.data()?.rates||{};
+  Object.assign(BILL,snap.data()?.billing||{});if(r.new>0)NEW_DAY_RATE=r.new;if(r.old>0)OLD_RATE=r.old;if(r.oldMin>0)OLD_MIN=r.oldMin;if(r.extraPhone>=0)EXTRA_MOBILE_RATE=r.extraPhone;if(r.seat>0)SEAT_RATE=r.seat;if(remote&&typeof remote==='object'){for(const key of Object.keys(PLANS)){const x=remote[key];if(x&&Number.isFinite(Number(x.price))&&Number(x.price)>=0){PLANS[key].n=String(x.name||PLANS[key].n).slice(0,30);PLANS[key].p=Number(x.price);PLANS[key].d=String(x.description||PLANS[key].d).slice(0,160);['mobiles','seats','freeUploads'].forEach(f=>{if(Number.isFinite(Number(x[f])))PLANS[key][f]=Math.max(0,Math.floor(Number(x[f])))})}}}}catch(e){console.warn('Remote plan settings unavailable',e.message)}}

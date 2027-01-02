@@ -129,7 +129,7 @@ async function shopList(id){
   try{localStorage.setItem(key,JSON.stringify({t:Date.now(),a}))}catch(e){}
   return a;
 }
-const phones=id=>cache[id]||(cache[id]=shopList(id).then(a=>got_[id]=a).catch(e=>{delete cache[id];throw e}));
+const phones=id=>cache[id]||(cache[id]=shopList(id).then(a=>{const s=shops.find(x=>x.id===id);return got_[id]=s&&s.newMax!=null?a.filter(p=>p.inStock).slice(0,s.newMax):a}).catch(e=>{delete cache[id];throw e}));
 // sirf paas ki dukan: 25 km ke andar; ek bhi na ho to sabse paas ki 10
 const myPlace=()=>{
   try{const c=JSON.parse(localStorage.getItem('vt-place'));if(c&&Date.now()-c.t<36e5)return Promise.resolve(c)}catch(e){}
@@ -151,7 +151,7 @@ let kind='new',seq=0,oc={};
 const olds=id=>list(oc,id,'old');
 const inCity=s=>!$('city').value||String(s.city||'').trim().toLowerCase()===$('city').value;
 const maps=s=>s.lat!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}">📍 Directions</a> `:'';
-const contact=(s,text)=>s.phone&&(old(s)||canChat(s))?`<a href="tel:+${esc(s.phone)}" data-track="call" data-shop="${esc(s.id)}">Call</a> <a target="_blank" rel="noopener" href="https://wa.me/${esc(s.phone)}?text=${encodeURIComponent(text)}" data-track="whatsapp" data-shop="${esc(s.id)}">WhatsApp</a>`:'';
+const contact=(s,text)=>s.phone&&(old(s)||s.onlyOld||canChat(s))?`<a href="tel:+${esc(s.phone)}" data-track="call" data-shop="${esc(s.id)}">Call</a> <a target="_blank" rel="noopener" href="https://wa.me/${esc(s.phone)}?text=${encodeURIComponent(text)}" data-track="whatsapp" data-shop="${esc(s.id)}">WhatsApp</a>`:'';
 // Privacy-conscious shop engagement events: no customer phone/email is stored.
 function shopEvent(shopId,event,extra={}){if(!shopId||!auth.currentUser)return;const clean={shopId:String(shopId).slice(0,128),event:String(event).slice(0,32),uid:auth.currentUser.uid,at:firebase.firestore.FieldValue.serverTimestamp(),...extra};db.collection('shopEvents').add(clean).catch(e=>console.warn('analytics event',e.code||e.message));}
 
@@ -343,7 +343,16 @@ function exchange(){
 async function home(){
   app.className='';app.innerHTML='<div class="grid" id="list" style="margin-top:10px">'+'<div class="sk"></div>'.repeat(4)+'</div>';
   const [r,cf,place]=await Promise.all([db.collection('directory').where('active','==',true).get(),db.doc('config/app').get().catch(()=>null),myPlace()]);
-  shops=r.docs.map(d=>({id:d.id,...d.data()})).filter(live);shops=nearby(shops,place);cache={};oc={};got_={};kind='new';
+  shops=r.docs.map(d=>({id:d.id,...d.data()}));
+  if(cf?.data()?.rates?.oldMin>0)OLD_MIN=cf.data().rates.oldMin;
+  // bina plan wali dukan: sirf purane phone, aur kam se kam OLD_MIN list hon
+  oc={};shops=(await Promise.all(shops.map(async s=>{
+    if(live(s))return s;
+    const newMax=on(s.newTill)?s.newSlots||0:0; // wallet pack wali dukan
+    if(!on(s.oldTill)||!(s.oldSlots>=OLD_MIN))return newMax?{...s,onlyOld:true,newMax}:null;
+    const a=await olds(s.id).catch(()=>[]);
+    return a.filter(p=>+p.id<=s.oldSlots).length>=OLD_MIN||newMax?{...s,onlyOld:true,newMax}:null;
+  }))).filter(Boolean);shops=nearby(shops,place);cache={};got_={};kind='new';
   pc=cf?.data()||{};
   app.innerHTML=`<div class="search" id="sbar"><input id="q" type="search" placeholder="🔍 Search phone, brand or shop" aria-label="Search"></div>
   <div class="seg nav"><button id="tp" class="on">🏠 Home</button><button id="tf">🎁 Offers</button><button id="to">📦 My orders</button></div><div id="extra"></div><div id="main">
