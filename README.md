@@ -118,3 +118,15 @@ Publish the V24 `firestore.rules` with the updated files. Existing planCatalog e
 - Without plan (wallet): new phone ₹3/day, used phone ₹5/day, salesman ID ₹5/day. Owner login free.
 - Deploy: publish firestore.rules, upload all files, then Admin > Save wallet rates and Save registration & trial once.
 - Older README prices above are outdated.
+
+
+## V50 — VIKKA TECH Local Market polish and fixes
+- Fixed customer search analytics runtime error: matching rows are now computed before analytics reads them.
+- Fixed nearby-shop sorting so shops without GPS coordinates are never incorrectly treated as zero-distance shops.
+- Customer product-list cache reduced from 15 minutes to 30 seconds to make stock changes visible sooner.
+- Fixed compare-table price rendering so it does not rely on an undefined `rs()` helper.
+- Refreshed VIKKA TECH logo, PWA icons, brand palette and responsive shared UI styling.
+- Customer storefront remains the only installable PWA. Shop and admin pages do not show or register an install prompt.
+- Existing Firebase project, collections, account roles and Firestore rules are retained.
+
+Deploy all files together. Publish the existing `firestore.rules` only if it has been reviewed against your live Firebase data and current rules; this UI refresh does not require replacing production rules.

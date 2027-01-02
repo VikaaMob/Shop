@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><script src="lang.js?v=39"></script><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
+<meta name="theme-color" content="#102a56"><link rel="preconnect" href="https://www.gstatic.com">
+<link rel="icon" href="logo.svg?v=51" type="image/svg+xml">
 <title>Mobile Store</title>
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=51">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
 #print table{width:100%;border-collapse:collapse}#print td{padding:3px 0;vertical-align:top}#print td+td{text-align:right}#print h2{margin:0}}
-</style><style id="page"></style><link rel="stylesheet" href="erp.css?v=4"></head><body><div data-install style="text-align:right"></div><div id="app">Loading…</div><p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
+</style><style id="page"></style><link rel="stylesheet" href="erp.css?v=50"></head><body><div id="app">Loading…</div><p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -510,6 +510,6 @@ auth.onAuthStateChanged(u=>run(async()=>{
   })));
   subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));
 }));
-</script><script src="install.js?v=36"></script><script src="header.js?v=1"></script>
+</script><script src="header.js?v=1"></script>
 <script src="features.js?v=2"></script>
 </body></html>

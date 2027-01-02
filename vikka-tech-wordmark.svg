@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" role="img" aria-label="VIKKA TECH — Smart Solutions. Better Tomorrow.">
+<rect width="900" height="220" fill="#fff"/>
+<rect x="10" y="10" width="200" height="200" rx="48" fill="#102A56"/>
+<path d="M48 54h34l39 104 40-104h34l-58 139h-32z" fill="#19B8F2"/>
+<rect x="137" y="127" width="43" height="48" rx="8" fill="#fff" stroke="#102A56" stroke-width="4"/><path d="M147 127v-7a12 12 0 0 1 24 0v7" fill="none" stroke="#fff" stroke-width="7"/>
+<text x="250" y="111" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="800" letter-spacing="-3" fill="#102A56">VIKKA</text><text x="502" y="111" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="800" letter-spacing="-3" fill="#0788E8">TECH</text>
+<text x="254" y="161" font-family="Arial,Helvetica,sans-serif" font-size="27" font-weight="500" letter-spacing="1" fill="#52647D">SMART SOLUTIONS. BETTER TOMORROW.</text>
+</svg>

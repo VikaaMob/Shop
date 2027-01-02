@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><script>if(new URLSearchParams(location.search).get('app')){try{if(localStorage.getItem('home')==='shop.html')location.replace('shop.html')}catch(e){}}</script><script src="lang.js?v=30"></script><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
+<meta name="theme-color" content="#102a56"><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=51" type="image/svg+xml">
 <meta name="description" content="New and used mobile phones from shops near you.">
-<title>VikaaTech Store - Find phones near you</title><link rel="stylesheet" href="style.css?v=39">
+<title>VIKKA TECH Local Market</title><link rel="stylesheet" href="style.css?v=51">
 <style>
 body{padding:0 10px calc(84px + env(safe-area-inset-bottom,0px))}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--brand);color:#fff;margin:0 -10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 6px}
@@ -54,7 +54,7 @@ dialog{width:min(420px,94vw);border:1px solid var(--line);border-radius:14px;pad
 .p button.flag{align-self:flex-start;width:auto;min-height:0;border-radius:4px;padding:2px 8px;margin:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .welcome{background:var(--brand);color:#fff;border-radius:18px;padding:22px 20px;max-width:440px;margin:16px auto 0}.welcome h1{font-size:1.7rem;line-height:1.2;margin:0 0 8px}.welcome p{margin:0;color:#dbe6ff}.welcome+.box{margin-top:10px}
 </style></head><body>
-<header class="hdr"><div class="logo"><img src="logo.svg?v=16" alt="" width="34" height="34"><b>Vikaa<span>Tech</span> Store</b></div><div data-install></div></header>
+<header class="hdr"><div class="logo"><img src="logo.svg?v=51" alt="" width="34" height="34"><b>VIKKA<span>TECH</span></b></div><div data-install></div></header>
 <div id="ads"></div>
 <div id="app" class="c box">Loading…</div>
 <p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
@@ -121,7 +121,7 @@ const list=(map,id,name,done)=>map[id]||(map[id]=db.collection('public').doc(id)
 let got_={};
 async function shopList(id){
   const key='ph_'+id;
-  try{const c=JSON.parse(localStorage.getItem(key));if(c&&Date.now()-c.t<9e5)return c.a}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem(key));if(c&&Date.now()-c.t<3e4)return c.a}catch(e){}
   const ref=db.collection('public').doc(id),d=await ref.collection('list').doc('all').get().catch(()=>null);
   // jis dukan ki list abhi nahi bani, uske phone purane tareeke se
   const a=d?.exists?Object.entries(d.data().p||{}).map(([i,p])=>({...p,id:i,inStock:p.inStock&&!d.data().out?.[i]}))
@@ -142,10 +142,14 @@ const myPlace=()=>{
 function nearby(all,me_){
   if(!me_)return all;
   const linked=new URLSearchParams(location.search).get('shop');
-  const d=all.map(s=>({s,km:s.lat==null?0:dist(s.lat,s.lng,me_.lat,me_.lng)})).sort((a,b)=>a.km-b.km);
-  let near=d.filter(x=>x.km<=25);
-  if(!near.some(x=>x.s.lat!=null))near=d.slice(0,10);
-  return [...new Set([...near.map(x=>x.s),...all.filter(s=>s.id===linked)])];
+  const hasGeo=s=>s.lat!=null&&s.lng!=null&&Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng));
+  const located=all.filter(hasGeo);
+  const unlocated=all.filter(s=>!hasGeo(s));
+  const d=located.map(s=>({s,km:dist(Number(s.lat),Number(s.lng),me_.lat,me_.lng)})).sort((a,b)=>a.km-b.km);
+  const near=d.filter(x=>x.km<=25);
+  // Show all shops within 25 km; if none are nearby, show the ten closest mapped shops.
+  const chosen=near.length?near.map(x=>x.s):d.slice(0,10).map(x=>x.s);
+  return [...new Set([...chosen,...unlocated,...all.filter(s=>s.id===linked)])];
 }
 let kind='new',seq=0,oc={};
 const olds=id=>list(oc,id,'old');
@@ -164,8 +168,8 @@ async function draw(){
     :(await phones(s.id)).filter(p=>p.inStock).map(p=>({...p,s}))));
   if(mine!==seq)return;
   note(q.replace(/\s+/g,' ').slice(0,40),got.flat());
-  const sig=[q,pick,lo,hi,ram,rom].join('|');if((q.length>=2||lo||hi||ram||rom)&&window.__vtLastSearch!==sig){window.__vtLastSearch=sig;[...new Set(rows.map(p=>p.s.id))].slice(0,25).forEach(shopId=>shopEvent(shopId,'search',{query:q.slice(0,50),minPrice:lo||0,maxPrice:hi||0,ram:ram||0,rom:rom||0}));}
   const rows=got.flat().filter(p=>q.split(/\s+/).every(w=>`${p.company||""} ${p.name} ${p.s.name} ${p.s.city||""} ${p.s.addr}`.toLowerCase().includes(w))&&(!lo||p.price>=lo)&&(!hi||(p.price&&p.price<=hi))&&(!ram||p.ram===ram)&&(!rom||p.rom===rom));
+  const sig=[q,pick,lo,hi,ram,rom].join('|');if((q.length>=2||lo||hi||ram||rom)&&window.__vtLastSearch!==sig){window.__vtLastSearch=sig;[...new Set(rows.map(p=>p.s.id))].slice(0,25).forEach(shopId=>shopEvent(shopId,'search',{query:q.slice(0,50),minPrice:lo||0,maxPrice:hi||0,ram:ram||0,rom:rom||0}));}
   if(sort)rows.sort((a,b)=>!a.price-!b.price||(sort==='lo'?a.price-b.price:b.price-a.price));
   $('count').textContent=rows.length+' phones found';
   window.cmpRows=rows;
@@ -181,7 +185,7 @@ async function draw(){
 function shopStrip(){
   const pick=$('shop').value,card=(id,av,name,sub)=>`<button class="shop${pick===id?' on':''}" data-pick="${esc(id)}" aria-pressed="${pick===id}"><span class="av">${av}</span><b>${esc(name)}</b><small>${sub}</small></button>`;
   const seen=shops.filter(inCity);
-  $('shops').innerHTML=card('all','🏬','All shops',seen.length+' shops')+seen.map(s=>card(s.id,s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" decoding="async">`:esc(String(s.name||'?').trim().charAt(0).toUpperCase()),s.name,(s.off?'<em class="flag">🎁 Offer</em> ':'')+(s.rv?.length?'⭐ '+(s.rv.reduce((a,x)=>a+x.stars,0)/s.rv.length).toFixed(1)+' · ':'')+esc(s.city||s.addr||''))).join('');
+  $('shops').innerHTML=card('all','🏬','All shops',seen.length+' shops')+seen.map(s=>card(s.id,s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" decoding="async">`:esc(String(s.name||'?').trim().charAt(0).toUpperCase()),s.name,(s.off?'<em class="flag">🎁 Offer</em> ':'')+(s.rv?.length?'⭐ '+(s.rv.reduce((a,x)=>a+x.stars,0)/s.rv.length).toFixed(1)+' · ':'')+esc(s.city||s.addr||''))+(s.lat!=null?`<a class="shop-map" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}">📍 View map</a>`:'' )).join('');
 }
 let noteTimer;
 function note(q,all){
@@ -407,7 +411,7 @@ auth.onAuthStateChanged(async u=>{
     me=d.data();await home();
   }catch(e){fail(e)}
 });
-</script><script src="install.js?v=19"></script>
-<script src="compare.js?v=1"></script>
+</script><script src="install.js?v=50"></script>
+<script src="compare.js?v=50"></script>
 <script src="features.js?v=1"></script>
 </body></html>

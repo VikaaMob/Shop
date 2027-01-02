@@ -1,7 +1,7 @@
 // Customer compare: 2 ya 3 naye phone saath-saath
 const cmp=[];
 function cmpTable(items){
-  const f=[['Shop price',p=>p.price?rs(p.price):''],['RAM',p=>p.ram?p.ram+' GB':''],['Storage',p=>p.rom?p.rom+' GB':''],['Processor',p=>p.processor],['Battery',p=>p.battery],['Charging',p=>p.charging],['Shop',p=>p.s.name]];
+  const f=[['Shop price',p=>p.price?'₹'+Number(p.price).toLocaleString('en-IN'):''],['RAM',p=>p.ram?p.ram+' GB':''],['Storage',p=>p.rom?p.rom+' GB':''],['Processor',p=>p.processor],['Battery',p=>p.battery],['Charging',p=>p.charging],['Shop',p=>p.s.name]];
   return '<table style="border-collapse:collapse;min-width:100%"><tr><th></th>'+items.map(p=>`<th style="min-width:130px;padding:6px">${p.photo_}<br>${esc(p.name)}</th>`).join('')+'</tr>'+
   f.map(([n,get])=>{const v=items.map(p=>String(get(p)||'').trim());if(!v.some(Boolean))return '';const diff=new Set(v.map(x=>x.toLowerCase())).size>1;
     return `<tr${diff?' style="background:rgba(255,190,0,.18)"':''}><th style="text-align:left;padding:6px">${n}</th>${v.map(x=>`<td style="padding:6px;border-top:1px solid #8884">${esc(x||'—')}</td>`).join('')}</tr>`}).join('')+
