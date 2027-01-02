@@ -1,0 +1,16 @@
+body:has(#app .tabs){max-width:1200px;margin:0 auto;padding:10px}
+#app:has(.tabs) .erp-head{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+#app .erp-head h2{margin:0 0 4px}
+#app .tabs{z-index:5}
+#app .tabs button{border-radius:10px;min-height:42px}
+#app section .c,#app section .tile{border:1px solid var(--line);border-radius:12px}
+#app input,#app select,#app textarea{max-width:100%;box-sizing:border-box}
+#app .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+@media(min-width:900px){
+ #app:has(.tabs){display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:16px;align-items:start;align-content:start}
+ #app:has(.tabs)>*{grid-column:2}
+ #app:has(.tabs)>.erp-head{grid-column:1/-1}
+ #app:has(.tabs)>.tabs{grid-column:1;grid-row:2/span 30;flex-direction:column;top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;overflow:visible}
+ #app .tabs button{text-align:left;width:100%}
+ #app [data-sec="stock"] #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+}

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><script src="lang.js?v=33"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <title>Super Admin</title>
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
@@ -21,7 +21,7 @@ summary{cursor:pointer}.badge{background:var(--sun);color:#14213d;border-radius:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
-<script src="pro.js?v=22"></script>
+<script src="pro.js?v=24"></script>
 <script>
 const ADMIN_PAGE=true;
 let purchaseCostEnabled=true;
@@ -105,12 +105,13 @@ function superShell(){
   +sec('con','<div id="conlist"></div>')
   +sec('list',`${btn('listing','','View / refresh listings')}<div id="lst"></div>`)
   +sec('ord',`<div class="c"><b>Delivery for all shops: <span id="allState">…</span></b><br>${btn('delAll','','Turn all delivery off / on')}</div><details class="c"><summary><b>Delivery by shop</b></summary><div id="dlist"></div></details><div class="c"><b>Home delivery on request: charges</b><select id="vOn"><option value="">Home delivery off</option><option value="1">Home delivery on</option></select>${[5,10,20,30,40].map(k=>`<label>Up to ${k} km ₹<input id="s${k}" type="number" min="0"></label>`).join('')}<p class="m">Above 40 km, set the charge on each request.</p>${inp('vName','Extra charge name, e.g. Packing')}<label>Extra charge ₹<input id="vExtra" type="number" min="0"></label>${btn('saveDelivery','','Save delivery settings')}<p class="m">Add the UPI ID in ⚙️ Settings. Order money goes there.</p></div><div id="payouts"></div><div id="olist"></div>`)
-  +sec('set',`<div class="c"><h3>🧩 Global feature controls</h3><p class="m">VIKAA TEAM controls platform-wide feature availability. Save applies settings centrally.</p><div id="featureControls"></div><button data-a="saveFeatures">Save feature switches</button><p id="featureMsg" class="m"></p></div><div class="c"><h3>💳 Plans & pricing</h3><p class="m">Control monthly plan price, 30-day validity, mobile listing limit, salesman seats and free upload credits. Salesmen are included in the plan; no daily login charge.</p><div id="planEditor"></div><button data-a="savePlanCatalog">Save plans</button><p id="planMsg" class="m"></p></div><div class="c"><h3>🎁 Shop owner offers</h3><p class="m">Create a promotional offer for shops, such as discounted plan renewal or extra free days.</p><input id="offerTitle" placeholder="Offer title"><textarea id="offerDesc" placeholder="Offer details"></textarea><select id="offerPlan"><option value="all">All shops</option><option value="website">Website plan shops</option><option value="starter">Starter plan shops</option><option value="growth">Growth plan shops</option><option value="business">Business plan shops</option></select><input id="offerExpiry" type="date"><button data-a="publishShopOffer">Publish offer</button><div id="shopOfferList"></div></div><div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>Shop purchase-cost visibility</b><p class="m">OFF karne par shop owner ko purchase cost field aur cost/profit view nahi dikhega. Existing cost records delete nahi honge.</p><label class="switchline"><input id="pcost" type="checkbox"> Allow shop owners to enter and view purchase cost</label><button data-a="saveCostControl">Save purchase-cost setting</button><p id="pcostmsg" class="m"></p></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
+  +sec('set',`<div class="c"><h3>⭐ Plan features</h3><p class="m">Earnings meter and poster: ₹850 and ₹1450. Others: ₹1450 only.</p><p><b>Earnings meter</b><br><label><input type="checkbox" data-x="meter.owner"> Shop owner</label></p><p><b>WhatsApp poster</b><br><label><input type="checkbox" data-x="poster.owner"> Shop owner</label> <label><input type="checkbox" data-x="poster.sales"> Salesman</label></p><p><b>Customer follow-up</b><br><label><input type="checkbox" data-x="follow.owner"> Shop owner</label> <label><input type="checkbox" data-x="follow.sales"> Salesman</label></p><p><b>Customer asked list</b><br><label><input type="checkbox" data-x="demand.owner"> Shop owner</label> <label><input type="checkbox" data-x="demand.sales"> Salesman</label></p><p><b>30+ day stock</b><br><label><input type="checkbox" data-x="old.owner"> Shop owner</label> <label><input type="checkbox" data-x="old.sales"> Salesman</label></p><p><b>Salesman report</b><br><label><input type="checkbox" data-x="report.owner"> Shop owner</label></p><button data-a="saveExtra">Save</button></div><div class="c"><h3>🧩 Global feature controls</h3><p class="m">VIKAA TEAM controls platform-wide feature availability. Save applies settings centrally.</p><div id="featureControls"></div><button data-a="saveFeatures">Save feature switches</button><p id="featureMsg" class="m"></p></div><div class="c"><h3>💳 Plans & pricing</h3><p class="m">Control monthly plan price, 30-day validity, mobile listing limit, salesman seats and free upload credits. Salesmen are included in the plan; no daily login charge.</p><div id="planEditor"></div><button data-a="savePlanCatalog">Save plans</button><p id="planMsg" class="m"></p></div><div class="c"><h3>🎁 Shop owner offers</h3><p class="m">Create a promotional offer for shops, such as discounted plan renewal or extra free days.</p><input id="offerTitle" placeholder="Offer title"><textarea id="offerDesc" placeholder="Offer details"></textarea><select id="offerPlan"><option value="all">All shops</option><option value="website">Website plan shops</option><option value="starter">Starter plan shops</option><option value="growth">Growth plan shops</option><option value="business">Business plan shops</option></select><input id="offerExpiry" type="date"><button data-a="publishShopOffer">Publish offer</button><div id="shopOfferList"></div></div><div class="c"><b>Site off / on</b><br>${btn('maint','','"Maintenance mode" on / off')}</div><div class="c"><b>Order payment for all shops</b><div class="row">${btn('payAll','cod','COD on / off')}${btn('payAll','upi','UPI on / off')}</div></div><div class="c"><b>Payment settings</b>${inp('cu','UPI ID, e.g. name@bank')}${inp('cw','Admin WhatsApp (with 91)','tel')}<button data-a="saveCfg">Save</button></div><div class="c"><b>Shop purchase-cost visibility</b><p class="m">OFF karne par shop owner ko purchase cost field aur cost/profit view nahi dikhega. Existing cost records delete nahi honge.</p><label class="switchline"><input id="pcost" type="checkbox"> Allow shop owners to enter and view purchase cost</label><button data-a="saveCostControl">Save purchase-cost setting</button><p id="pcostmsg" class="m"></p></div><div class="c"><b>QR</b><div class="row">${btn('qr','','Customer page')}${btn('qr','shop.html','Shop login')}${btn('qr','register.html','New shop form')}</div><div id="qr"></div></div>`);
   showTab(tabNow);
   db.doc('config/app').get().then(d=>{const c=d.data()||{};if($('cu')){$('cu').value=c.upi||'';$('cw').value=c.wa||'';$('pcost').checked=c.purchaseCostEnabled!==false;$('pcostmsg').textContent=$('pcost').checked?'Purchase cost is enabled for shop owners.':'Purchase cost is hidden from shop owners.'}}).catch(e=>alert('Settings did not load: '+e.message));
   const featureDefs=[['customerSearch','Customer search'],['budgetFilter','Budget and RAM/Storage filters'],['shopContact','Call and WhatsApp contact'],['reservations','Reservations'],['sameDayDelivery','Same-day delivery'],['salesmanStock','Salesman live stock view'],['billing','Shop billing'],['purchaseCost','Purchase cost and profit']];
   const defaultFeatures={customerSearch:true,budgetFilter:true,shopContact:true,reservations:true,sameDayDelivery:true,salesmanStock:true,billing:true,purchaseCost:true};
   db.doc('config/app').get().then(d=>{const c=d.data()||{},f={...defaultFeatures,...(c.features||{})},pc=c.planCatalog||{};
+    document.querySelectorAll('[data-x]').forEach(e=>{const [k,r]=e.dataset.x.split('.');e.checked=c.extra?.[k]?.[r]===true});
     if($('featureControls'))$('featureControls').innerHTML=featureDefs.map(([k,l])=>`<label class="switchline"><input type="checkbox" data-feature="${k}" ${f[k]?'checked':''}> ${l}</label>`).join('');
     if($('planEditor'))$('planEditor').innerHTML=Object.entries(PLANS).map(([k,v])=>{const x=pc[k]||{};return `<div class="c"><b>${esc(k.toUpperCase())}</b><input data-plan="${k}" data-field="name" value="${esc(x.name||v.n)}" placeholder="Plan name"><input type="number" min="0" data-plan="${k}" data-field="price" value="${Number(x.price??v.p)}" placeholder="Monthly price ₹"><textarea data-plan="${k}" data-field="description" placeholder="Plan description">${esc(x.description||v.d)}</textarea><div class="row"><label>Mobile limit<input type="number" min="0" data-plan="${k}" data-field="mobiles" value="${Number(x.mobiles??v.mobiles??0)}"></label><label>Salesman seats<input type="number" min="0" data-plan="${k}" data-field="seats" value="${Number(x.seats??v.seats??0)}"></label><label>Free uploads<input type="number" min="0" data-plan="${k}" data-field="freeUploads" value="${Number(x.freeUploads??v.freeUploads??0)}"></label></div></div>`}).join('');
   });
@@ -184,7 +185,7 @@ function shopShell(){
   <select id="paper"><option>A4</option><option>A5</option><option>80mm</option><option>58mm</option></select><select id="copies"><option value="1">1 copy</option><option value="2">2 copies (customer + shop)</option></select><button data-a="saveSet">Save settings</button></details>`:''}
   ${own?`<h3>♻️ Used phones</h3><div class="c"><p id="oi"></p><div id="obuy"><input id="on1" type="number" min="1" max="50" placeholder="How many phones to add">${btn('buyOld','','Pay from wallet')}</div><div id="oform" hidden><input id="un1" maxlength="80" placeholder="Brand and model"><input id="us" maxlength="30" placeholder="RAM / Storage, e.g. 6/128"><input id="uc" maxlength="100" placeholder="Condition, box/bill, warranty"><input id="up1" type="number" min="1" placeholder="Price ₹"><label>Photo<input id="uf" type="file" accept="image/*"></label>${btn('addOld','','Add used phone')}</div></div><div id="olds" class="grid"></div>`:''}
   ${own?`<h3>🛵 Delivery</h3><div class="c"><p id="delNo">Take the Business plan for delivery.</p><div id="delForm" hidden><p class="m">If your own delivery is off, VikaaTech delivers the orders.</p><select id="dOn"><option value="">My delivery off</option><option value="1">My delivery on</option></select><input id="dKm" type="number" min="1" max="100" list="kms" placeholder="Up to how many km"><datalist id="kms"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="10"></datalist><input id="dFee" type="number" min="0" placeholder="Delivery charge ₹ (0 = free)">${btn('saveDel','','Save')}</div></div><h3>🎁 Offers</h3><div class="c"><input id="ot" maxlength="80" placeholder="Offer, e.g. Free cover"><textarea id="od" maxlength="300" placeholder="Full details"></textarea><label>Last day (optional)<input id="ox" type="date"></label>${btn('addOffer','','Add offer')}</div><div id="offers"></div>`:''}
-  ${own?`<h3>City</h3><div class="c"><input id="cy" maxlength="40" placeholder="Your shop city">${btn('saveCity','','Save city')}</div><h3>Shop location</h3><div class="c"><p>Stand inside your shop and tap this button.</p>${btn('loc','','📍 Save location')}</div><h3>Shop photo</h3><div class="c"><input type="file" accept="image/*" id="shopPhoto"></div><h3>My shop QR</h3><div class="c">${btn('qr',me.shopId,'Make QR')}<div id="qr"></div></div><h3>Salesman (${S.team.length}/${planSeats()} plan seats)</h3><div class="c"><p class="m">Your plan includes ${planSeats()} Salesman Login(s). No daily login charge.</p>${inp('un','Name')}${inp('ue','Email','email')}${inp('up','Password (6+)','password')}<button data-a="addUser">Create login</button></div><div id="team"></div>`:''}`;
+  ${own?`<h3>City</h3><div class="c"><input id="cy" maxlength="40" placeholder="Your shop city">${btn('saveCity','','Save city')}</div><h3>Shop location</h3><div class="c"><p>Stand inside your shop and tap this button.</p>${btn('loc','','📍 Save location')}</div><h3>Shop photo</h3><div class="c"><input type="file" accept="image/*" id="shopPhoto"></div><h3>My shop QR</h3><div class="c">${btn('qr',me.shopId,'Make QR')}<div id="qr"></div></div><h3>Salesman (${(S.team||[]).length}/${planSeats()} plan seats)</h3><div class="c"><p class="m">Your plan includes ${planSeats()} Salesman Login(s). No daily login charge.</p>${inp('un','Name')}${inp('ue','Email','email')}${inp('up','Password (6+)','password')}<button data-a="addUser">Create login</button></div><div id="team"></div>`:''}`;
   watch(data,'chats',col('chats'));delete sent.dir;delete sent.list;
   filled=false;watch(data,'settings',col('settings'));
     filledDel=false;watch(data,'offers',offers());watch(data,'old',olds());data.push(db.doc('directory/'+me.shopId).onSnapshot(d=>{D.dir=d.data()||{};draw()}));
@@ -270,7 +271,7 @@ function draw(){
   const due=own?D.due||[]:(D.mine||[]).filter(x=>x.due>0);
   const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0),cost=Object.fromEntries((D.costs||[]).map(c=>[c.id,c.cost]));
   const gain=a=>sum(a,x=>cost[x.modelId]&&x.price-cost[x.modelId]);
-  const n=S.team.length,by={};
+  const n=(S.team||[]).length,by={};
   sales.forEach(x=>{by[x.seller]=(by[x.seller]||0)+1});
   $('top').innerHTML=`<div class="c">Today: <b>${day.length}</b> phones, ${rs(sum(day,x=>x.price))}<br>This month: <b>${sales.length}</b>, ${rs(sum(sales,x=>x.price))}<br>Credit due: <b>${rs(sum(due,x=>x.due))}</b>
   ${own?`<br>Profit today ${rs(gain(day))} · month ${rs(gain(sales))}<br><small>${Object.entries(by).map(([n,c])=>esc(n)+': '+c).join(' · ')}</small>`:''}</div>
@@ -286,7 +287,7 @@ function draw(){
     const keep=val('m');
     $('m').innerHTML='<option value="">Choose phone</option>'+(D.models||[]).map(m=>`<option value="${esc(m.id)}">${esc(label(m))}</option>`).join('');$('m').value=keep;
     drawCat();
-    $('team').innerHTML=(D.team||[]).filter(t=>t.role==='sales').map(t=>`<div class="c">${esc(t.name)} ${btn('toggle',t.id,S.team.includes(t.id)?'Disable login':'Enable')}</div>`).join('');
+    $('team').innerHTML=(D.team||[]).filter(t=>t.role==='sales').map(t=>`<div class="c">${esc(t.name)} ${btn('toggle',t.id,(S.team||[]).includes(t.id)?'Disable login':'Enable')}</div>`).join('');
   }
   const q=val('fq').toLowerCase(),b=+val('fb'),r=+val('fr'),s=+val('fs');
   $('list').innerHTML=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&x.m.name.toLowerCase().includes(q)&&(!b||x.price<=b)&&(!r||x.m.ram===r)&&(!s||x.m.rom===s)).sort((a,c)=>a.price-c.price)
@@ -327,7 +328,7 @@ function printBill(size){
 
 const currentPlanKey=()=>({basic:'starter',premium:'growth'}[S?.plan]||S?.plan||'');
 const planSeats=()=>{const p=PLANS[currentPlanKey()];return Number(p?.seats??0)};
-const checkLimit=()=>{const max=planSeats();if(S.team.length>=max)throw Error('Your current plan allows '+max+' Salesman Login(s). Upgrade your plan from Wallet / Plan.');if(!ms(S.planTill)||ms(S.planTill)<=Date.now())throw Error('Your monthly plan has expired. Renew the plan to add a salesman.');};
+const checkLimit=()=>{const max=planSeats();if((S.team||[]).length>=max)throw Error('Your current plan allows '+max+' Salesman Login(s). Upgrade your plan from Wallet / Plan.');if(!ms(S.planTill)||ms(S.planTill)<=Date.now())throw Error('Your monthly plan has expired. Renew the plan to add a salesman.');};
 
 const pub=()=>db.collection('public').doc(me.shopId).collection('phones');
 const sent={};
@@ -595,6 +596,10 @@ const act={
     b.set(db.doc('directory/'+id),{name:val('sn'),addr:val('sd'),city:val('sc'),phone:m?'91'+m:'',active:true,trialTill});
     await b.commit();['sn','on','se','sp','sm','sc','sd','sw'].forEach(i=>$(i).value='');alert('Shop added. Use this email and password for shop login.');
   },
+  saveExtra:async()=>{
+    const extra={};document.querySelectorAll('[data-x]').forEach(e=>{const [k,r]=e.dataset.x.split('.');(extra[k]=extra[k]||{})[r]=e.checked});
+    await db.doc('config/app').set({extra},{merge:true});alert('Saved');
+  },
   saveFeatures:async()=>{
     const features={};document.querySelectorAll('[data-feature]').forEach(e=>features[e.dataset.feature]=e.checked);
     await db.doc('config/app').set({features},{merge:true});$('featureMsg').textContent='Feature settings saved. They are now available to connected pages through config/app.';alert('Global feature settings saved.');
@@ -727,7 +732,7 @@ const act={
     b.set(db.doc('users/'+id),{role:'sales',shopId:me.shopId,name:val('un'),email:val('ue'),active:true});
     b.update(db.doc('shops/'+me.shopId),{team:FV.arrayUnion(id)});await b.commit();['un','ue','up'].forEach(i=>$(i).value='');
   },
-  toggle:id=>{const on=S.team.includes(id);if(!on)checkLimit();return db.doc('shops/'+me.shopId).update({team:on?FV.arrayRemove(id):FV.arrayUnion(id)})},
+  toggle:id=>{const on=(S.team||[]).includes(id);if(!on)checkLimit();return db.doc('shops/'+me.shopId).update({team:on?FV.arrayRemove(id):FV.arrayUnion(id)})},
   saveStock:async()=>{
     const id=val('m'),price=+val('pr'),cost=+val('co'),qty=+val('q');
     if(!id||price<=0||cost<=0||val('q')==='')throw Error('Fill in all details');
@@ -798,7 +803,7 @@ auth.onAuthStateChanged(u=>run(async()=>{
   subs.push(db.doc('shops/'+me.shopId).onSnapshot(d=>run(async()=>{
     S=d.data();
     if(!S||(!S.active&&!me.admin))return close('This shop is disabled.'+(me.admin?' <button data-a="back">Admin panel</button>':''));
-    if(me.role==='sales'&&!S.team.includes(U.uid))return close('Your login is disabled.');
+    if(me.role==='sales'&&!(S.team||[]).includes(U.uid))return close('Your login is disabled.');
     if(!open){open=true;shopShell()}else draw();
   })));
   subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));

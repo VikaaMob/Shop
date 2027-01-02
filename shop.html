@@ -4,12 +4,12 @@
 <meta name="theme-color" content="#0b2f7a"><link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=16"><link rel="icon" href="logo.svg?v=16" type="image/svg+xml">
 <title>Mobile Store</title>
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 <style>
 #print{display:none}
 @media print{:root{color-scheme:light}body{margin:0;padding:0;max-width:none;color:#000;background:#fff}#app{display:none}#print{display:block;margin:auto}
 #print table{width:100%;border-collapse:collapse}#print td{padding:3px 0;vertical-align:top}#print td+td{text-align:right}#print h2{margin:0}}
-</style><style id="page"></style></head><body><div data-install style="text-align:right"></div><div id="app">Loading…</div><p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
+</style><style id="page"></style><link rel="stylesheet" href="erp.css?v=1"></head><body><div data-install style="text-align:right"></div><div id="app">Loading…</div><p style="text-align:center"><a href="info.html#contact">Contact</a> &nbsp; <a href="info.html#terms">Terms</a> &nbsp; <a href="info.html#privacy">Privacy</a></p>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -18,7 +18,8 @@
 <script src="qr.js?v=16"></script>
 <script src="config.js"></script>
 <script src="maint.js?v=14"></script>
-<script src="pro.js?v=22"></script>
+<script src="pro.js?v=24"></script>
+<script src="extra.js?v=2"></script>
 <script>
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app'),$=i=>document.getElementById(i);
@@ -157,7 +158,7 @@ function drawPlan(){
   $('plan').innerHTML=`<div class="c"><small>Current plan</small><h3>${p?PLANS[p].n:trial()?'Free trial (all features)':'No plan. Customers will not see your shop.'}</h3>
   ${till?`Valid until ${new Date(till).toLocaleDateString('en-IN')} · <b>${Math.ceil((till-Date.now())/DAY)} days left</b><br>`:''}👛 Wallet balance: <b>${rs(S.wallet)}</b></div>
   <div class="grid">${Object.entries(PLANS).map(([k,v])=>`<div class="c plan${p===k?' cur':''}"><b>${v.n}</b>${p===k?' ✅':''}<h3>₹${v.p}/month</h3><p>${v.d}</p>
-  ${S.wallet<v.p?`<small>₹${v.p-S.wallet} more needed in wallet</small><br><a class="pill" href="https://wa.me/${ADMIN_WA}">Recharge</a>`:btn('buy',k,p===k?'Renew 30 days':p?'Change plan':'Buy plan')}</div>`).join('')}</div>`;
+  ${S.wallet<v.p?`<small>₹${v.p-S.wallet} more needed in wallet</small><br><button class="pill" data-a="recharge">Recharge</button>`:btn('buy',k,p===k?'Renew 30 days':p?'Change plan':'Buy plan')}</div>`).join('')}</div>`;
   const d=D.dir;if(!d)return;
   const o={};['trialTill','plan','planTill','oldSlots','oldTill'].forEach(k=>{if(S[k]!=null&&String(S[k])!==String(d[k]))o[k]=S[k]});
   if(Object.keys(o).length&&sent.dir!==String(Object.values(o))){sent.dir=String(Object.values(o));db.doc('directory/'+me.shopId).update(o).catch(e=>console.warn('plan sync',e.message))}
@@ -169,13 +170,13 @@ function draw(){
   const due=own?D.due||[]:(D.mine||[]).filter(x=>x.due>0);
   const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0),cost=Object.fromEntries((D.costs||[]).map(c=>[c.id,c.cost]));
   const gain=a=>purchaseCostEnabled?sum(a,x=>cost[x.modelId]&&x.price-cost[x.modelId]):0;
-  const n=S.team.length,by={};
+  const n=(S.team||[]).length,by={};
   sales.forEach(x=>{by[x.seller]=(by[x.seller]||0)+1});
   const tile=(l,v,m='')=>`<div class="tile"><small>${l}</small><b>${v}</b><small>${m}</small></div>`;
   const p=planOn(),left=Math.ceil(((p?ms(S.planTill):ms(S.trialTill))-Date.now())/DAY);
   $('top').innerHTML=(!own?`<div class="sales-desk-hero"><div><small>VIKAA DUKAN · SALES DESK</small><h2>Welcome, ${esc(me.name||'Salesman')}</h2><p>Live inventory · quick customer search · today's sales</p></div><span class="sales-live">● LIVE STOCK</span></div>`:'')+(own?`<div class="wallet"><small>👛 Wallet balance</small><strong>${rs(S.wallet)}</strong>
   <div>${p?PLANS[p].n+' plan':trial()?'Free trial':'No active plan'}${left>0?' · '+left+' days left':''}</div>
-  <div class="row"><a class="pill" href="https://wa.me/${ADMIN_WA}">Recharge</a><button data-a="goPlan">Manage plan</button></div>
+  <div class="row"><button class="pill" data-a="recharge">Recharge</button><button data-a="goPlan">Manage plan</button></div>
   ${S.wallet<10?'<div>⚠️ Wallet balance is low</div>':''}</div>`:'')+`<div class="tiles">
   ${tile("Today's sales",rs(sum(day,x=>x.price)),day.length+' phones')}${tile('This month',rs(sum(sales,x=>x.price)),sales.length+' phones')}
   ${tile('Credit due',rs(sum(due,x=>x.due)))}${own&&purchaseCostEnabled?tile('Profit this month',rs(gain(sales)),'Today '+rs(gain(day))):''}</div>
@@ -191,7 +192,7 @@ function draw(){
     const keep=val('m');
     $('m').innerHTML='<option value="">Choose phone</option>'+(D.models||[]).map(m=>`<option value="${esc(m.id)}">${esc(label(m))}</option>`).join('');$('m').value=keep;
     drawCat();
-    const salesTeam=(D.team||[]).filter(t=>t.role==='sales');if($('teamUsed'))$('teamUsed').textContent=S.team.length;if($('teamLimit'))$('teamLimit').textContent=planSeats();$('team').innerHTML=salesTeam.length?salesTeam.map(t=>`<div class="c"><b>${esc(t.name||'Salesman')}</b><br><small class="m">${esc(t.email||'Login ID not stored')} · ${S.team.includes(t.id)?'🟢 Active':'⚪ Disabled'}</small><div style="margin-top:8px">${btn('toggle',t.id,S.team.includes(t.id)?'Disable login':'Enable login')}</div></div>`).join(''):'<div class="c m">No salesman accounts created yet. Add the first account above.</div>';
+    const salesTeam=(D.team||[]).filter(t=>t.role==='sales');if($('teamUsed'))$('teamUsed').textContent=(S.team||[]).length;if($('teamLimit'))$('teamLimit').textContent=planSeats();$('team').innerHTML=salesTeam.length?salesTeam.map(t=>`<div class="c"><b>${esc(t.name||'Salesman')}</b><br><small class="m">${esc(t.email||'Login ID not stored')} · ${(S.team||[]).includes(t.id)?'🟢 Active':'⚪ Disabled'}</small><div style="margin-top:8px">${btn('toggle',t.id,(S.team||[]).includes(t.id)?'Disable login':'Enable login')}</div></div>`).join(''):'<div class="c m">No salesman accounts created yet. Add the first account above.</div>';
   }
   const q=val('fq').toLowerCase(),lo=+val('fmin'),b=+val('fb'),r=+val('fr'),s=+val('fs');
   const filteredStock=(D.stock||[]).map(x=>({...x,m:model(x.id)})).filter(x=>x.m&&`${x.m.name} ${x.m.company||''}`.toLowerCase().includes(q)&&(!lo||x.price>=lo)&&(!b||x.price<=b)&&(!r||Number(x.m.ram)===r)&&(!s||Number(x.m.rom)===s)).sort((a,c)=>a.price-c.price);
@@ -233,7 +234,7 @@ function printBill(size){
 
 const currentPlanKey=()=>({basic:'starter',premium:'growth'}[S?.plan]||S?.plan||'');
 const planSeats=()=>{const p=PLANS[currentPlanKey()];return Number(p?.seats??0)};
-const checkLimit=()=>{const max=planSeats();if(S.team.length>=max)throw Error('Your current plan allows '+max+' Salesman Login(s). Upgrade your plan from Wallet / Plan.');if(!ms(S.planTill)||ms(S.planTill)<=Date.now())throw Error('Your monthly plan has expired. Renew the plan to add a salesman.');};
+const checkLimit=()=>{const max=planSeats();if((S.team||[]).length>=max)throw Error('Your current plan allows '+max+' Salesman Login(s). Upgrade your plan from Wallet / Plan.');if(!ms(S.planTill)||ms(S.planTill)<=Date.now())throw Error('Your monthly plan has expired. Renew the plan to add a salesman.');};
 
 const pub=()=>db.collection('public').doc(me.shopId).collection('phones');
 const sent={};
@@ -255,7 +256,34 @@ function sync(){
   if(sent.list!==json){sent.list=json;listDoc(me.shopId).set({p:all}).catch(e=>console.warn('list',e.message))}
 }
 
+const MIN_RECHARGE=300;
+// wallet recharge: jitna amount, utne ka hi QR aur UPI link. Paisa admin bank me check karke jodta hai
+function rechargeDialog(){
+  if(!UPI_ID)throw Error('UPI ID is not set. Contact the admin.');
+  const d=document.createElement('dialog');d.style.cssText='width:min(380px,94vw);max-height:92vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:16px';
+  d.innerHTML=`<h3>👛 Recharge wallet</h3><input id="ra" type="number" inputmode="numeric" min="${MIN_RECHARGE}" step="1" placeholder="Amount ₹ (minimum ${MIN_RECHARGE})"><button id="rm">Make QR</button><p class="err" id="re" role="alert"></p>
+  <div id="rp" hidden><h3 id="rt"></h3><div id="rq" style="display:flex;flex-direction:column;align-items:center"></div><p><a class="pill" id="rl">📲 Pay with UPI app</a></p><p class="m">UPI ID: ${esc(UPI_ID)}</p>
+  <p>After payment, enter the 12 digit UTR number:</p><input id="ru" inputmode="numeric" maxlength="12" placeholder="UTR number"><button id="rs">Send to admin on WhatsApp</button><p class="m">Money is added to the wallet after the admin checks the payment.</p></div><button id="rx">Close</button>`;
+  document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+  const q=i=>d.querySelector('#'+i);let amt=0;
+  q('ra').oninput=()=>{q('rp').hidden=true;q('re').textContent=''};
+  q('rm').onclick=()=>{
+    amt=Number(q('ra').value);q('rp').hidden=true;
+    if(!Number.isInteger(amt)||amt<MIN_RECHARGE)return q('re').textContent='Minimum recharge is ₹'+MIN_RECHARGE+' (whole rupees)';
+    const url='upi://pay?pa='+encodeURIComponent(UPI_ID)+'&pn=Mobile%20Dukan&am='+amt+'&cu=INR&tn='+encodeURIComponent('Wallet '+S.name);
+    q('re').textContent='';q('rt').textContent='Pay '+rs(amt);q('rl').href=url;q('rp').hidden=false;
+    try{showQR(q('rq'),url,'recharge-'+amt)}catch(e){q('rq').textContent='QR did not load. Use the UPI button or UPI ID.'}
+  };
+  q('rs').onclick=()=>{
+    const utr=q('ru').value.trim();if(!/^\d{12}$/.test(utr))return q('re').textContent='Enter the 12 digit UTR number';
+    q('re').textContent='';
+    window.open('https://wa.me/'+ADMIN_WA+'?text='+encodeURIComponent('Wallet recharge request\nShop: '+S.name+'\nShop ID: '+me.shopId+'\nAmount: ₹'+amt+'\nUTR: '+utr),'_blank');
+  };
+  q('rx').onclick=()=>d.close();
+}
+
 const act={
+  recharge:()=>rechargeDialog(),
   ordAccept:id=>setOrder(id,'accepted'),
   ordSent:id=>setOrder(id,'sent'),
   ordDone:id=>setOrder(id,'done'),
@@ -361,21 +389,27 @@ const act={
       try{await sec.auth().signOut()}catch(e){console.warn('Secondary signout',e)}
     }
   },
-  toggle:async id=>{if(me.role!=='owner')throw Error('Only the shop owner can manage salesman access.');const on=S.team.includes(id);if(!on)checkLimit();await db.doc('shops/'+me.shopId).update({team:on?FV.arrayRemove(id):FV.arrayUnion(id)});if($('teamMsg'))$('teamMsg').textContent=on?'Salesman login disabled.':'Salesman login enabled.'},
+  toggle:async id=>{if(me.role!=='owner')throw Error('Only the shop owner can manage salesman access.');const on=(S.team||[]).includes(id);if(!on)checkLimit();await db.doc('shops/'+me.shopId).update({team:on?FV.arrayRemove(id):FV.arrayUnion(id)});if($('teamMsg'))$('teamMsg').textContent=on?'Salesman login disabled.':'Salesman login enabled.'},
   saveStock:async()=>{
-    const id=val('m'),price=+val('pr'),cost=purchaseCostEnabled?+val('co'):0,qty=+val('q');
-    if(!id||price<=0||(purchaseCostEnabled&&cost<=0)||val('q')==='')throw Error('Fill in all details');
-    const b=db.batch();b.set(col('stock').doc(id),{price,qty,show:!!val('show')});if(purchaseCostEnabled)b.set(col('costs').doc(id),{cost});await b.commit();$('box').open=false;
+    const id=val('m'),price=Number(val('pr')),cost=purchaseCostEnabled?Number(val('co')||0):0,qty=Number(val('q'));
+    if(!id)throw Error('Select a mobile from the VIKAA TEAM catalogue.');
+    if(!Number.isFinite(price)||price<=0)throw Error('Enter a valid shop price greater than ₹0.');
+    if(!Number.isInteger(qty)||qty<0)throw Error('Enter stock as a whole number (0 or more).');
+    if(!Number.isFinite(cost)||cost<0)throw Error('Purchase cost cannot be negative.');
+    // One path for manual and bulk entry: master validation, plan capacity,
+    // free-upload credits and wallet debit are handled together by saveMobile.
+    await saveMobile({id,price,cost,qty,show:val('show')==='1'});
+    $('box').open=false;
   },
   edit:id=>{const x=D.stock.find(s=>s.id===id);$('m').value=id;$('pr').value=x.price;$('q').value=x.qty;$('show').value=x.show?'1':'';if(purchaseCostEnabled&&$('co'))$('co').value=(D.costs.find(c=>c.id===id)||{}).cost||'';$('box').open=true;$('box').scrollIntoView()},
   del:id=>{if(confirm('Remove from stock?')){const b=db.batch();b.delete(col('stock').doc(id));if(purchaseCostEnabled)b.delete(col('costs').doc(id));return b.commit()}},
-  sell:id=>{selling=id;$('sn').textContent=label(model(id));$('sp').value=D.stock.find(s=>s.id===id).price;['im','cn','cp','du'].forEach(i=>$(i).value='');$('sell').hidden=false;$('sell').scrollIntoView()},
+  sell:id=>{selling=id;$('sn').textContent=label(model(id));$('sp').value=D.stock.find(s=>s.id===id).price;['im','cn','cp','du'].forEach(i=>$(i).value='');if($('src'))$('src').value='';$('sell').hidden=false;$('sell').scrollIntoView()},
   cancel:()=>{$('sell').hidden=true},
   confirm:async()=>{
     const id=selling,price=+val('sp'),due=+val('du');
     if(price<=0||due<0||due>price)throw Error('Price or credit amount is wrong');
     const ph=val('cp').replace(/\D/g,'');if(ph&&ph.length!==10)throw Error('Enter a 10 digit customer mobile');
-    const x={modelId:id,name:label(model(id)),price,due,imei:val('im'),cust:val('cn'),phone:val('cp').replace(/\D/g,''),by:U.uid,seller:me.name};
+    const x={modelId:id,name:label(model(id)),price,due,imei:val('im'),cust:val('cn'),phone:val('cp').replace(/\D/g,''),by:U.uid,seller:me.name,src:$('src')?.value||''};
     $('sell').hidden=true;
     let no;
     await db.runTransaction(async t=>{
@@ -418,7 +452,7 @@ auth.onAuthStateChanged(u=>run(async()=>{
   subs.push(db.doc('shops/'+me.shopId).onSnapshot(d=>run(async()=>{
     S=d.data();
     if(!S||(!S.active))return close('This shop is disabled.');
-    if(me.role==='sales'&&!S.team.includes(U.uid))return close('Your login is disabled.');
+    if(me.role==='sales'&&!(S.team||[]).includes(U.uid))return close('Your login is disabled.');
     if(!open){open=true;await shopShell()}else draw();
   })));
   subs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(!d.data()?.active){clear(data);blocked('Your login has been disabled.')}}));

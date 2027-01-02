@@ -10,8 +10,9 @@ let editId='';
 async function saveMobile(r){
   const id=String(r.id||''),master=(D.models||[]).find(m=>m.id===id);
   if(!master||!(Number(master.online)>0)||master.active===false)throw Error('Choose a valid active mobile from VIKAA TEAM master list');
-  if(!(Number(r.price)>0))throw Error('Enter your shop price');
-  if(!Number.isInteger(Number(r.qty))||Number(r.qty)<0)throw Error('Enter stock quantity (0 or more)');
+  if(!Number.isFinite(Number(r.price))||Number(r.price)<=0)throw Error('Enter a valid shop price greater than ₹0');
+  if(!Number.isInteger(Number(r.qty))||Number(r.qty)<0)throw Error('Enter stock quantity as a whole number (0 or more)');
+  if(r.cost!==undefined&&(!Number.isFinite(Number(r.cost))||Number(r.cost)<0))throw Error('Purchase cost cannot be negative');
   const shopRef=db.doc('shops/'+me.shopId),stockRef=col('stock').doc(id),costRef=col('costs').doc(id);
   await db.runTransaction(async tx=>{
     const [shopSnap,stockSnap]=await Promise.all([tx.get(shopRef),tx.get(stockRef)]);
@@ -23,7 +24,7 @@ async function saveMobile(r){
     const fee=isNew&&!free?NEW_MOBILE_RATE:0;
     if(fee&&Number(shop.wallet||0)<fee)throw Error('Wallet balance is low. ₹'+fee+' is required to add a new mobile.');
     if(isNew){const patch={uploadUsed:Number(shop.uploadUsed||0)+1};if(fee)patch.wallet=Number(shop.wallet||0)-fee;tx.update(shopRef,patch);}
-    tx.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,updatedAt:FV.serverTimestamp()},{merge:true});
+    tx.set(stockRef,{price:Number(r.price),qty:Number(r.qty),show:r.show!==false,masterId:id,...(isNew&&{addedAt:FV.serverTimestamp()}),updatedAt:FV.serverTimestamp()},{merge:true});
   });
   if(typeof purchaseCostEnabled==='undefined'||purchaseCostEnabled){if(Number(r.cost)>0)await costRef.set({cost:Number(r.cost),updatedAt:FV.serverTimestamp()},{merge:true});else await costRef.delete().catch(()=>{});}
 }

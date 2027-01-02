@@ -242,6 +242,19 @@ service cloud.firestore {
     allow update: if owner(s) || (inShop(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty'])
       && request.resource.data.qty==resource.data.qty-1 && request.resource.data.qty>=0);
    }
+   function extraOn(f){ return inShop(s) && paid(s,['business']) && get(/databases/$(db)/documents/config/app).data.get('extra',{}).get(f,{}).get(u().role,false)==true; }
+   match /follow/{x} {
+    allow read, delete: if extraOn('follow');
+    allow create: if extraOn('follow') && request.resource.data.keys().hasOnly(['name','mobile','want','by','seller','at'])
+      && request.resource.data.by==request.auth.uid && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+      && request.resource.data.name.size()<=60 && request.resource.data.want.size()<=80 && request.resource.data.at==request.time;
+   }
+   match /demand/{x} {
+    allow read: if extraOn('demand');
+    allow delete: if extraOn('demand') && u().role=='owner';
+    allow create: if extraOn('demand') && request.resource.data.keys().hasOnly(['model','by','at'])
+      && request.resource.data.by==request.auth.uid && request.resource.data.model.size()<=80 && request.resource.data.at==request.time;
+   }
    match /settings/{d} { allow read: if inShop(s); allow write: if owner(s); }
    match /meta/counter {
     allow read: if inShop(s);
